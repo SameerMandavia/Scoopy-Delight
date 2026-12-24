@@ -1,0 +1,26 @@
+{
+  "fallback": "classic",
+  "schedule": [
+    { "season": "winter", "start": "01-01", "end": "01-11" },
+    { "season": "pongal", "start": "01-12", "end": "01-16" },
+    { "season": "winter", "start": "01-17", "end": "01-23" },
+    { "season": "tricolour", "start": "01-24", "end": "01-27" },
+    { "season": "winter", "start": "01-28", "end": "02-29" },
+    { "season": "holi", "start": "03-01", "end": "03-08" },
+    { "season": "summer", "start": "03-09", "end": "03-17" },
+    { "season": "eid", "start": "03-18", "end": "03-22" },
+    { "season": "summer", "start": "03-23", "end": "05-31" },
+    { "season": "rainy", "start": "06-01", "end": "08-12" },
+    { "season": "tricolour", "start": "08-13", "end": "08-16" },
+    { "season": "rainy", "start": "08-17", "end": "08-25" },
+    { "season": "raksha", "start": "08-26", "end": "08-30" },
+    { "season": "rainy", "start": "08-31", "end": "09-11" },
+    { "season": "ganesh", "start": "09-12", "end": "09-22" },
+    { "season": "rainy", "start": "09-23", "end": "10-10" },
+    { "season": "navratri", "start": "10-11", "end": "10-20" },
+    { "season": "classic", "start": "10-21", "end": "10-29" },
+    { "season": "diwali", "start": "10-30", "end": "11-12" },
+    { "season": "winter", "start": "11-13", "end": "11-30" },
+    { "season": "christmas", "start": "12-01", "end": "12-31" }
+  ]
+}

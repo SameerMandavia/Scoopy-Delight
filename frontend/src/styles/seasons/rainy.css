@@ -1,0 +1,50 @@
+/* ---- Rainy (monsoon) theme: misty teal and slate blue, cosy warm accents ---- */
+[data-season='rainy']:not([data-theme='dark']) {
+  --sd-cream: #f1f7fa; --sd-cream-deep: #dbe9f0; --sd-pink: #3f9bbd; --sd-pink-soft: #d4ecf6; --sd-mint: #5cb8a5; --sd-mint-soft: #d3efe8;
+  --sd-mango: #f2b84b; --sd-mango-soft: #fdeec5; --sd-purple: #5c7fb8; --sd-purple-soft: #dbe5f6; --sd-purple-deep: #2d4f7c;
+  --sd-border: #cfdfe8; --sd-nav-bg: rgba(241, 247, 250, .92); --sd-tag-ink: #1f6a86; --sd-focus: #1f6a86;
+}
+[data-season='rainy'] { --sd-btn-a: #2f8fb5; --sd-btn-b: #1f6a86; }
+[data-season='rainy'][data-theme='dark'] { --sd-pink-soft: #17384a; --sd-mint-soft: #15372f; --sd-mango-soft: #4a3d14; --sd-purple-soft: #1f2e4d; }
+[data-season='rainy'] .hero { background: linear-gradient(160deg, var(--sd-pink-soft) 0%, var(--sd-cream) 45%, var(--sd-purple-soft) 100%); }
+
+/* falling rain streaks (decorative, off for reduced motion) */
+.rain-layer { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.rain-layer i { position: absolute; top: -12%; width: 1.5px; height: 56px; border-radius: 2px; background: linear-gradient(transparent, rgba(63, 155, 189, .5)); animation: rain-drop linear infinite; }
+@keyframes rain-drop { to { transform: translate(-40px, 125vh); } }
+[data-season='rainy'][data-theme='dark'] .rain-layer i { background: linear-gradient(transparent, rgba(160, 210, 240, .45)); }
+@media (prefers-reduced-motion: reduce) { .rain-layer { display: none; } }
+[data-motion='reduced'] .rain-layer { display: none; }
+@media print { .rain-layer { display: none; } }
+
+/* cloud cap on the navbar and cards */
+[data-season='rainy'] .sd-nav::before { content: ''; position: absolute; left: 7%; right: 7%; top: -6px; height: 12px; pointer-events: none; z-index: 1; background: radial-gradient(circle at 14px 0, #cfdbe4 10px, transparent 11px) 0 0 / 30px 12px repeat-x, radial-gradient(circle at 4px 0, #dde7ee 7px, transparent 8px) 0 0 / 19px 9px repeat-x; border-radius: 12px 12px 0 0; }
+[data-season='rainy'][data-theme='dark'] .sd-nav::before { background: radial-gradient(circle at 14px 0, #2c3c55 10px, transparent 11px) 0 0 / 30px 12px repeat-x, radial-gradient(circle at 4px 0, #36496a 7px, transparent 8px) 0 0 / 19px 9px repeat-x; }
+
+.rl-drop { animation: rl-fall .9s linear infinite; }
+@keyframes rl-fall { from { transform: translateY(0); opacity: 1; } to { transform: translateY(24px); opacity: 0; } }
+.track-road.rainy .track-fill { background: repeating-linear-gradient(-45deg, #2f8fb5 0 10px, #8fcbe0 10px 20px); }
+@media (prefers-reduced-motion: reduce) { .rl-drop { animation: none; } }
+[data-motion='reduced'] .rl-drop { animation: none; }
+
+/* cards: cloud cap, blue frame, water drops on the picture */
+[data-season='rainy'] .sd-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 14px; z-index: 2; pointer-events: none; background: radial-gradient(circle at 12px 0, #cfdbe4 10px, transparent 11px) 0 0 / 26px 14px repeat-x, radial-gradient(circle at 22px 0, #dde7ee 7px, transparent 8px) 0 0 / 33px 10px repeat-x; }
+[data-season='rainy'][data-theme='dark'] .sd-card::before { background: radial-gradient(circle at 12px 0, #2c3c55 10px, transparent 11px) 0 0 / 26px 14px repeat-x, radial-gradient(circle at 22px 0, #36496a 7px, transparent 8px) 0 0 / 33px 10px repeat-x; }
+[data-season='rainy'] .sd-card .img-wrap { margin: 10px 10px 0; padding: 5px; border-radius: 18px; background: linear-gradient(135deg, #9fd0e6, #3f9bbd 55%, #9fd0e6); }
+[data-season='rainy'] .sd-card .img-box { position: relative; border-radius: 13px; }
+[data-season='rainy'] .sd-card .img-box::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 18% 22%, rgba(255,255,255,.7) 0 3px, transparent 4px), radial-gradient(circle at 74% 14%, rgba(255,255,255,.6) 0 2.5px, transparent 3.5px), radial-gradient(circle at 60% 68%, rgba(255,255,255,.55) 0 3.5px, transparent 4.5px), radial-gradient(circle at 28% 80%, rgba(255,255,255,.6) 0 2px, transparent 3px), radial-gradient(circle at 88% 52%, rgba(255,255,255,.5) 0 3px, transparent 4px); }
+
+/* divider + footer */
+.rain-divider { height: 70px; }
+.rain-divider svg { height: 70px; }
+.rain-edge { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
+.ripple { transform-box: fill-box; transform-origin: center; animation: ripple 3.2s ease-out infinite; }
+@keyframes ripple { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+
+/* lightning (one slow, dim flash) and drops on the glass */
+.rain-flash { position: absolute; inset: 0; background: #dbeaff; opacity: 0; animation: rain-flash 17s ease-in-out infinite; }
+@keyframes rain-flash { 0%, 92%, 100% { opacity: 0; } 94% { opacity: .16; } 96% { opacity: .03; } 97% { opacity: .1; } }
+.rain-glass { position: absolute; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.85), rgba(143,203,224,.35) 60%, rgba(63,155,189,.25)); box-shadow: 0 1px 2px rgba(31,106,134,.3); animation: glass-slide 9s ease-in infinite; }
+@keyframes glass-slide { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: .9; } 75% { opacity: .8; } 100% { transform: translateY(160px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ripple { animation: none; } }
+[data-motion='reduced'] .ripple { animation: none; }

@@ -1,0 +1,16 @@
+/* ---- Navratri: bold magenta, orange and gold ---- */
+[data-season='navratri']:not([data-theme='dark']) {
+  --sd-cream: #fff6f2; --sd-cream-deep: #ffdfd2; --sd-pink: #f0568c; --sd-pink-soft: #ffd8e6; --sd-pink-deep: #b0134f; --sd-mint: #f7a21b; --sd-mint-soft: #ffe7bd;
+  --sd-mango: #ffcf33; --sd-mango-soft: #fff0b3; --sd-purple: #b83280; --sd-purple-soft: #f6d7ea; --sd-purple-deep: #8a1c5c;
+  --sd-border: #f3d3c8; --sd-nav-bg: #fff6f2eb; --sd-tag-ink: #8a1c5c; --sd-focus: #8a1c5c; --sd-accent: #b0134f;
+}
+[data-season='navratri'] { --sd-btn-a: #c2185b; --sd-btn-b: #9c1349; }
+[data-season='navratri'][data-theme='dark'] { --sd-pink-soft: #57264a; --sd-mint-soft: #50352b; --sd-mango-soft: #524031; --sd-purple-soft: #471c46; }
+[data-season='navratri'] .hero { background: linear-gradient(160deg, var(--sd-pink-soft) 0%, var(--sd-cream) 45%, var(--sd-purple-soft) 100%); }
+
+/* Navratri loader: garba ring of dots spinning around a diya */
+.nav-ring { transform-box: view-box; transform-origin: 60px 52px; animation: spin 6s linear infinite; }
+.nav-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: nav-flicker .9s ease-in-out infinite; }
+@keyframes nav-flicker { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(.9, 1.12); } }
+@media (prefers-reduced-motion: reduce) { .nav-ring, .nav-flame { animation: none; } }
+[data-motion='reduced'] .nav-ring, [data-motion='reduced'] .nav-flame { animation: none; }

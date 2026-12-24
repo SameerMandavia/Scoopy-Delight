@@ -1,0 +1,9 @@
+/* ---- Raksha Bandhan: rose pink and rakhi gold ---- */
+[data-season='raksha']:not([data-theme='dark']) {
+  --sd-cream: #fff5f7; --sd-cream-deep: #ffe0e8; --sd-pink: #ec7da0; --sd-pink-soft: #ffdbe6; --sd-pink-deep: #a8274f; --sd-mint: #7fcfb0; --sd-mint-soft: #d8f3e8;
+  --sd-mango: #e8b84a; --sd-mango-soft: #fbefc7; --sd-purple: #b073c9; --sd-purple-soft: #efdcf7; --sd-purple-deep: #7a2f93;
+  --sd-border: #f2d6df; --sd-nav-bg: #fff5f7eb; --sd-tag-ink: #7a2f93; --sd-focus: #7a2f93; --sd-accent: #a8274f;
+}
+[data-season='raksha'] { --sd-btn-a: #b8325f; --sd-btn-b: #962650; }
+[data-season='raksha'][data-theme='dark'] { --sd-pink-soft: #56314f; --sd-mint-soft: #33404f; --sd-mango-soft: #4c3b36; --sd-purple-soft: #452e5b; }
+[data-season='raksha'] .hero { background: linear-gradient(160deg, var(--sd-pink-soft) 0%, var(--sd-cream) 45%, var(--sd-purple-soft) 100%); }

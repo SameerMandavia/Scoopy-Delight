@@ -1,0 +1,9 @@
+/* ---- Pongal / Makar Sankranti: harvest gold and green ---- */
+[data-season='pongal']:not([data-theme='dark']) {
+  --sd-cream: #fffbea; --sd-cream-deep: #fbeab5; --sd-pink: #e8a317; --sd-pink-soft: #fcebb8; --sd-pink-deep: #8a5a00; --sd-mint: #86b83c; --sd-mint-soft: #e2f0c4;
+  --sd-mango: #f5c542; --sd-mango-soft: #fff1b8; --sd-purple: #c9702c; --sd-purple-soft: #f8dfc6; --sd-purple-deep: #7a4a10;
+  --sd-border: #efe0ae; --sd-nav-bg: #fffbeaeb; --sd-tag-ink: #6b4300; --sd-focus: #6b4300; --sd-accent: #8a5a00;
+}
+[data-season='pongal'] { --sd-btn-a: #8a5a00; --sd-btn-b: #6e4700; }
+[data-season='pongal'][data-theme='dark'] { --sd-pink-soft: #543b29; --sd-mint-soft: #353b33; --sd-mango-soft: #4f3e34; --sd-purple-soft: #4c2d2f; }
+[data-season='pongal'] .hero { background: linear-gradient(160deg, var(--sd-pink-soft) 0%, var(--sd-cream) 45%, var(--sd-purple-soft) 100%); }

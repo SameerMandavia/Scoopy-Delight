@@ -1,0 +1,35 @@
+import { getFlavour } from '../data/flavours'
+import { SIZES, TOPPINGS, COUPONS, DELIVERY_FEE, FREE_DELIVERY_ABOVE } from '../data/config'
+
+export const CUSTOM_ID = 'custom-sundae'
+
+/** A sundae's "base price" is the average of its scoops' flavour prices (rounded), so a 1-scoop Small sundae costs the same as that flavour. */
+export const sundaeBase = (scoopIds) =>
+  Math.round(scoopIds.reduce((s, id) => s + (getFlavour(id)?.price ?? 0), 0) / Math.max(1, scoopIds.length))
+
+export const formatINR = (n) => `₹${Number(n).toLocaleString('en-IN')}`
+
+export const getSize = (id) => SIZES.find((s) => s.id === id) ?? SIZES[0]
+
+/** Price of ONE unit of a flavour: base + size extra + toppings. */
+export const unitPrice = (basePrice, sizeId, toppingIds = []) => {
+  const size = getSize(sizeId)
+  const toppingTotal = toppingIds.reduce(
+    (sum, id) => sum + (TOPPINGS.find((t) => t.id === id)?.price ?? 0),
+    0,
+  )
+  return basePrice + size.extra + toppingTotal
+}
+
+/** Same flavour + size + toppings (in any order) => same key; anything else is a separate line. */
+export const makeKey = (flavourId, sizeId, toppingIds = [], scoopIds = []) =>
+  [flavourId, sizeId, [...toppingIds].sort().join('+'), [...scoopIds].sort().join('+')].join('|')
+
+export const calcTotals = (lines, couponCode) => {
+  const subtotal = lines.reduce((s, l) => s + l.unit * l.qty, 0)
+  const coupon = couponCode ? COUPONS[couponCode] : null
+  const discount = coupon ? Math.round((subtotal * coupon.percent) / 100) : 0
+  const afterDiscount = subtotal - discount
+  const delivery = subtotal === 0 || afterDiscount > FREE_DELIVERY_ABOVE ? 0 : DELIVERY_FEE
+  return { subtotal, discount, afterDiscount, delivery, total: afterDiscount + delivery }
+}

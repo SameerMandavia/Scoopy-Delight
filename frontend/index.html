@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/images/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Handcrafted small-batch ice cream in 14 flavours: kulfi, sorbets and classics. Build your own sundae and get it delivered in about 30 minutes." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Scoopy Delight" />
+    <meta property="og:title" content="Scoopy Delight | Handcrafted ice cream, delivered happy" />
+    <meta property="og:description" content="Small-batch ice cream, kulfi and sorbets. Build your own sundae and get it delivered in about 30 minutes." />
+    <meta property="og:image" content="%VITE_SITE_URL%/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Scoopy Delight: a three-scoop ice cream cone" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Scoopy Delight | Handcrafted ice cream, delivered happy" />
+    <meta name="twitter:description" content="Small-batch ice cream, kulfi and sorbets. Build your own sundae and get it delivered in about 30 minutes." />
+    <meta name="twitter:image" content="%VITE_SITE_URL%/og-image.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#ff8fb1" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Poppins:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Poppins:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Poppins:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" /></noscript>
+    <script>
+      try {
+        var t = localStorage.getItem('scoopy-delight:theme');
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+        document.documentElement.setAttribute('data-bs-theme', t);
+      } catch (e) {}
+      try {
+        /* Theme: the admin's choice (manual or calendar schedule), same rules as src/utils/seasonConfig.js. */
+        var D = /*__SEASON_DEFAULTS__*/null;
+        var C = null; try { C = JSON.parse(localStorage.getItem('scoopy-delight:theme-config:v1')); } catch (e) {}
+        var KNOWN = 'classic summer diwali rainy christmas winter holi pongal navratri ganesh raksha eid tricolour'.split(' ');
+        var ok = function (x) { return KNOWN.indexOf(x) > -1; };
+        var s = '';
+        if (C && C.mode === 'manual') { s = ok(C.manual) ? C.manual : 'classic'; }
+        else {
+          var sched = C && C.schedule instanceof Array ? C.schedule : D.schedule;
+          var fb = C && ok(C.fallback) ? C.fallback : D.fallback;
+          var DM = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+          var toN = function (md) { var p = String(md).split('-'), m = +p[0], d = +p[1], n = d; for (var i = 0; i < m - 1; i++) n += DM[i]; return n; };
+          var now = new Date(), n = toN((now.getMonth() + 1) + '-' + now.getDate());
+          s = fb;
+          for (var i = 0; i < sched.length; i++) {
+            var r = sched[i], a = toN(r.start), b = toN(r.end);
+            if (ok(r.season) && (a <= b ? n >= a && n <= b : n >= a || n <= b)) { s = r.season; break; }
+          }
+        }
+        document.documentElement.dataset.season = s;
+      } catch (e) {}
+    </script>
+    <title>Scoopy Delight | Ice Cream Shop</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

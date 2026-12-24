@@ -1,0 +1,129 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Container, Row, Col } from 'react-bootstrap'
+import { FaTrash, FaTag } from 'react-icons/fa'
+import SafeImage from '../components/SafeImage'
+import QuantityStepper from '../components/QuantityStepper'
+import EmptyState from '../components/EmptyState'
+import CheckoutSteps from '../components/CheckoutSteps'
+import Recommendations from '../components/Recommendations'
+import DeliveryProgress from '../components/DeliveryProgress'
+import { useT } from '../context/LanguageContext'
+import { useCart } from '../context/CartContext'
+import { TOPPINGS } from '../data/config'
+import { formatINR, getSize } from '../utils/pricing'
+
+export function OrderSummary({ totals, coupon }) {
+  const { t } = useT()
+  const rows = [
+    [t('cart.items', 'Items total'), formatINR(totals.subtotal)],
+    ...(coupon ? [[`${t('cart.discount', 'Discount')} (${coupon})`, `-${formatINR(totals.discount)}`]] : []),
+    [t('cart.delivery', 'Delivery'), totals.delivery === 0 ? t('cart.free', 'FREE') : formatINR(totals.delivery)],
+  ]
+  return (
+    <dl className="mb-0">
+      {rows.map(([k, v]) => (
+        <div className="d-flex justify-content-between mb-2" key={k}>
+          <dt className="fw-normal text-soft">{k}</dt>
+          <dd className="mb-0 fw-semibold">{v}</dd>
+        </div>
+      ))}
+      <div className="d-flex justify-content-between border-top pt-3 mt-2">
+        <dt className="h5 mb-0">{t('cart.total', 'Total')}</dt>
+        <dd className="price fs-4 mb-0">{formatINR(totals.total)}</dd>
+      </div>
+    </dl>
+  )
+}
+
+export default function Cart() {
+  const { lines, totals, coupon, setQty, removeItem, applyCoupon, removeCoupon } = useCart()
+  const [code, setCode] = useState('')
+  const [msg, setMsg] = useState(null) // {ok, text}
+  const navigate = useNavigate()
+  const { t } = useT()
+
+  if (lines.length === 0) {
+    return (
+      <Container className="py-5">
+        <EmptyState as="h1" art="cart" title={t('cart.empty', 'Your cart is empty')} text={t('cart.emptyText', "Looks like you haven't picked a scoop yet.")} actionLabel={t('cart.browse', 'Browse the menu')} to="/menu" />
+      </Container>
+    )
+  }
+
+  const submitCoupon = (e) => {
+    e.preventDefault()
+    if (!code.trim()) return setMsg({ ok: false, text: 'Enter a coupon code first.' })
+    if (applyCoupon(code)) { setMsg({ ok: true, text: 'Coupon applied - 10% off your items!' }); setCode('') }
+    else setMsg({ ok: false, text: 'That coupon code is not valid.' })
+  }
+
+
+  return (
+    <Container className="py-4 py-lg-5">
+      <CheckoutSteps current={1} />
+      <h1 className="display-6 mb-4">{t('cart.title', 'Your Cart')}</h1>
+      <Row className="g-4">
+        <Col lg={8}>
+          <ul className="list-unstyled d-grid gap-3 mb-0">
+            {lines.map((l) => (
+              <li key={l.key} className="panel p-3">
+                <div className="d-flex gap-3">
+                  <Link to={l.href} className="flex-shrink-0" style={{ width: 96 }} tabIndex={-1} aria-hidden="true">
+                    <SafeImage src={l.flavour.image} alt="" className="rounded-4 w-100 h-auto" style={{ aspectRatio: '1', objectFit: 'cover' }} />
+                  </Link>
+                  <div className="flex-grow-1 min-w-0">
+                    <div className="d-flex justify-content-between gap-2">
+                      <h2 className="h5 mb-1"><Link to={l.href} className="text-reset text-decoration-none">{l.flavour.name}</Link></h2>
+                      <button type="button" className="btn btn-sm text-danger p-1" onClick={() => removeItem(l.key)} aria-label={`Remove ${l.flavour.name} (${getSize(l.size).label}) from cart`}>
+                        <FaTrash aria-hidden="true" />
+                      </button>
+                    </div>
+                    <p className="small text-soft mb-2">
+                      {l.scoopLabel && <>{l.scoopLabel} · </>}{getSize(l.size).label}
+                      {l.toppings.length > 0 && ` · ${l.toppings.map((t) => TOPPINGS.find((x) => x.id === t)?.label).join(', ')}`}
+                    </p>
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                      <QuantityStepper value={l.qty} onChange={(q) => setQty(l.key, q)} label={`${l.flavour.name} quantity`} />
+                      <div className="text-end">
+                        <div className="price">{formatINR(l.unit * l.qty)}</div>
+                        {l.qty > 1 && <div className="small text-soft">{formatINR(l.unit)} each</div>}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Col>
+
+        <Col lg={4}>
+          <div className="panel position-sticky" style={{ top: 96 }}>
+            <h2 className="h5 mb-3">Order summary</h2>
+
+            <form onSubmit={submitCoupon} className="mb-3" noValidate>
+              <label htmlFor="coupon" className="form-label small fw-semibold"><FaTag aria-hidden="true" /> Coupon code</label>
+              {coupon ? (
+                <div className="d-flex justify-content-between align-items-center bg-success-subtle rounded-4 p-2 ps-3">
+                  <span><strong>{coupon}</strong> applied</span>
+                  <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => { removeCoupon(); setMsg(null) }}>Remove</button>
+                </div>
+              ) : (
+                <div className="input-group">
+                  <input id="coupon" className="form-control" style={{ borderRadius: '1rem 0 0 1rem' }} value={code} onChange={(e) => setCode(e.target.value)} placeholder="SCOOP10" autoComplete="off" aria-describedby="coupon-msg" />
+                  <button className="btn btn-scoop" style={{ borderRadius: '0 1rem 1rem 0' }} type="submit">Apply</button>
+                </div>
+              )}
+              <span id="coupon-msg" role="status" className={`small d-block mt-1 ${msg?.ok ? 'text-success' : 'invalid-msg'}`}>{msg?.text}</span>
+            </form>
+
+            <OrderSummary totals={totals} coupon={coupon} />
+            <div className="mt-3"><DeliveryProgress afterDiscount={totals.afterDiscount} /></div>
+            <button type="button" className="btn btn-scoop w-100 mt-3" onClick={() => navigate('/checkout')}>{t('cart.checkout', 'Proceed to Checkout')}</button>
+          </div>
+        </Col>
+      </Row>
+      <Recommendations exclude={lines.map((l) => l.id)} seeds={lines.map((l) => l.id)} title="Add something more?" />
+    </Container>
+  )
+}

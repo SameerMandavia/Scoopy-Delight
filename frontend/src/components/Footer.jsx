@@ -1,0 +1,71 @@
+import { Link } from 'react-router-dom'
+import { useSeason } from '../context/SeasonContext'
+import { useT } from '../context/LanguageContext'
+import { Container, Row, Col } from 'react-bootstrap'
+import { FaIceCream, FaInstagram, FaFacebookF, FaXTwitter } from 'react-icons/fa6'
+import WaveDivider from './WaveDivider'
+import InstallButton from './InstallButton'
+import { useEffects } from '../context/EffectsContext'
+import MotionToggle from './MotionToggle'
+import ChefToggle from './ChefToggle'
+
+export default function Footer() {
+  const { trail, toggleTrail } = useEffects()
+  const { t } = useT()
+  const { season } = useSeason()
+  return (
+    <>
+      <div style={{ background: 'var(--sd-cream)', lineHeight: 0, position: 'relative' }}>
+        <WaveDivider fill="var(--sd-purple-deep)" />
+        {season === 'rainy' && (
+          <svg className="wave rain-edge" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            {[90, 260, 430, 610, 790, 980, 1150, 1320].map((x, i) => <ellipse key={x} className="ripple" cx={x} cy={i % 2 ? 100 : 92} rx="26" ry="5" fill="none" stroke="#8fcbe0" strokeWidth="2" style={{ animationDelay: -i * 0.4 + 's' }} />)}
+          </svg>
+        )}
+        {season === 'christmas' && (
+          <svg className="wave snow-edge" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <path d="M0,64 C120,100 240,100 360,64 C480,28 600,28 720,64 C840,100 960,100 1080,64 C1200,28 1320,28 1440,64" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          </svg>
+        )}
+      </div>
+      <footer className="footer" style={{ marginTop: -1 }}>
+        <Container>
+          <Row className="g-4">
+            <Col md={5}>
+              <h2 className="h4 d-flex align-items-center gap-2"><FaIceCream aria-hidden="true" /> Scoopy Delight</h2>
+              <p>{t('footer.tagline', 'Handcrafted small-batch ice cream, made fresh every morning and delivered with a smile.')}</p>
+            </Col>
+            <Col xs={6} md={3}>
+              <h3 className="h6">{t('footer.explore', 'Explore')}</h3>
+              <ul className="list-unstyled d-grid gap-1">
+                <li><Link to="/menu">{t('nav.menu', 'Menu')}</Link></li>
+                <li><Link to="/cart">{t('nav.cart', 'Cart')}</Link></li>
+                <li><Link to="/track">{t('footer.track', 'Track order')}</Link></li>
+                <li><Link to="/about">{t('nav.about', 'About us')}</Link></li>
+                <li><Link to="/contact">{t('nav.contact', 'Contact')}</Link></li>
+              </ul>
+            </Col>
+            <Col xs={6} md={4}>
+              <h3 className="h6">{t('footer.follow', 'Follow us')}</h3>
+              <div className="d-flex gap-3 fs-4">
+                <a href="https://instagram.com" aria-label="Instagram" target="_blank" rel="noreferrer"><FaInstagram /></a>
+                <a href="https://facebook.com" aria-label="Facebook" target="_blank" rel="noreferrer"><FaFacebookF /></a>
+                <a href="https://x.com" aria-label="X (Twitter)" target="_blank" rel="noreferrer"><FaXTwitter /></a>
+              </div>
+              <div className="d-flex flex-wrap gap-2 mt-3">
+                <button type="button" className="btn btn-sm btn-outline-light d-none d-lg-inline-block" aria-pressed={trail} onClick={toggleTrail}>
+                  ✨ Cursor sprinkles <span className="state-pill" aria-hidden="true">{trail ? 'On' : 'Off'}</span>
+                </button>
+                <MotionToggle />
+                <ChefToggle />
+              </div>
+              <InstallButton />
+            </Col>
+          </Row>
+          <hr className="border-light opacity-25 my-4" />
+          <p className="small mb-0 text-center">© {new Date().getFullYear()} Scoopy Delight. Demo shop - no real orders or payments.</p>
+        </Container>
+      </footer>
+    </>
+  )
+}

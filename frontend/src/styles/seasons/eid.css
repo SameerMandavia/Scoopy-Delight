@@ -1,0 +1,9 @@
+/* ---- Eid: deep green with gold ---- */
+[data-season='eid']:not([data-theme='dark']) {
+  --sd-cream: #f4fbf6; --sd-cream-deep: #d9f0e1; --sd-pink: #2fa57a; --sd-pink-soft: #cdeedd; --sd-pink-deep: #0b6b49; --sd-mint: #5cc2a0; --sd-mint-soft: #d3f2e6;
+  --sd-mango: #e0b84a; --sd-mango-soft: #f8edc4; --sd-purple: #3f8f9a; --sd-purple-soft: #d2ebee; --sd-purple-deep: #0b5a40;
+  --sd-border: #cfe6d8; --sd-nav-bg: #f4fbf6eb; --sd-tag-ink: #0b5a40; --sd-focus: #0b5a40; --sd-accent: #0b6b49;
+}
+[data-season='eid'] { --sd-btn-a: #0b6b49; --sd-btn-b: #08553a; }
+[data-season='eid'][data-theme='dark'] { --sd-pink-soft: #213c45; --sd-mint-soft: #2b3d4b; --sd-mango-soft: #4a3b36; --sd-purple-soft: #25364e; }
+[data-season='eid'] .hero { background: linear-gradient(160deg, var(--sd-pink-soft) 0%, var(--sd-cream) 45%, var(--sd-purple-soft) 100%); }

@@ -1,0 +1,17 @@
+/* ---- Holi: bright colour powders ---- */
+[data-season='holi']:not([data-theme='dark']) {
+  --sd-cream: #fff7fb; --sd-cream-deep: #ffe3f0; --sd-pink: #e64c9a; --sd-pink-soft: #ffd6ea; --sd-pink-deep: #a81f62; --sd-mint: #3fc380; --sd-mint-soft: #d3f5e3;
+  --sd-mango: #ffd43b; --sd-mango-soft: #fff3b0; --sd-purple: #8a4fe0; --sd-purple-soft: #e8dbff; --sd-purple-deep: #5b2aa3;
+  --sd-border: #f3d4e6; --sd-nav-bg: #fff7fbeb; --sd-tag-ink: #5b2aa3; --sd-focus: #5b2aa3; --sd-accent: #a81f62;
+}
+[data-season='holi'] { --sd-btn-a: #b0246b; --sd-btn-b: #8f1b57; }
+[data-season='holi'][data-theme='dark'] { --sd-pink-soft: #54234e; --sd-mint-soft: #243d43; --sd-mango-soft: #524133; --sd-purple-soft: #3a2461; }
+[data-season='holi'] .hero { background: linear-gradient(160deg, var(--sd-pink-soft) 0%, var(--sd-cream) 45%, var(--sd-purple-soft) 100%); }
+
+/* Holi loader: colour puffs around a bobbing scoop */
+.holi-puff { transform-box: fill-box; transform-origin: center; animation: holi-puff 1.7s ease-in-out infinite; }
+@keyframes holi-puff { 0%, 100% { transform: scale(.4); opacity: .3; } 50% { transform: scale(1.25); opacity: 1; } }
+.holi-scoop { animation: holi-colour 3.4s linear infinite, sg-bob 1.4s ease-in-out infinite; }
+@keyframes holi-colour { 0% { fill: #e64c9a; } 25% { fill: #ffd43b; } 50% { fill: #3fc380; } 75% { fill: #8a4fe0; } 100% { fill: #e64c9a; } }
+@media (prefers-reduced-motion: reduce) { .holi-puff, .holi-scoop { animation: none; } .holi-puff { opacity: .8; } }
+[data-motion='reduced'] .holi-puff, [data-motion='reduced'] .holi-scoop { animation: none; }

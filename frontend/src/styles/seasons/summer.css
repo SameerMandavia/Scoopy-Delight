@@ -1,0 +1,5 @@
+/* Summer theme: light-mode recolour (particles live in SeasonFX) */
+[data-season='summer']:not([data-theme='dark']) {
+  --sd-cream: #fffbe6; --sd-cream-deep: #ffeeb0; --sd-pink: #ff9a5c; --sd-pink-soft: #ffe2bd; --sd-mint: #5fd6d0; --sd-mint-soft: #c8f3f0;
+  --sd-mango: #ffd23d; --sd-mango-soft: #fff3a6; --sd-purple: #5fb4f0; --sd-purple-soft: #d3ebff; --sd-border: #f0dfb8; --sd-nav-bg: rgba(255, 251, 230, .92);
+}

@@ -1,0 +1,9 @@
+/* ---- Ganesh Chaturthi: saffron and marigold ---- */
+[data-season='ganesh']:not([data-theme='dark']) {
+  --sd-cream: #fff5e8; --sd-cream-deep: #ffe0b8; --sd-pink: #f4722b; --sd-pink-soft: #ffd9bf; --sd-pink-deep: #a63f00; --sd-mint: #7cb342; --sd-mint-soft: #dff0c9;
+  --sd-mango: #ffb703; --sd-mango-soft: #ffeaa7; --sd-purple: #c2410c; --sd-purple-soft: #fcd9c4; --sd-purple-deep: #8a2c05;
+  --sd-border: #f1d6b6; --sd-nav-bg: #fff5e8eb; --sd-tag-ink: #8a2c05; --sd-focus: #8a2c05; --sd-accent: #a63f00;
+}
+[data-season='ganesh'] { --sd-btn-a: #b34700; --sd-btn-b: #8f3900; }
+[data-season='ganesh'][data-theme='dark'] { --sd-pink-soft: #582e2f; --sd-mint-soft: #323934; --sd-mango-soft: #523a25; --sd-purple-soft: #4a2026; }
+[data-season='ganesh'] .hero { background: linear-gradient(160deg, var(--sd-pink-soft) 0%, var(--sd-cream) 45%, var(--sd-purple-soft) 100%); }

@@ -1,0 +1,123 @@
+import { createContext, useContext, useEffect, useMemo, useReducer } from 'react'
+import { FLAVOURS, getFlavour } from '../data/flavours'
+import { COUPONS, MAX_QTY, STORAGE_KEY, SIZES, TOPPINGS } from '../data/config'
+import { calcTotals, makeKey, unitPrice, sundaeBase, getSize, CUSTOM_ID } from '../utils/pricing'
+
+const CartContext = createContext(null)
+
+const clampQty = (q) => Math.max(1, Math.min(MAX_QTY, q))
+
+function load() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY))
+    if (!raw || !Array.isArray(raw.items)) return { items: [], coupon: null }
+    const items = raw.items
+      .filter(
+        (i) =>
+          (i.id === CUSTOM_ID
+            ? Array.isArray(i.scoops) && i.scoops.length === getSize(i.size).scoops && i.scoops.every((s) => getFlavour(s))
+            : getFlavour(i.id)) &&
+          SIZES.some((s) => s.id === i.size) &&
+          Array.isArray(i.toppings) &&
+          i.toppings.every((t) => TOPPINGS.some((x) => x.id === t)) &&
+          Number.isInteger(i.qty),
+      )
+      .map((i) => ({ ...i, key: makeKey(i.id, i.size, i.toppings, i.scoops), qty: clampQty(i.qty) }))
+    return { items, coupon: COUPONS[raw.coupon] ? raw.coupon : null }
+  } catch {
+    return { items: [], coupon: null }
+  }
+}
+
+function reducer(state, action) {
+  switch (action.type) {
+    case 'ADD': {
+      const { id, size, toppings, qty, scoops } = action
+      const key = makeKey(id, size, toppings, scoops)
+      const exists = state.items.find((i) => i.key === key)
+      const items = exists
+        ? state.items.map((i) => (i.key === key ? { ...i, qty: clampQty(i.qty + qty) } : i))
+        : [...state.items, { key, id, size, toppings: [...toppings].sort(), qty: clampQty(qty), ...(scoops.length ? { scoops: [...scoops].sort() } : {}) }]
+      return { ...state, items }
+    }
+    case 'REMOVE_QTY': {
+      const key = makeKey(action.id, action.size, action.toppings, action.scoops)
+      const items = state.items
+        .map((i) => (i.key === key ? { ...i, qty: i.qty - action.qty } : i))
+        .filter((i) => i.qty > 0)
+      return { ...state, items }
+    }
+    case 'SET_QTY':
+      return {
+        ...state,
+        items: state.items.map((i) => (i.key === action.key ? { ...i, qty: clampQty(action.qty) } : i)),
+      }
+    case 'REMOVE':
+      return { ...state, items: state.items.filter((i) => i.key !== action.key) }
+    case 'COUPON':
+      return { ...state, coupon: action.code }
+    case 'CLEAR':
+      return { items: [], coupon: null }
+    default:
+      return state
+  }
+}
+
+export function CartProvider({ children }) {
+  const [state, dispatch] = useReducer(reducer, undefined, load)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    } catch {
+      /* storage full or blocked - cart still works in memory */
+    }
+  }, [state])
+
+  const value = useMemo(() => {
+    const lines = state.items
+      .map((i) => {
+        if (i.id === CUSTOM_ID) {
+          const flavour = { id: CUSTOM_ID, name: 'Custom Sundae', image: '/images/custom-sundae.svg', custom: true }
+          return {
+            ...i, flavour, href: '/build',
+            scoopLabel: i.scoops.map((s) => getFlavour(s).name).join(' + '),
+            unit: unitPrice(sundaeBase(i.scoops), i.size, i.toppings),
+          }
+        }
+        const flavour = FLAVOURS.find((f) => f.id === i.id)
+        return { ...i, flavour, href: `/menu/${i.id}`, unit: unitPrice(flavour.price, i.size, i.toppings) }
+      })
+    const count = lines.reduce((s, l) => s + l.qty, 0)
+    return {
+      lines,
+      count,
+      coupon: state.coupon,
+      totals: calcTotals(lines, state.coupon),
+      addItem: (id, size = 'small', toppings = [], qty = 1, scoops = []) =>
+        dispatch({ type: 'ADD', id, size, toppings, qty, scoops }),
+      /** Undo helper: subtract qty from a line, removing it at zero. */
+      removeQty: (id, size, toppings, qty, scoops = []) => dispatch({ type: 'REMOVE_QTY', id, size, toppings, qty, scoops }),
+      setQty: (key, qty) => dispatch({ type: 'SET_QTY', key, qty }),
+      removeItem: (key) => dispatch({ type: 'REMOVE', key }),
+      /** returns true if the code is valid */
+      applyCoupon: (code) => {
+        const c = code.trim().toUpperCase()
+        if (!COUPONS[c]) return false
+        dispatch({ type: 'COUPON', code: c })
+        return true
+      },
+      removeCoupon: () => dispatch({ type: 'COUPON', code: null }),
+      clear: () => dispatch({ type: 'CLEAR' }),
+    }
+  }, [state])
+
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const useCart = () => {
+  const ctx = useContext(CartContext)
+  if (!ctx) throw new Error('useCart must be used inside <CartProvider>')
+  return ctx
+}

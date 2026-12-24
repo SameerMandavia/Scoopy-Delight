@@ -1,0 +1,6 @@
+/* Diwali theme: warm saffron recolour */
+[data-season='diwali']:not([data-theme='dark']) {
+  --sd-cream: #fff3dc; --sd-cream-deep: #ffdf9e; --sd-pink: #ff8a3d; --sd-pink-soft: #ffd5ab; --sd-mint: #f5b83a; --sd-mint-soft: #ffe8a8;
+  --sd-mango: #ffc21a; --sd-mango-soft: #ffe08a; --sd-purple: #c06ae0; --sd-purple-soft: #f0d8ff; --sd-border: #f2d9a8; --sd-nav-bg: rgba(255, 243, 220, .92);
+}
+[data-season='diwali'][data-theme='dark'] { --sd-pink-soft: #4d2a1c; --sd-mango-soft: #4d3a10; }

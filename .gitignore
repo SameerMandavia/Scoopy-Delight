@@ -1,0 +1,12 @@
+# secrets and local files
+.env
+*.env.local
+!.env.example
+
+node_modules
+dist
+target
+*.log
+.idea
+.vscode/*
+.DS_Store

@@ -1,0 +1,9 @@
+/* ---- Republic / Independence Day: saffron, white, green and navy ---- */
+[data-season='tricolour']:not([data-theme='dark']) {
+  --sd-cream: #fffaf2; --sd-cream-deep: #ffe6c7; --sd-pink: #ff9933; --sd-pink-soft: #ffe0bd; --sd-pink-deep: #0c5f05; --sd-mint: #62c76b; --sd-mint-soft: #d5efd8;
+  --sd-mango: #ffb457; --sd-mango-soft: #ffeccd; --sd-purple: #2f4aa0; --sd-purple-soft: #d9e0f6; --sd-purple-deep: #1c2f7a;
+  --sd-border: #f0dcc0; --sd-nav-bg: #fffaf2eb; --sd-tag-ink: #1c2f7a; --sd-focus: #1c2f7a; --sd-accent: #0c5f05;
+}
+[data-season='tricolour'] { --sd-btn-a: #0f6f06; --sd-btn-b: #0a5604; }
+[data-season='tricolour'][data-theme='dark'] { --sd-pink-soft: #5b3931; --sd-mint-soft: #243836; --sd-mango-soft: #523a39; --sd-purple-soft: #21224f; }
+[data-season='tricolour'] .hero { background: linear-gradient(160deg, var(--sd-pink-soft) 0%, var(--sd-cream) 45%, var(--sd-purple-soft) 100%); }

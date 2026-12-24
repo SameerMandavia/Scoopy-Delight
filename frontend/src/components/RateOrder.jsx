@@ -1,0 +1,60 @@
+import { useState } from 'react'
+import StarInput from './StarInput'
+import { useReviews } from '../context/ReviewsContext'
+import { useToast } from '../context/ToastContext'
+import { useSound } from '../context/SoundContext'
+import { useT } from '../context/LanguageContext'
+import { getFlavour } from '../data/flavours'
+import { updateOrder } from '../utils/orders'
+
+function Row({ order, flavour, done, onDone }) {
+  const { addReview } = useReviews()
+  const { show } = useToast()
+  const { play } = useSound()
+  const { t } = useT()
+  const [rating, setRating] = useState(0)
+  const [text, setText] = useState('')
+  const [err, setErr] = useState({})
+  const tid = `rate-${flavour.id}`
+  if (done) return <li className="panel d-flex align-items-center gap-2" role="status">✅ <span>{t('rate.thanks', 'Thanks for reviewing')} <strong>{flavour.name}</strong>!</span></li>
+  const submit = (e) => {
+    e.preventDefault()
+    const errs = {}
+    if (!rating) errs.rating = 'Please choose a star rating.'
+    if (text.trim().length < 10) errs.text = 'Please write at least 10 characters.'
+    setErr(errs)
+    if (Object.keys(errs).length) return e.currentTarget.querySelector(errs.rating ? 'input[name=rating]' : 'textarea')?.focus()
+    addReview(flavour.id, { name: order.name, rating, text })
+    play('success'); show({ message: `${t('rate.thanks', 'Thanks for reviewing')} ${flavour.name}! 🍦` })
+    onDone(flavour.id)
+  }
+  return (
+    <li className="panel">
+      <form onSubmit={submit} noValidate>
+        <h3 className="h6">{flavour.name}</h3>
+        <StarInput value={rating} onChange={(n) => { setRating(n); setErr((x) => ({ ...x, rating: undefined })) }} error={err.rating} />
+        <label htmlFor={tid} className="form-label fw-semibold mt-2">Your review</label>
+        <textarea id={tid} rows={2} className={`form-control ${err.text ? 'is-invalid' : ''}`} value={text} maxLength={400} aria-invalid={!!err.text} aria-describedby={err.text ? `${tid}-err` : undefined}
+          onChange={(e) => { setText(e.target.value); setErr((x) => ({ ...x, text: undefined })) }} />
+        {err.text && <span id={`${tid}-err`} className="invalid-msg" role="alert">{err.text}</span>}
+        <button type="submit" className="btn btn-scoop btn-sm mt-2">{t('rate.send', 'Submit review')}</button>
+      </form>
+    </li>
+  )
+}
+
+/** After delivery: one quick review form per flavour in the order. Each flavour can be reviewed once per order. */
+export default function RateOrder({ order }) {
+  const { t } = useT()
+  const [rated, setRated] = useState(order.rated ?? {})
+  const flavours = [...new Set(order.items.map((i) => i.id))].map(getFlavour).filter(Boolean)
+  if (!flavours.length) return null
+  const onDone = (id) => { const next = { ...rated, [id]: true }; setRated(next); updateOrder(order.id, { rated: next }) }
+  return (
+    <section className="mb-4" aria-labelledby="rate-h">
+      <h2 id="rate-h" className="h4">{t('rate.title', 'Rate your order')}</h2>
+      <p className="text-soft">{t('rate.sub', 'Delivered! Tell us how it tasted.')}</p>
+      <ul className="list-unstyled d-grid gap-3">{flavours.map((f) => <Row key={f.id} order={order} flavour={f} done={!!rated[f.id]} onDone={onDone} />)}</ul>
+    </section>
+  )
+}

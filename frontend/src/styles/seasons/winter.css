@@ -1,0 +1,9 @@
+/* ---- Winter: icy blues with cosy gold ---- */
+[data-season='winter']:not([data-theme='dark']) {
+  --sd-cream: #f4f8fc; --sd-cream-deep: #dde9f5; --sd-pink: #6aa6d8; --sd-pink-soft: #d6e8f8; --sd-pink-deep: #1f5a96; --sd-mint: #7ec8c0; --sd-mint-soft: #d4eeeb;
+  --sd-mango: #f2c14e; --sd-mango-soft: #fdf0c9; --sd-purple: #7a8fd6; --sd-purple-soft: #dfe4f8; --sd-purple-deep: #2c4a7c;
+  --sd-border: #d3e0ee; --sd-nav-bg: #f4f8fceb; --sd-tag-ink: #2c4a7c; --sd-focus: #2c4a7c; --sd-accent: #1f5a96;
+}
+[data-season='winter'] { --sd-btn-a: #2e6aa8; --sd-btn-b: #1f4f86; }
+[data-season='winter'][data-theme='dark'] { --sd-pink-soft: #313c5f; --sd-mint-soft: #333e53; --sd-mango-soft: #4f3d37; --sd-purple-soft: #36365e; }
+[data-season='winter'] .hero { background: linear-gradient(160deg, var(--sd-pink-soft) 0%, var(--sd-cream) 45%, var(--sd-purple-soft) 100%); }
