@@ -52,44 +52,26 @@ export const FLAVOURS = [
   make('kesar-pista-kulfi', 'Kesar Pista Kulfi', 'Kulfi', 139, 4.7, 245, 'Saffron-infused kulfi loaded with chopped pistachios.'),
 ]
 
-// Admin overrides (price, sold out) saved in this browser and applied over the defaults at load.
-const CATALOG_KEY = 'scoopy-delight:catalog:v1'
-const DEFAULT_PRICES = Object.fromEntries(FLAVOURS.map((f) => [f.id, f.price]))
+// The list above is the offline menu. The server's prices and stock are copied onto it (and remembered for next time).
+const CATALOG_KEY = 'scoopy-delight:catalog:v2'
 export const DEFAULT_STOCK = 40
 export const LOW_STOCK = 10
-const readCatalog = () => { try { return JSON.parse(localStorage.getItem(CATALOG_KEY)) || {} } catch { return {} } }
-const applyCatalog = () => {
-  const c = readCatalog()
-  FLAVOURS.forEach((f) => {
-    const o = c[f.id] || {}
-    f.price = Number.isInteger(o.price) && o.price > 0 ? o.price : DEFAULT_PRICES[f.id]
-    f.soldOut = !!o.soldOut
-    f.stock = Number.isInteger(o.stock) && o.stock >= 0 ? o.stock : DEFAULT_STOCK
-  })
-}
-applyCatalog()
-export const defaultPrice = (id) => DEFAULT_PRICES[id]
-export const saveOverride = (id, patch) => {
-  const c = readCatalog()
-  c[id] = { ...(c[id] || {}), ...patch }
-  try { localStorage.setItem(CATALOG_KEY, JSON.stringify(c)) } catch { /* ignore */ }
-  applyCatalog()
-}
-/** Takes sold units off stock (a sundae uses one unit per scoop flavour). Sells out at zero. */
-export const consumeStock = (items) => {
-  const used = {}
-  items.forEach((it) => {
-    if (it.id === 'custom-sundae') (it.scoops ?? []).forEach((s) => { used[s] = (used[s] || 0) + it.qty })
-    else used[it.id] = (used[it.id] || 0) + it.qty
-  })
-  Object.entries(used).forEach(([id, n]) => {
-    const f = FLAVOURS.find((x) => x.id === id)
+FLAVOURS.forEach((f) => Object.assign(f, { defaultPrice: f.price, stock: DEFAULT_STOCK, soldOut: false }))
+
+const LIVE = ['name', 'category', 'description', 'price', 'defaultPrice', 'stock', 'soldOut', 'bestseller']
+/** Updates the flavour objects in place; returns true when something actually changed. */
+export const applyServerCatalog = (list) => {
+  let changed = false
+  list.forEach((s) => {
+    const f = FLAVOURS.find((x) => x.id === s.id)
     if (!f) return
-    const left = Math.max(0, f.stock - n)
-    saveOverride(id, left === 0 ? { stock: 0, soldOut: true } : { stock: left })
+    LIVE.forEach((k) => { if (s[k] !== undefined && f[k] !== s[k]) { f[k] = s[k]; changed = true } })
   })
+  if (changed) { try { localStorage.setItem(CATALOG_KEY, JSON.stringify(FLAVOURS)) } catch { /* ignore */ } }
+  return changed
 }
-export const resetCatalog = () => { try { localStorage.removeItem(CATALOG_KEY) } catch { /* ignore */ } applyCatalog() }
+try { applyServerCatalog(JSON.parse(localStorage.getItem(CATALOG_KEY)) ?? []) } catch { /* bad cache: use the built-in menu */ }
+export const defaultPrice = (id) => FLAVOURS.find((f) => f.id === id)?.defaultPrice
 export const getPriceRange = () => { const p = FLAVOURS.map((f) => f.price); return [Math.min(...p), Math.max(...p)] }
 
 export const getFlavour = (id) => FLAVOURS.find((f) => f.id === id)

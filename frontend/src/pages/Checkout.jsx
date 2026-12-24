@@ -11,7 +11,6 @@ import { useCart } from '../context/CartContext'
 import { useSound } from '../context/SoundContext'
 import { validateCheckout } from '../utils/validation'
 import { formatINR } from '../utils/pricing'
-import { consumeStock } from '../data/flavours'
 import { saveOrder } from '../utils/orders'
 import CheckoutSteps from '../components/CheckoutSteps'
 import { downloadInvoice } from '../utils/invoice'
@@ -96,7 +95,6 @@ export default function Checkout() {
       items: lines.map((l) => ({ id: l.id, name: l.flavour.name, qty: l.qty, size: l.size, unit: l.unit, toppings: l.toppings, scoops: l.scoops })),
     }
     saveOrder(placed)
-    consumeStock(placed.items)
     setOrder(placed)
     clear()
     play('success')

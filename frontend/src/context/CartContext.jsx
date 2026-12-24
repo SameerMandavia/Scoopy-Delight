@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer } from 'react'
 import { FLAVOURS, getFlavour } from '../data/flavours'
 import { COUPONS, MAX_QTY, STORAGE_KEY, SIZES, TOPPINGS } from '../data/config'
+import { useCatalog } from './CatalogContext'
 import { calcTotals, makeKey, unitPrice, sundaeBase, getSize, CUSTOM_ID } from '../utils/pricing'
 
 const CartContext = createContext(null)
@@ -66,6 +67,8 @@ function reducer(state, action) {
 export function CartProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, undefined, load)
 
+  const { version } = useCatalog() // prices may change under the cart
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
@@ -110,7 +113,7 @@ export function CartProvider({ children }) {
       removeCoupon: () => dispatch({ type: 'COUPON', code: null }),
       clear: () => dispatch({ type: 'CLEAR' }),
     }
-  }, [state])
+  }, [state, version])
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }

@@ -22,6 +22,7 @@ import ScoopChef from './components/ScoopChef'
 import { ThemeProvider } from './context/ThemeContext'
 import { WishlistProvider } from './context/WishlistContext'
 import { ReviewsProvider } from './context/ReviewsContext'
+import { CatalogProvider, useCatalog } from './context/CatalogContext'
 import { SoundProvider } from './context/SoundContext'
 import NetworkStatus from './components/NetworkStatus'
 import RouteWipe from './components/RouteWipe'
@@ -67,6 +68,7 @@ function ErrorBoundaryRoute({ children }) {
 function AnimatedRoutes() {
   const location = useLocation()
   useScrollTop()
+  useCatalog() // re-draws the page when the server's prices or stock arrive
   const page = (el) => <PageTransition>{el}</PageTransition>
   return (
     <AnimatePresence mode="wait">
@@ -105,6 +107,7 @@ export default function App() {
       <UIProvider>
       <AuthProvider>
       <NotificationProvider>
+      <CatalogProvider>
       <WishlistProvider>
       <CartProvider>
         <FlyProvider>
@@ -138,6 +141,7 @@ export default function App() {
         </FlyProvider>
       </CartProvider>
       </WishlistProvider>
+      </CatalogProvider>
       </NotificationProvider>
       </AuthProvider>
       </UIProvider>

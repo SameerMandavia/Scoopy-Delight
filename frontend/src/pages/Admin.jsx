@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Container, Modal } from 'react-bootstrap'
-import { FLAVOURS, LOW_STOCK, defaultPrice, resetCatalog, saveOverride } from '../data/flavours'
-import { clearActivity, listActivity, logActivity } from '../utils/activity'
-import { useAuth } from '../context/AuthContext'
+import { FLAVOURS, LOW_STOCK, defaultPrice } from '../data/flavours'
+import { useCatalog } from '../context/CatalogContext'
+import { api } from '../utils/api'
 import useApi from '../hooks/useApi'
 import LoadError from '../components/LoadError'
 import { toUser } from '../utils/auth'
@@ -44,8 +44,8 @@ export default function Admin() {
   const customers = useApi('/admin/customers?size=100')
   const users = useMemo(() => (customers.data?.items ?? []).map(toUser), [customers.data])
   const { show } = useToast()
-  const { user } = useAuth()
-  const log = (text) => { logActivity(user.name, text); bump() }
+  useCatalog()
+  const log = (message) => { api('/admin/activity', { method: 'POST', body: { message } }).catch(() => show({ message: 'Saved, but the activity log could not be updated.' })); bump() }
   const lowCount = FLAVOURS.filter((f) => f.stock <= LOW_STOCK).length
   const loading = useBriefLoading(tab)
 
@@ -60,10 +60,10 @@ export default function Admin() {
       {loading && <AdminSkeleton tab={tab} />}
       {!loading && tab === 'overview' && <Overview orders={orders} users={users} onSample={() => { saveMany(sampleOrders()); log('Added 24 sample orders'); show({ message: 'Added 24 sample orders.' }) }} onClearSample={() => { removeOrders((o) => o.sample); log('Removed sample orders') }} />}
       {!loading && tab === 'orders' && <Orders orders={orders} onChange={bump} log={log} />}
-      {!loading && tab === 'menu' && <MenuTab onChange={bump} log={log} />}
+      {!loading && tab === 'menu' && <MenuTab />}
       {!loading && tab === 'customers' && (customers.error ? <LoadError error={customers.error} onRetry={customers.reload} /> : <Customers users={users} orders={orders} />)}
       {!loading && tab === 'themes' && <ThemesAdmin log={log} />}
-      {!loading && tab === 'activity' && <Activity onChange={bump} />}
+      {!loading && tab === 'activity' && <Activity />}
     </Container>
   )
 }
@@ -286,32 +286,32 @@ function Orders({ orders, onChange, log }) {
   )
 }
 
-function MenuTab({ onChange, log }) {
+function MenuTab() {
   const [drafts, setDrafts] = useState({})
   const { show } = useToast()
+  const { refresh } = useCatalog()
   const draft = (id, field) => drafts[`${field}:${id}`]
   const setDraft = (id, field, v) => setDrafts((d) => ({ ...d, [`${field}:${id}`]: v }))
   const drop = (id, field) => setDrafts((d) => { const n = { ...d }; delete n[`${field}:${id}`]; return n })
-  const commitPrice = (f) => {
-    const raw = draft(f.id, 'price')
+  /** Saves one change on the server, then reloads the menu so every screen shows what was really saved. */
+  const save = async (path, options, done) => {
+    try {
+      await api(path, options)
+      await refresh()
+      if (done) show({ message: done })
+    } catch (e) { show({ message: e.message }) }
+  }
+  const patch = (f, body, done) => save(`/admin/flavours/${f.id}`, { method: 'PATCH', body }, done)
+  const commit = (f, field, min, done) => {
+    const raw = draft(f.id, field)
     if (raw === undefined) return
     const n = Number(raw)
-    if (!Number.isInteger(n) || n < 1 || n > 9999) { show({ message: `Enter a whole-number price for ${f.name}.` }); return }
-    if (n !== f.price) { const was = f.price; saveOverride(f.id, { price: n }); log(`${f.name} price \u20B9${was} \u2192 \u20B9${n}`); show({ message: `${f.name} is now \u20B9${n}.` }) }
-    drop(f.id, 'price')
+    if (raw === '' || !Number.isInteger(n) || n < min || n > 9999) { show({ message: `Enter a whole-number ${field} for ${f.name}.` }); return }
+    const saving = n === f[field] ? Promise.resolve() : patch(f, { [field]: n }, done?.(n))
+    saving.then(() => drop(f.id, field))
   }
-  const commitStock = (f) => {
-    const raw = draft(f.id, 'stock')
-    if (raw === undefined) return
-    const n = Number(raw)
-    if (!Number.isInteger(n) || n < 0 || n > 9999) { show({ message: `Enter a whole-number stock for ${f.name}.` }); return }
-    if (n !== f.stock) {
-      const was = f.stock
-      saveOverride(f.id, n === 0 ? { stock: 0, soldOut: true } : f.stock === 0 ? { stock: n, soldOut: false } : { stock: n })
-      log(`${f.name} stock ${was} \u2192 ${n}`)
-    }
-    drop(f.id, 'stock')
-  }
+  const commitPrice = (f) => commit(f, 'price', 1, (n) => `${f.name} is now \u20B9${n}.`)
+  const commitStock = (f) => commit(f, 'stock', 0)
   return (
     <>
       <div className="table-responsive panel p-0">
@@ -336,7 +336,7 @@ function MenuTab({ onChange, log }) {
                 </td>
                 <td>
                   <div className="form-check form-switch mb-0">
-                    <input id={`av-${f.id}`} type="checkbox" role="switch" className="form-check-input" checked={!f.soldOut} onChange={(e) => { saveOverride(f.id, { soldOut: !e.target.checked }); log(`${f.name} marked ${e.target.checked ? 'in stock' : 'sold out'}`) }} />
+                    <input id={`av-${f.id}`} type="checkbox" role="switch" className="form-check-input" checked={!f.soldOut} onChange={(e) => patch(f, { soldOut: !e.target.checked })} />
                     <label htmlFor={`av-${f.id}`} className="form-check-label small">{f.soldOut ? 'Sold out' : 'In stock'}<span className="visually-hidden"> {f.name}</span></label>
                   </div>
                 </td>
@@ -346,26 +346,27 @@ function MenuTab({ onChange, log }) {
         </table>
       </div>
       <p className="small text-soft mt-2 mb-0">Each order takes its quantity off stock, and a flavour sells out at zero. “Low stock” starts at {LOW_STOCK} or fewer.</p>
-      <button type="button" className="btn btn-outline-scoop mt-3" onClick={() => { resetCatalog(); log('Menu reset to defaults'); show({ message: 'Menu reset to defaults.' }) }}>Reset menu to defaults</button>
+      <button type="button" className="btn btn-outline-scoop mt-3" onClick={() => save('/admin/flavours/reset', { method: 'POST' }, 'Menu reset to defaults.')}>Reset menu to defaults</button>
     </>
   )
 }
 
-function Activity({ onChange }) {
-  const items = listActivity()
+function Activity() {
+  const [size, setSize] = useState(50)
+  const { data, error, loading, reload } = useApi(`/admin/activity?size=${size}`)
+  if (error) return <LoadError error={error} onRetry={reload} />
+  if (loading) return <div className="panel" role="status">Loading…</div>
   return (
     <>
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <p className="text-soft mb-0">The last {items.length} change{items.length === 1 ? '' : 's'} made in the admin area (this browser).</p>
-        {items.length > 0 && <button type="button" className="btn btn-outline-scoop btn-sm" onClick={() => { clearActivity(); onChange() }}>Clear log</button>}
-      </div>
-      {items.length === 0 ? <div className="panel">Nothing yet. Change a price, stock or order status and it will show up here.</div> : (
+      <p className="text-soft mb-3">{data.total} change{data.total === 1 ? '' : 's'} made in the admin area, newest first.</p>
+      {data.total === 0 ? <div className="panel">Nothing yet. Change a price, stock or order status and it will show up here.</div> : (
         <ol className="list-unstyled panel activity-log mb-0">
-          {items.map((a, i) => (
-            <li key={i}><time dateTime={new Date(a.at).toISOString()} className="small text-soft">{new Date(a.at).toLocaleString()}</time><span><strong>{a.actor}</strong> {a.text}</span></li>
+          {data.items.map((a) => (
+            <li key={a.id}><time dateTime={a.at} className="small text-soft">{new Date(a.at).toLocaleString()}</time><span><strong>{a.actor}</strong> {a.message}</span></li>
           ))}
         </ol>
       )}
+      {data.items.length < data.total && size < 100 && <button type="button" className="btn btn-outline-scoop btn-sm mt-3" onClick={() => setSize(100)}>Show more</button>}
     </>
   )
 }
