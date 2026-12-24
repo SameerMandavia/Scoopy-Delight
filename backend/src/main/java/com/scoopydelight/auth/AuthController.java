@@ -5,6 +5,7 @@ import com.scoopydelight.auth.AuthDtos.LoginRequest;
 import com.scoopydelight.auth.AuthDtos.SignupRequest;
 import com.scoopydelight.auth.AuthDtos.UserResponse;
 import com.scoopydelight.config.AppProperties;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.time.Duration;
 import java.util.UUID;
@@ -48,8 +49,8 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest body) {
-        return respond(HttpStatus.OK, auth.login(body));
+    ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest body, HttpServletRequest request) {
+        return respond(HttpStatus.OK, auth.login(body, request.getRemoteAddr()));
     }
 
     @PostMapping("/refresh")

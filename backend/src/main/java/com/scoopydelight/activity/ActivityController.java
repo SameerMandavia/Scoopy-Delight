@@ -37,7 +37,7 @@ class ActivityController {
 
     @GetMapping
     PageResponse<Entry> list(Pageable page) {
-        return PageResponse.of(entries.findAllByOrderByAtDescIdDesc(page),
+        return PageResponse.of(entries.findAllByOrderByAtDescIdDesc(PageResponse.unsorted(page)),
                 e -> new Entry(e.getId(), e.getAt(), e.getActorName(), e.getMessage()));
     }
 

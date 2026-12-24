@@ -40,8 +40,11 @@ public class AuthService {
     private final JwtEncoder jwt;
     private final AppProperties props;
     private final String dummyHash;
+    private final LoginThrottle throttle;
 
-    AuthService(UserRepository users, RefreshTokenRepository tokens, PasswordEncoder encoder, JwtEncoder jwt, AppProperties props) {
+    AuthService(UserRepository users, RefreshTokenRepository tokens, PasswordEncoder encoder, JwtEncoder jwt, AppProperties props,
+            LoginThrottle throttle) {
+        this.throttle = throttle;
         this.users = users;
         this.tokens = tokens;
         this.encoder = encoder;
@@ -69,13 +72,17 @@ public class AuthService {
     }
 
     @Transactional
-    public Session login(LoginRequest request) {
-        User user = users.findByEmail(normalise(request.email())).orElse(null);
+    public Session login(LoginRequest request, String address) {
+        String email = normalise(request.email());
+        throttle.attempt(email, address);
+        User user = users.findByEmail(email).orElse(null);
         // always run BCrypt, so response time does not reveal whether the email exists
         boolean matches = encoder.matches(request.password(), user == null ? dummyHash : user.getPasswordHash());
         if (user == null || !matches) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Incorrect email or password.");
         }
+        throttle.succeeded(email, address);
+        tokens.deleteExpired(user, Instant.now());
         return open(user, UUID.randomUUID());
     }
 

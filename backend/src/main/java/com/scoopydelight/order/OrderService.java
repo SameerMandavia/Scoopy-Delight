@@ -152,7 +152,7 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public PageResponse<OrderResponse> mine(UUID userId, Pageable page) {
-        return PageResponse.of(orders.findByUserIdOrderByPlacedAtDesc(userId, page), OrderResponse::of);
+        return PageResponse.of(orders.findByUserIdOrderByPlacedAtDesc(userId, PageResponse.unsorted(page)), OrderResponse::of);
     }
 
     @Transactional(readOnly = true)

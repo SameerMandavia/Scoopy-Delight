@@ -17,10 +17,10 @@ public final class OrderDtos {
     }
 
     public record ItemRequest(
-            @NotBlank String flavourId,
-            @NotBlank String size,
-            @Size(max = 6) List<@NotBlank String> toppings,
-            @Size(max = 3) List<@NotBlank String> scoops,
+            @NotBlank @Size(max = 40) String flavourId,
+            @NotBlank @Size(max = 10) String size,
+            @Size(max = 6) List<@NotBlank @Size(max = 20) String> toppings,
+            @Size(max = 3) List<@NotBlank @Size(max = 40) String> scoops,
             @Min(1) @Max(10) int qty) {
     }
 

@@ -25,6 +25,7 @@ public abstract class IntegrationTest {
     @Autowired protected ObjectMapper json;
     @Autowired protected JdbcTemplate jdbc;
     @Autowired private AdminBootstrap adminBootstrap;
+    @Autowired private com.scoopydelight.auth.LoginThrottle throttle;
 
     @BeforeEach
     void cleanDatabase() throws Exception {
@@ -33,6 +34,7 @@ public abstract class IntegrationTest {
             throw new IllegalStateException("Refusing to wipe database " + database);
         }
         wipe();
+        throttle.clear();
         adminBootstrap.run(null);
     }
 

@@ -18,6 +18,13 @@ spring:
         default-page-size: 20
         max-page-size: 100
 
+springdoc:
+  swagger-ui:
+    csrf:
+      enabled: true
+  api-docs:
+    enabled: ${API_DOCS:true}   # turn off on a public server
+
 server:
   address: ${SERVER_ADDRESS:127.0.0.1}
   port: ${SERVER_PORT:8080}

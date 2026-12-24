@@ -1,25 +1,56 @@
 # Scoopy Delight
 
-React 19 + Vite, React-Bootstrap, React Router, Framer Motion, React Icons.
+Ice cream shop. `frontend/` is React 19 + Vite, `backend/` is Spring Boot 3 (Java 21) + PostgreSQL.
 
-## Run
-```bash
+## Set up (once)
+Needs Java 21, Maven, Node 22+ and PostgreSQL running on port 5432.
+
+```powershell
+cd backend
+powershell -ExecutionPolicy Bypass -File setup-db.ps1   # asks for your "postgres" password
+cd ../frontend
 npm install
-npm run dev       # http://localhost:5173
-npm run build     # production build in dist/
-npm run preview   # serve the production build
 ```
-Requires Node 18+. For real photos see `src/data/imageManifest.md`.
+The script creates the database user `scoopy`, the databases `scoopy` and `scoopy_test`, and `backend/.env` with random secrets.
+Tables and the starting menu are created when the backend first starts.
 
-## Business rules (src/data/config.js, src/utils/pricing.js)
-Sizes Small +₹0 / Medium +₹40 / Large +₹80; toppings +₹20 each; coupon `SCOOP10` = 10% off items;
-delivery ₹49, free when items after discount > ₹499. The cart persists in localStorage.
+## Run (two terminals)
+```bash
+cd backend && mvn spring-boot:run     # http://localhost:8080
+cd frontend && npm run dev            # http://localhost:5173  <- open this
+```
 
-## Accounts and admin (demo)
+**Demo admin:** `admin@scoopy.demo`, password = `ADMIN_PASSWORD` in `backend/.env`.
+The admin is created on the first start. Changing the variable later does not change the password.
 
-- `/signup`, `/login`, `/account` (order history + reorder) and `/admin` (overview, orders, menu, customers).
-- Demo admin: `admin@scoopy.demo` / `Admin@123`. Change it before launch (see `DEMO_ADMIN` in `src/utils/auth.js`).
-- **Everything is stored in the browser's localStorage** (users, orders, price/availability overrides). Passwords are salted + PBKDF2-hashed, but this is not real security: anyone with the browser can edit storage, and the admin area is only hidden in the UI. Replace `src/utils/auth.js`, `src/utils/orders.js` and the catalog overrides in `src/data/flavours.js` with a real backend (and server-side role checks) before taking real orders.
+Other links: API docs http://localhost:8080/swagger-ui.html (log in via `/api/auth/login`, then press *Authorize*),
+health http://localhost:8080/actuator/health
+
+## Tests
+```bash
+cd backend && mvn test      # uses scoopy_test, and empties it
+cd frontend && npm test
+cd frontend && npm run build
+```
+CI (`.github/workflows/ci.yml`) runs the same on GitHub.
+
+## Shop rules (enforced by the server: `order/Pricing.java`)
+Small +0, Medium +40, Large +80, toppings +20 each (rupees). Delivery 49, free when items after discount are above 499.
+Coupons SCOOP10, RAIN10, XMAS10: 10% off items. Admin accounts cannot shop. Each order takes stock.
+Guests can order; with only an order number you see status and items, not the address or phone.
+
+The frontend has a copy of the prices only to show totals. If they differ, the server refuses the order and says why.
+
+## How it is secured
+- BCrypt passwords. Access token (JWT, 15 min) kept in memory.
+- Refresh token in an HttpOnly, SameSite=Strict cookie, stored hashed, replaced on every use. Reuse ends the session.
+- CSRF token on `/api/auth/**` (the only place a cookie is used).
+- Login limit: 5 tries a minute per email, 30 per address. Kept in memory (one server only).
+- Before putting it online: use https, set `COOKIE_SECURE=true`, `CORS_ORIGINS`, `API_DOCS=false`.
+
+## Still stored only in the browser
+Theme settings, reviews, favourites, notifications, the cart, and a cached copy of the menu (so it shows offline).
+Accounts and orders made before the backend existed are not moved over.
 
 ## Site themes (admin-controlled)
 
@@ -28,10 +59,6 @@ Visitors cannot switch the seasonal theme. An admin controls it in **Admin > The
 - **Manual:** pick one theme (Classic, Summer, Diwali, Rainy, Christmas, Winter, Holi, Pongal / Sankranti, Navratri, Ganesh Chaturthi, Raksha Bandhan, Eid, Republic / Independence Day) and apply it.
 - **Auto (by calendar):** a schedule of `MM-DD` windows that repeat every year, plus a fallback theme for uncovered days. Windows can wrap over New Year and must not overlap. Festival dates move every year, so adjust them when needed.
 
-Where things live: `src/data/seasons.js` (registry: names, particles, hero text, badge, chef lines), `src/data/seasonDefaults.json` (default schedule, also copied into the pre-paint script in `index.html` by `vite.config.js`), `src/utils/seasonConfig.js` (resolve + validate), `src/styles/seasons/<id>.css` (colours). To add a theme: add a registry entry, a CSS file, import it in `main.jsx`, add its id to `KNOWN` in `index.html`, and give it a schedule window.
+Where things live (under `frontend/`): `src/data/seasons.js` (registry: names, particles, hero text, badge, chef lines), `src/data/seasonDefaults.json` (default schedule, also copied into the pre-paint script in `index.html` by `vite.config.js`), `src/utils/seasonConfig.js` (resolve + validate), `src/styles/seasons/<id>.css` (colours). To add a theme: add a registry entry, a CSS file, import it in `main.jsx`, add its id to `KNOWN` in `index.html`, and give it a schedule window.
 
-**Demo limitation:** the setting is stored in the admin's own browser (localStorage). Other visitors and devices will not see a manual change; they follow the default calendar. A real deployment needs a server to store the setting.
-
-## Tests
-
-`npm test` runs the unit tests (Vitest, in `tests/`): pricing and delivery rules, coupons, form validation, order timeline, and the theme schedule (including a check that the default schedule covers every day of the year and that every theme has its CSS, Hindi text and pre-paint entry). `npm run test:watch` re-runs on save.
+**Demo limitation:** the setting is stored in the admin's own browser (localStorage). Other visitors and devices will not see a manual change; they follow the default calendar. Storing it on the server is not done yet.

@@ -22,7 +22,7 @@ public class FlavourService {
 
     @Transactional(readOnly = true)
     public PageResponse<FlavourResponse> list(Pageable page) {
-        return PageResponse.of(flavours.findAllByOrderBySortOrder(page), FlavourResponse::of);
+        return PageResponse.of(flavours.findAllByOrderBySortOrder(PageResponse.unsorted(page)), FlavourResponse::of);
     }
 
     @Transactional
