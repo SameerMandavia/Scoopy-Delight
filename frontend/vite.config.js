@@ -65,7 +65,12 @@ const bootstrapPurge = (prod) => ({
 })
 bootstrapPurge.postcss = true
 
+// the browser only ever talks to its own origin; Vite forwards /api to Spring Boot
+const proxy = { '/api': 'http://127.0.0.1:8080' }
+
 export default defineConfig(({ command }) => ({
+  server: { proxy },
+  preview: { proxy },
   css: { postcss: { plugins: [bootstrapPurge(command === 'build')] } },
   plugins: [react(), seasonDefaults(), swPrecache()],
   test: { root: import.meta.dirname, globals: true, environment: 'node', include: ['tests/**/*.test.js'], setupFiles: ['tests/setup.js'] },

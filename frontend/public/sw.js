@@ -30,6 +30,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url)
   const sameOrigin = url.origin === self.location.origin
   if (!sameOrigin && !FONT_HOSTS.includes(url.hostname)) return
+  // never cache API answers: they are private and must be fresh
+  if (sameOrigin && url.pathname.startsWith('/api/')) return
 
   // Page navigations: network first (so updates arrive), fall back to the cached app shell offline.
   if (req.mode === 'navigate') {
