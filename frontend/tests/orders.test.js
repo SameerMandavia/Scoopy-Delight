@@ -1,34 +1,35 @@
 import { describe, expect, it } from 'vitest'
-import { STAGES, getOrder, saveOrder, stageAt, statusId } from '../src/utils/orders'
+import { STAGES, guestOrderCodes, ratedFlavours, rememberGuestOrder, saveRated, stageAt, statusId, toOrder } from '../src/utils/orders'
 
-const T0 = 1_700_000_000_000
-const order = (extra = {}) => ({ id: 'SD100', placedAt: T0, items: [], ...extra })
+const server = (extra = {}) => ({ code: 'SDABC23456', status: 'PLACED', placedAt: '2026-01-02T03:04:05Z', customerName: 'Asha', pin: '560001', subtotal: 100, discount: 0, delivery: 49, total: 149, items: [], ...extra })
 
-describe('delivery timeline', () => {
-  it.each([[0, 0], [11, 0], [12, 1], [34, 1], [35, 2], [69, 2], [70, 3], [500, 3]])('after %is the stage is %i', (secs, idx) => {
-    expect(stageAt(order(), T0 + secs * 1000).idx).toBe(idx)
+describe('server order to screen order', () => {
+  it('maps the names, lower-cases the status and reads the time', () => {
+    const o = toOrder(server({ status: 'OUT' }))
+    expect(o).toMatchObject({ id: 'SDABC23456', status: 'out', name: 'Asha', address: null, phone: null })
+    expect(o.placedAt).toBe(Date.UTC(2026, 0, 2, 3, 4, 5))
   })
-  it('progress runs 0..1 and is done only when delivered', () => {
-    expect(stageAt(order(), T0).progress).toBe(0)
-    expect(stageAt(order(), T0 + 35_000)).toMatchObject({ progress: 0.5, done: false })
-    expect(stageAt(order(), T0 + 90_000)).toMatchObject({ progress: 1, done: true })
-  })
-  it('an admin override wins over the clock', () => {
-    expect(stageAt(order({ status: 'out' }), T0).idx).toBe(2)
-    expect(stageAt(order({ status: 'delivered' }), T0).done).toBe(true)
+})
+
+describe('delivery progress', () => {
+  it.each([['placed', 0, 0], ['preparing', 1, 1 / 3], ['out', 2, 2 / 3], ['delivered', 3, 1]])('%s is stage %i', (status, idx, progress) => {
+    expect(stageAt({ status })).toMatchObject({ idx, progress, done: idx === 3, cancelled: false })
   })
   it('cancelled orders are finished and flagged', () => {
-    expect(stageAt(order({ status: 'cancelled' }), T0)).toMatchObject({ cancelled: true, done: true })
-    expect(statusId(order({ status: 'cancelled' }))).toBe('cancelled')
+    expect(stageAt({ status: 'cancelled' })).toMatchObject({ cancelled: true, done: true })
+    expect(statusId({ status: 'cancelled' })).toBe('cancelled')
   })
-  it('a clock earlier than the order never goes negative', () => expect(stageAt(order(), T0 - 5000).secs).toBe(0))
   it('has the four stages in order', () => expect(STAGES.map((s) => s.id)).toEqual(['placed', 'preparing', 'out', 'delivered']))
 })
 
-describe('order storage', () => {
-  it('saves and finds an order by id, ignoring case and spaces', () => {
-    saveOrder(order({ id: 'SD777' }))
-    expect(getOrder(' sd777 ')?.id).toBe('SD777')
-    expect(getOrder('SD000')).toBeNull()
+describe('remembered on this device', () => {
+  it('keeps the newest guest orders first, without duplicates', () => {
+    rememberGuestOrder('A'); rememberGuestOrder('B'); rememberGuestOrder('A')
+    expect(guestOrderCodes()).toEqual(['A', 'B'])
+  })
+  it('keeps reviewed flavours per order', () => {
+    saveRated('A', { mango: true })
+    expect(ratedFlavours('A')).toEqual({ mango: true })
+    expect(ratedFlavours('B')).toEqual({})
   })
 })

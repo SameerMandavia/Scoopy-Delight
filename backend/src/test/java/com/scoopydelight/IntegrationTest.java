@@ -38,7 +38,7 @@ public abstract class IntegrationTest {
 
     /** Tables that tests write to; grows with each migration. */
     protected void wipe() {
-        jdbc.execute("truncate table activity_log, refresh_tokens, users restart identity cascade");
+        jdbc.execute("truncate table order_items, orders, activity_log, refresh_tokens, users restart identity cascade");
         jdbc.execute("update flavours set price = default_price, stock = 40, sold_out = false");
     }
 

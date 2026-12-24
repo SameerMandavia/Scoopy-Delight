@@ -5,7 +5,7 @@ import { useToast } from '../context/ToastContext'
 import { useSound } from '../context/SoundContext'
 import { useT } from '../context/LanguageContext'
 import { getFlavour } from '../data/flavours'
-import { updateOrder } from '../utils/orders'
+import { ratedFlavours, saveRated } from '../utils/orders'
 
 function Row({ order, flavour, done, onDone }) {
   const { addReview } = useReviews()
@@ -46,10 +46,10 @@ function Row({ order, flavour, done, onDone }) {
 /** After delivery: one quick review form per flavour in the order. Each flavour can be reviewed once per order. */
 export default function RateOrder({ order }) {
   const { t } = useT()
-  const [rated, setRated] = useState(order.rated ?? {})
+  const [rated, setRated] = useState(() => ratedFlavours(order.id))
   const flavours = [...new Set(order.items.map((i) => i.id))].map(getFlavour).filter(Boolean)
   if (!flavours.length) return null
-  const onDone = (id) => { const next = { ...rated, [id]: true }; setRated(next); updateOrder(order.id, { rated: next }) }
+  const onDone = (id) => { const next = { ...rated, [id]: true }; setRated(next); saveRated(order.id, next) }
   return (
     <section className="mb-4" aria-labelledby="rate-h">
       <h2 id="rate-h" className="h4">{t('rate.title', 'Rate your order')}</h2>

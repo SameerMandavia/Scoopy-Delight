@@ -1,0 +1,50 @@
+package com.scoopydelight.admin;
+
+import com.scoopydelight.common.ApiException;
+import com.scoopydelight.common.PageResponse;
+import java.time.DateTimeException;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
+import org.springframework.data.domain.Pageable;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/admin")
+class AdminReportController {
+    record Overview(List<ReportRepository.Point> points, Map<String, Long> statusCounts,
+            List<ReportRepository.TopFlavour> topFlavours, Instant firstOrderAt, boolean hasSamples, long customers) {
+    }
+
+    private final ReportRepository reports;
+
+    AdminReportController(ReportRepository reports) {
+        this.reports = reports;
+    }
+
+    @GetMapping("/reports/overview")
+    Overview overview(@RequestParam(required = false) Instant from,
+            @RequestParam(defaultValue = "day") String unit, @RequestParam(defaultValue = "Asia/Kolkata") String zone) {
+        if (!unit.equals("hour") && !unit.equals("day")) {
+            throw ApiException.badRequest("unit must be hour or day.");
+        }
+        try {
+            ZoneId.of(zone);
+        } catch (DateTimeException e) {
+            throw ApiException.badRequest("Unknown time zone.");
+        }
+        Instant since = from == null || from.isBefore(Instant.EPOCH) ? Instant.EPOCH : from;
+        return new Overview(reports.revenue(since, unit, zone), reports.statusCounts(since), reports.topFlavours(since),
+                reports.firstOrderAt(), reports.hasSamples(), reports.customerCount());
+    }
+
+    @GetMapping("/customers")
+    PageResponse<ReportRepository.Customer> customers(Pageable page) {
+        return new PageResponse<>(reports.customers(page.getPageSize(), page.getOffset()), page.getPageNumber(),
+                page.getPageSize(), reports.userCount());
+    }
+}

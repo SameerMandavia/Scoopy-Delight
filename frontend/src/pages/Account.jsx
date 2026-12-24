@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Container } from 'react-bootstrap'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
-import { listOrders, stageAt, STAGES } from '../utils/orders'
+import { stageAt, STAGES, toOrder } from '../utils/orders'
+import useApi from '../hooks/useApi'
+import LoadError from '../components/LoadError'
 import { formatINR, getSize } from '../utils/pricing'
 import { getFlavour } from '../data/flavours'
 
@@ -13,8 +15,13 @@ export default function Account() {
   const { addItem } = useCart()
   const { show } = useToast()
   const navigate = useNavigate()
-  const [version] = useState(0)
-  const orders = useMemo(() => listOrders().filter((o) => o.userId === user.id), [user.id, version])
+  const [size, setSize] = useState(10)
+  const { data, error, loading, reload } = useApi(isAdmin ? null : `/orders/mine?size=${size}`, { every: 15000 })
+  // while "show more" loads, keep the list already on screen
+  const [kept, setKept] = useState(null)
+  if (data && data !== kept) setKept(data)
+  const shown = data ?? kept
+  const orders = (shown?.items ?? []).map(toOrder)
 
   const reorder = (o) => {
     let added = 0
@@ -41,7 +48,7 @@ export default function Account() {
         <div className="panel">Admin accounts manage the shop and don’t place orders. Use the <Link to="/admin">dashboard</Link> to review orders, update the menu and see customers.</div>
       ) : (<>
       <h2 className="h4">Your orders</h2>
-      {orders.length === 0 ? (
+      {error ? <LoadError error={error} onRetry={reload} /> : loading && !shown ? <div className="panel" role="status">Loading your orders…</div> : orders.length === 0 ? (
         <div className="panel">No orders yet. <Link to="/menu">Browse the menu</Link> and place your first one!</div>
       ) : (
         <ul className="list-unstyled d-grid gap-3">
@@ -64,6 +71,7 @@ export default function Account() {
           })}
         </ul>
       )}
+      {shown && orders.length < shown.total && size < 100 && <button type="button" className="btn btn-outline-scoop mt-3" onClick={() => setSize((s) => s + 10)}>Show older orders</button>}
       </>)}
     </Container>
   )

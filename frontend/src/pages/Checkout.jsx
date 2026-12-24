@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Container, Row, Col } from 'react-bootstrap'
 import { motion } from 'framer-motion'
@@ -11,7 +11,8 @@ import { useCart } from '../context/CartContext'
 import { useSound } from '../context/SoundContext'
 import { validateCheckout } from '../utils/validation'
 import { formatINR } from '../utils/pricing'
-import { saveOrder } from '../utils/orders'
+import { placeOrder, rememberGuestOrder } from '../utils/orders'
+import { useCatalog } from '../context/CatalogContext'
 import CheckoutSteps from '../components/CheckoutSteps'
 import { downloadInvoice } from '../utils/invoice'
 import Receipt from '../components/Receipt'
@@ -35,11 +36,18 @@ export default function Checkout() {
   const { lines, totals, coupon, clear } = useCart()
   const { play } = useSound()
   const { user } = useAuth()
+  const { refresh } = useCatalog()
+  const [busy, setBusy] = useState(false)
+  const [formError, setFormError] = useState('')
+  const attempt = useRef({ body: null, key: null })
   const { t } = useT()
   const [values, setValues] = useState({ name: user?.name ?? '', phone: '', address: '', pin: '' })
   const [errors, setErrors] = useState({})
   const [order, setOrder] = useState(null)
   const formRef = useRef(null)
+
+  // after a reload the account arrives a moment later: fill in the name then
+  useEffect(() => { if (user) setValues((v) => (v.name ? v : { ...v, name: user.name })) }, [user])
 
   if (order) {
     return (
@@ -81,24 +89,37 @@ export default function Checkout() {
     if (errors[name]) setErrors((er) => ({ ...er, [name]: undefined }))
   }
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
     const errs = validateCheckout(values)
     setErrors(errs)
     const first = Object.keys(errs)[0]
     if (first) return formRef.current.querySelector(`[name="${first}"]`)?.focus()
-    const placed = {
-      name: values.name.trim(), address: values.address.trim(), pin: values.pin,
-      id: `SD${Date.now().toString().slice(-6)}`, total: totals.total, placedAt: Date.now(),
-      subtotal: totals.subtotal, discount: totals.discount, delivery: totals.delivery, coupon: coupon || null,
-      phone: values.phone, userId: user?.id ?? null, email: user?.email ?? null,
-      items: lines.map((l) => ({ id: l.id, name: l.flavour.name, qty: l.qty, size: l.size, unit: l.unit, toppings: l.toppings, scoops: l.scoops })),
+    // no prices are sent; expectedTotal lets the server tell us if ours is out of date
+    const body = {
+      customerName: values.name.trim(), phone: values.phone, address: values.address.trim(), pin: values.pin,
+      coupon: coupon || null, expectedTotal: totals.total,
+      items: lines.map((l) => ({ flavourId: l.id, size: l.size, qty: l.qty, toppings: l.toppings, scoops: l.scoops ?? [] })),
     }
-    saveOrder(placed)
-    setOrder(placed)
-    clear()
-    play('success')
-    window.dispatchEvent(new CustomEvent('sd:order'))
+    // the same order sent again (double click, retry after a lost reply) reuses the key; a changed one gets a new key
+    const text = JSON.stringify(body)
+    if (attempt.current.body !== text) attempt.current = { body: text, key: crypto.randomUUID() }
+    setBusy(true)
+    setFormError('')
+    try {
+      const placed = await placeOrder(body, attempt.current.key)
+      if (!user) rememberGuestOrder(placed.id)
+      setOrder(placed)
+      clear()
+      play('success')
+      window.dispatchEvent(new CustomEvent('sd:order'))
+      refresh()
+    } catch (err) {
+      setFormError(err.errors ? Object.values(err.errors).join(' ') : err.message)
+      refresh()
+    } finally {
+      setBusy(false)
+    }
   }
 
   const props = (name) => ({
@@ -120,7 +141,8 @@ export default function Checkout() {
             <Field id="address" label={t('co.address', 'Delivery address')} error={errors.address}><textarea {...props('address')} rows={3} autoComplete="street-address" /></Field>
             <Field id="pin" label={t('co.pin', 'PIN code')} error={errors.pin}><input {...props('pin')} inputMode="numeric" maxLength={6} autoComplete="postal-code" placeholder="6-digit PIN" /></Field>
             <p className="small text-soft">{t('co.pay', 'Payment: pay on delivery (demo only - no real payment).')}</p>
-            <button type="submit" className="btn btn-scoop btn-lg w-100">{t('co.place', 'Place order')} · {formatINR(totals.total)}</button>
+            {formError && <p className="invalid-msg mb-3" role="alert">{formError}</p>}
+            <button type="submit" className="btn btn-scoop btn-lg w-100" disabled={busy}>{busy ? 'Placing your order…' : `${t('co.place', 'Place order')} · ${formatINR(totals.total)}`}</button>
           </form>
         </Col>
         <Col lg={5}>

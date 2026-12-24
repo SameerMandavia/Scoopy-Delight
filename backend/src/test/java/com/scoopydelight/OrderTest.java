@@ -1,0 +1,215 @@
+package com.scoopydelight;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MvcResult;
+
+class OrderTest extends IntegrationTest {
+
+    private static Map<String, Object> item(String flavour, String size, int qty) {
+        return Map.of("flavourId", flavour, "size", size, "qty", qty);
+    }
+
+    @SafeVarargs
+    private Map<String, Object> cart(Map<String, Object>... items) {
+        var cart = new HashMap<String, Object>();
+        cart.put("customerName", "Asha Rao");
+        cart.put("phone", "9876543210");
+        cart.put("address", "12 MG Road, Indiranagar");
+        cart.put("pin", "560001");
+        cart.put("items", List.of(items));
+        return cart;
+    }
+
+    private MvcResult place(String token, UUID key, Map<String, Object> cart) throws Exception {
+        var request = post("/api/orders").header("Idempotency-Key", key)
+                .contentType(MediaType.APPLICATION_JSON).content(body(cart));
+        if (token != null) {
+            request.header("Authorization", token);
+        }
+        return mvc.perform(request).andReturn();
+    }
+
+    private JsonNode order(String token, Map<String, Object> cart) throws Exception {
+        MvcResult result = place(token, UUID.randomUUID(), cart);
+        assertThat(result.getResponse().getStatus()).as(result.getResponse().getContentAsString()).isEqualTo(201);
+        return read(result);
+    }
+
+    private int stockOf(String flavour) {
+        return jdbc.queryForObject("select stock from flavours where id = ?", Integer.class, flavour);
+    }
+
+    private int orderCount() {
+        return jdbc.queryForObject("select count(*) from orders", Integer.class);
+    }
+
+    private void setStatus(String admin, String code, String next, int expected) throws Exception {
+        mvc.perform(patch("/api/admin/orders/status").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                .content(body(Map.of("codes", List.of(code), "status", next)))).andExpect(status().is(expected));
+    }
+
+    @Test
+    void theServerWorksOutEveryPriceAndTakesStock() throws Exception {
+        var sundae = Map.<String, Object>of("flavourId", "custom-sundae", "size", "medium", "qty", 1,
+                "scoops", List.of("vanilla-bean", "strawberry-swirl"), "toppings", List.of("nuts"));
+        var cart = cart(item("chocolate-fudge", "large", 2), sundae);
+        cart.put("coupon", "scoop10");
+
+        JsonNode placed = order(null, cart);
+
+        // fudge (119+80) x2 = 398, sundae 104+40+20 = 164, subtotal 562, -56, free delivery
+        assertThat(placed.get("subtotal").asInt()).isEqualTo(562);
+        assertThat(placed.get("discount").asInt()).isEqualTo(56);
+        assertThat(placed.get("delivery").asInt()).isZero();
+        assertThat(placed.get("total").asInt()).isEqualTo(506);
+        assertThat(placed.get("status").asText()).isEqualTo("PLACED");
+        assertThat(stockOf("chocolate-fudge")).isEqualTo(38);
+        assertThat(stockOf("vanilla-bean")).isEqualTo(39);
+    }
+
+    @Test
+    void badCartsAreRejectedAndNothingChanges() throws Exception {
+        for (var cart : List.of(
+                cart(item("nope", "small", 1)),
+                cart(item("mint-chip", "giant", 1)),
+                cart(item("mint-chip", "small", 99)),
+                cart(item("custom-sundae", "large", 1)))) {
+            assertThat(place(null, UUID.randomUUID(), cart).getResponse().getStatus()).isEqualTo(400);
+        }
+        var coupon = cart(item("mint-chip", "small", 1));
+        coupon.put("coupon", "FREE100");
+        assertThat(place(null, UUID.randomUUID(), coupon).getResponse().getStatus()).isEqualTo(400);
+        var price = cart(item("mint-chip", "small", 1));
+        price.put("expectedTotal", 1);
+        assertThat(place(null, UUID.randomUUID(), price).getResponse().getStatus()).isEqualTo(409);
+        assertThat(orderCount()).isZero();
+        assertThat(stockOf("mint-chip")).isEqualTo(40);
+    }
+
+    @Test
+    void oneShortItemRollsTheWholeOrderBack() throws Exception {
+        jdbc.update("update flavours set stock = 1 where id = 'rose-kulfi'");
+        var result = place(null, UUID.randomUUID(), cart(item("mint-chip", "small", 1), item("rose-kulfi", "small", 2)));
+        assertThat(result.getResponse().getStatus()).isEqualTo(409);
+        assertThat(orderCount()).isZero();
+        assertThat(stockOf("mint-chip")).isEqualTo(40);
+    }
+
+    /** Runs the calls at the same moment and returns their HTTP statuses, sorted. */
+    private List<Integer> together(List<UUID> keys, Map<String, Object> cart) throws Exception {
+        var start = new CountDownLatch(1);
+        try (var pool = Executors.newFixedThreadPool(keys.size())) {
+            var futures = keys.stream().map(key -> pool.submit(() -> {
+                start.await();
+                return place(null, key, cart).getResponse().getStatus();
+            })).toList();
+            start.countDown();
+            var statuses = new java.util.ArrayList<Integer>();
+            for (var f : futures) {
+                statuses.add(f.get());
+            }
+            return statuses.stream().sorted().toList();
+        }
+    }
+
+    @Test
+    void twoBuyersOfTheLastScoopOnlyOneWins() throws Exception {
+        jdbc.update("update flavours set stock = 1 where id = 'rose-kulfi'");
+        var statuses = together(List.of(UUID.randomUUID(), UUID.randomUUID()), cart(item("rose-kulfi", "small", 1)));
+        assertThat(statuses).containsExactly(201, 409);
+        assertThat(stockOf("rose-kulfi")).isZero();
+        assertThat(orderCount()).isEqualTo(1);
+    }
+
+    @Test
+    void aDoubleSubmitMakesOneOrder() throws Exception {
+        UUID key = UUID.randomUUID();
+        var statuses = together(List.of(key, key, key), cart(item("mint-chip", "small", 1)));
+        assertThat(statuses).containsExactly(200, 200, 201);
+        assertThat(orderCount()).isEqualTo(1);
+        assertThat(stockOf("mint-chip")).isEqualTo(39);
+        assertThat(place(null, key, cart(item("mint-chip", "small", 2))).getResponse().getStatus()).isEqualTo(422);
+    }
+
+    @Test
+    void peopleSeeOnlyWhatTheyShould() throws Exception {
+        String asha = customer("asha@example.com");
+        String code = order(asha, cart(item("mint-chip", "small", 1))).get("code").asText();
+
+        mvc.perform(get("/api/orders/mine").header("Authorization", asha)).andExpect(jsonPath("$.total").value(1));
+        mvc.perform(get("/api/orders/mine").header("Authorization", customer("ravi@example.com"))).andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/api/orders/mine")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/orders/" + code).header("Authorization", asha)).andExpect(jsonPath("$.address").value("12 MG Road, Indiranagar"));
+        mvc.perform(get("/api/orders/" + code.toLowerCase()))
+                .andExpect(jsonPath("$.customerName").value("Asha"))
+                .andExpect(jsonPath("$.address").doesNotExist() )
+                .andExpect(jsonPath("$.phone").doesNotExist());
+        mvc.perform(get("/api/orders/SD00000000")).andExpect(status().isNotFound());
+        assertThat(place(admin(), UUID.randomUUID(), cart(item("mint-chip", "small", 1))).getResponse().getStatus()).isEqualTo(403);
+    }
+
+    @Test
+    void adminMovesAnOrderAlongAndCancellingPutsStockBack() throws Exception {
+        String admin = admin();
+        String code = order(null, cart(item("mint-chip", "small", 3))).get("code").asText();
+
+        setStatus(admin, code, "PREPARING", 200);
+        mvc.perform(get("/api/orders/" + code)).andExpect(jsonPath("$.status").value("PREPARING"));
+        setStatus(admin, code, "CANCELLED", 200);
+        assertThat(stockOf("mint-chip")).isEqualTo(40);
+        setStatus(admin, code, "CANCELLED", 200);   // again: no second restock
+        setStatus(admin, code, "DELIVERED", 409);
+        assertThat(stockOf("mint-chip")).isEqualTo(40);
+        setStatus(customer("asha@example.com"), code, "DELIVERED", 403);
+    }
+
+    @Test
+    void searchCsvAndReports() throws Exception {
+        String admin = admin();
+        var cart = cart(item("mint-chip", "small", 2));
+        cart.put("customerName", "=HYPERLINK(1)");
+        order(null, cart);
+        order(customer("asha@example.com"), cart(item("rose-kulfi", "small", 1)));
+
+        mvc.perform(get("/api/admin/orders?q=asha&status=PLACED").header("Authorization", admin)).andExpect(jsonPath("$.total").value(1));
+        mvc.perform(get("/api/admin/orders?q=%25").header("Authorization", admin)).andExpect(jsonPath("$.total").value(0));
+        String csv = mvc.perform(get("/api/admin/orders/export").header("Authorization", admin))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(csv).contains("Order no.", "\"'=HYPERLINK(1)\"", "2x Mint Chip");
+
+        mvc.perform(get("/api/admin/reports/overview").header("Authorization", admin))
+                .andExpect(jsonPath("$.statusCounts.PLACED").value(2))
+                .andExpect(jsonPath("$.points[0].total").value(445))   // 267 + 178
+                .andExpect(jsonPath("$.topFlavours[0].name").value("Mint Chip"))
+                .andExpect(jsonPath("$.customers").value(1));
+        mvc.perform(get("/api/admin/customers").header("Authorization", admin))
+                .andExpect(jsonPath("$.items[0].orders").value(1))
+                .andExpect(jsonPath("$.items[1].orders").value(0));
+    }
+
+    @Test
+    void sampleOrdersCanBeAddedAndRemoved() throws Exception {
+        String admin = admin();
+        mvc.perform(post("/api/admin/sample-orders").header("Authorization", admin)).andExpect(status().isCreated());
+        assertThat(orderCount()).isEqualTo(24);
+        assertThat(stockOf("vanilla-bean")).isEqualTo(40);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/admin/sample-orders")
+                .header("Authorization", admin)).andExpect(status().isNoContent());
+        assertThat(orderCount()).isZero();
+    }
+}

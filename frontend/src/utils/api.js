@@ -76,5 +76,6 @@ export async function api(path, options = {}) {
   }
   if (!res.ok) throw await toError(res)
   if (options.raw) return res
-  return res.status === 204 ? null : res.json()
+  const text = await res.text() // some successful replies (201, 204) have no body
+  return text ? JSON.parse(text) : null
 }

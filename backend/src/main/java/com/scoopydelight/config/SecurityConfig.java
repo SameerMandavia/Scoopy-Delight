@@ -66,6 +66,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/me").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/flavours").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/orders/mine").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/orders").permitAll()   // guests can buy
+                        .requestMatchers(HttpMethod.GET, "/api/orders/*").permitAll()  // tracking by order number
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o

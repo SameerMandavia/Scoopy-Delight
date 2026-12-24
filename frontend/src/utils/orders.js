@@ -1,52 +1,55 @@
-const KEY = 'scoopy-delight:orders:v1'
+// Orders live on the server. This file maps them for the screens and remembers, on this device,
+// the order numbers placed here (so guests can find them again) and which flavours were reviewed.
+import { api } from './api'
 
-/** Demo-speed delivery timeline (seconds after the order is placed). */
 export const STAGES = [
-  { id: 'placed', label: 'Order placed', text: 'We have your order.', at: 0, emoji: '🧾' },
-  { id: 'preparing', label: 'Scooping', text: 'Our team is scooping and packing your order.', at: 12, emoji: '🍨' },
-  { id: 'out', label: 'On the way', text: 'Your rider is heading to you.', at: 35, emoji: '🛵' },
-  { id: 'delivered', label: 'Delivered', text: 'Enjoy your scoops!', at: 70, emoji: '🎉' },
+  { id: 'placed', label: 'Order placed', text: 'We have your order.', emoji: '🧾' },
+  { id: 'preparing', label: 'Scooping', text: 'Our team is scooping and packing your order.', emoji: '🍨' },
+  { id: 'out', label: 'On the way', text: 'Your rider is heading to you.', emoji: '🛵' },
+  { id: 'delivered', label: 'Delivered', text: 'Enjoy your scoops!', emoji: '🎉' },
 ]
 
-const readAll = () => {
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY))
-    return Array.isArray(v) ? v : []
-  } catch {
-    return []
-  }
-}
-
-export const saveOrder = (order) => {
-  try {
-    localStorage.setItem(KEY, JSON.stringify([order, ...readAll().filter((o) => o.id !== order.id)].slice(0, 300)))
-  } catch { /* storage full or blocked: tracking just won't persist */ }
-}
+/** Server order -> the shape the screens use. */
+export const toOrder = (o) => ({
+  id: o.code,
+  status: o.status.toLowerCase(),
+  placedAt: Date.parse(o.placedAt),
+  name: o.customerName,
+  phone: o.phone ?? null,
+  address: o.address ?? null,
+  pin: o.pin,
+  subtotal: o.subtotal,
+  discount: o.discount,
+  delivery: o.delivery,
+  total: o.total,
+  coupon: o.coupon ?? null,
+  sample: !!o.sample,
+  userId: o.userId ?? null,
+  items: o.items,
+})
 
 /** Effective status id of an order: placed | preparing | out | delivered | cancelled. */
-export const statusId = (order) => (order.status === 'cancelled' ? 'cancelled' : STAGES[stageAt(order).idx].id)
+export const statusId = (order) => order.status
 
-export const listOrders = () => readAll()
-export const updateOrder = (id, patch) => {
-  try { localStorage.setItem(KEY, JSON.stringify(readAll().map((o) => (o.id === id ? { ...o, ...patch } : o)))) } catch { /* ignore */ }
-}
-export const removeOrders = (pred) => {
-  try { localStorage.setItem(KEY, JSON.stringify(readAll().filter((o) => !pred(o)))) } catch { /* ignore */ }
-}
-export const saveMany = (orders) => {
-  try { localStorage.setItem(KEY, JSON.stringify([...orders, ...readAll()].slice(0, 300))) } catch { /* ignore */ }
+/** Where the order is on the road: stage index and 0..1 progress. */
+export const stageAt = (order) => {
+  if (order.status === 'cancelled') return { idx: 0, progress: 0, done: true, cancelled: true }
+  const idx = Math.max(0, STAGES.findIndex((s) => s.id === order.status))
+  return { idx, progress: idx / (STAGES.length - 1), done: idx === STAGES.length - 1, cancelled: false }
 }
 
-export const getOrder = (id) => readAll().find((o) => o.id === String(id).trim().toUpperCase()) ?? null
+const read = (key, empty) => { try { return JSON.parse(localStorage.getItem(key)) ?? empty } catch { return empty } }
+const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* storage blocked */ } }
 
-/** Index of the current stage and 0..1 progress through the whole journey. */
-export const stageAt = (order, now = Date.now()) => {
-  if (order.status === 'cancelled') return { idx: 0, progress: 0, secs: 0, done: true, cancelled: true }
-  const forced = STAGES.findIndex((s) => s.id === order.status)
-  if (forced >= 0) return { idx: forced, progress: STAGES[forced].at / STAGES[STAGES.length - 1].at, secs: STAGES[forced].at, done: forced === STAGES.length - 1 }
-  const secs = Math.max(0, (now - order.placedAt) / 1000)
-  let idx = 0
-  STAGES.forEach((s, i) => { if (secs >= s.at) idx = i })
-  const last = STAGES[STAGES.length - 1].at
-  return { idx, progress: Math.min(1, secs / last), secs, done: idx === STAGES.length - 1 }
-}
+const GUEST = 'scoopy-delight:guest-orders:v1'
+export const guestOrderCodes = () => { const v = read(GUEST, []); return Array.isArray(v) ? v : [] }
+export const rememberGuestOrder = (code) => write(GUEST, [code, ...guestOrderCodes().filter((c) => c !== code)].slice(0, 10))
+
+const RATED = 'scoopy-delight:rated:v1'
+export const ratedFlavours = (code) => read(RATED, {})[code] ?? {}
+export const saveRated = (code, rated) => write(RATED, { ...read(RATED, {}), [code]: rated })
+
+export const placeOrder = async (body, idempotencyKey) =>
+  toOrder(await api('/orders', { method: 'POST', body, headers: { 'Idempotency-Key': idempotencyKey } }))
+
+export const trackOrder = async (code) => toOrder(await api(`/orders/${encodeURIComponent(code)}`))

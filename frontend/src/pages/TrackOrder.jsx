@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Container } from 'react-bootstrap'
 import { motion } from 'framer-motion'
 import { FaCheck } from 'react-icons/fa'
 import { useSeason } from '../context/SeasonContext'
-import { getOrder, stageAt, STAGES } from '../utils/orders'
+import { stageAt, STAGES, toOrder } from '../utils/orders'
+import { useAuth } from '../context/AuthContext'
+import useApi from '../hooks/useApi'
+import LoadError from '../components/LoadError'
 import { formatINR, getSize } from '../utils/pricing'
 import { TrackSkeleton } from '../components/Skeleton'
-import useBriefLoading from '../hooks/useBriefLoading'
 import RateOrder from '../components/RateOrder'
 import { useT } from '../context/LanguageContext'
 import { useSound } from '../context/SoundContext'
@@ -21,9 +23,9 @@ function Lookup({ notFound }) {
       <h1 className="display-6 mb-3">{t('track.title', 'Track your order')}</h1>
       <form className="panel" onSubmit={(e) => { e.preventDefault(); if (code.trim()) navigate(`/track/${code.trim().toUpperCase()}`) }}>
         <label htmlFor="order-id" className="form-label fw-semibold">{t('track.number', 'Order number')}</label>
-        <input id="order-id" className="form-control mb-2" placeholder="e.g. SD123456" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" aria-describedby={notFound ? 'order-err' : undefined} aria-invalid={!!notFound} />
-        {notFound && <p id="order-err" className="invalid-msg" role="alert">We couldn’t find order {notFound} on this device.</p>}
-        <p className="small text-soft">Orders are remembered on the device you placed them from.</p>
+        <input id="order-id" className="form-control mb-2" placeholder="e.g. SD7K3M9QPA" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" aria-describedby={notFound ? 'order-err' : undefined} aria-invalid={!!notFound} />
+        {notFound && <p id="order-err" className="invalid-msg" role="alert">We couldn’t find order {notFound}.</p>}
+        <p className="small text-soft">The order number is on your confirmation and receipt.</p>
         <button type="submit" className="btn btn-scoop w-100">{t('track.button', 'Track order')}</button>
       </form>
     </Container>
@@ -32,28 +34,27 @@ function Lookup({ notFound }) {
 
 export default function TrackOrder() {
   const { id } = useParams()
-  const order = id ? getOrder(id) : null
-  const [now, setNow] = useState(Date.now())
+  const { ready } = useAuth() // wait, so your own order comes back with its address
+  const { data, error, loading, reload } = useApi(id && ready ? `/orders/${encodeURIComponent(id)}` : null, { every: 5000 })
+  const order = data ? toOrder(data) : null
   const { play } = useSound()
   const { t } = useT()
   const seasonId = useSeason().season
   const xmas = seasonId === 'christmas'
   const rainy = seasonId === 'rainy'
-  const loading = useBriefLoading(id, 450)
-  const state = order ? stageAt(order, now) : null
+  const state = order ? stageAt(order) : null
 
+  // play the sound when it is delivered while you watch, not when you open an old order
+  const lastStatus = useRef(null)
   useEffect(() => {
-    if (!order || state.done) return undefined
-    const t = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(t)
-  }, [order, state?.done])
-
-  const idx = state?.idx
-  useEffect(() => { if (order && idx === STAGES.length - 1) play('success') }, [idx]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (lastStatus.current && lastStatus.current !== order?.status && order?.status === 'delivered') play('success')
+    lastStatus.current = order?.status ?? null
+  }, [order?.status]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!id) return <Lookup />
-  if (loading && order) return <TrackSkeleton />
-  if (!order) return <Lookup notFound={id} />
+  if (error?.status === 404) return <Lookup notFound={id} />
+  if (error) return <Container className="py-5" style={{ maxWidth: 520 }}><LoadError error={error} onRetry={reload} /></Container>
+  if (!ready || loading || !order) return <TrackSkeleton />
 
   if (state.cancelled) {
     return (
@@ -65,7 +66,6 @@ export default function TrackOrder() {
     )
   }
   const stage = STAGES[state.idx]
-  const eta = Math.max(0, Math.ceil(STAGES[STAGES.length - 1].at - state.secs))
   return (
     <Container className="py-4 py-lg-5" style={{ maxWidth: 720 }}>
       <h1 className="display-6 mb-1">Order {order.id}</h1>
@@ -79,7 +79,7 @@ export default function TrackOrder() {
           </motion.span>
         </div>
         <p className="h5 mt-4 mb-1" role="status" aria-live="polite">{stage.emoji} {t(`st.${stage.id}`, stage.label)}</p>
-        <p className="text-soft mb-0">{t(`st.${stage.id}.t`, stage.text)} {!state.done && <span>Demo ETA: about {eta}s.</span>}</p>
+        <p className="text-soft mb-0">{t(`st.${stage.id}.t`, stage.text)} {!state.done && <span>This page updates by itself.</span>}</p>
       </div>
 
       {state.done && !state.cancelled && <RateOrder order={order} />}
@@ -98,7 +98,7 @@ export default function TrackOrder() {
         <ul className="list-unstyled small mb-2">
           {order.items.map((it, i) => <li key={i} className="d-flex justify-content-between"><span>{it.qty} × {it.name} ({getSize(it.size).label})</span><span>{formatINR(it.unit * it.qty)}</span></li>)}
         </ul>
-        <p className="small text-soft mb-0">Delivering to {order.address} ({order.pin}). Demo timeline: real delivery would take about 30 minutes.</p>
+        <p className="small text-soft mb-0">{order.address ? `Delivering to ${order.address} (${order.pin}).` : `Delivering to PIN ${order.pin}. Log in to the account that ordered to see the full address.`}</p>
       </div>
       <div className="mt-4 d-flex gap-2 flex-wrap"><Link to="/menu" className="btn btn-scoop">Order more</Link><Link to="/track" className="btn btn-outline-scoop">Track another order</Link></div>
     </Container>

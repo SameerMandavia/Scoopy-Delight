@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from './AuthContext'
 import { useToast } from './ToastContext'
-import { listOrders, statusId, STAGES } from '../utils/orders'
+import { guestOrderCodes, statusId, STAGES, toOrder, trackOrder } from '../utils/orders'
+import { api } from '../utils/api'
 
 const KEY = 'scoopy-delight:notifs:v1'
 const NotificationContext = createContext(null)
@@ -17,9 +18,18 @@ const MESSAGES = {
   cancelled: (id) => `Order ${id} was cancelled by the shop.`,
 }
 
-/** Watches this device's orders and turns every status change into a notification (plus a toast). Customers and guests only. */
+const EVERY = 10000
+
+/** Guests have no account, so their recent order numbers are asked one by one. */
+const currentOrders = async (user) => {
+  if (user) return (await api('/orders/mine?size=10')).items.map(toOrder)
+  const results = await Promise.allSettled(guestOrderCodes().slice(0, 3).map(trackOrder))
+  return results.filter((r) => r.status === 'fulfilled').map((r) => r.value)
+}
+
+/** Watches your orders and turns every status change into a notification (plus a toast). Customers and guests only. */
 export function NotificationProvider({ children }) {
-  const { user, isAdmin } = useAuth()
+  const { user, isAdmin, ready } = useAuth()
   const { show } = useToast()
   const [state, setState] = useState(load)
   const stateRef = useRef(state)
@@ -28,12 +38,17 @@ export function NotificationProvider({ children }) {
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* ignore */ } }, [state])
 
   useEffect(() => {
-    if (isAdmin) return undefined
-    const tick = () => {
+    if (isAdmin || !ready) return undefined
+    let live = true
+    const tick = async () => {
+      if (document.visibilityState !== 'visible') return
+      let orders
+      try { orders = await currentOrders(user) } catch { return } // offline: try again next time
+      if (!live) return
       const { known } = stateRef.current
       const fresh = []
       const nextKnown = { ...known }
-      listOrders().filter((o) => !o.userId || o.userId === user?.id).forEach((o) => {
+      orders.forEach((o) => {
         const s = statusId(o)
         if (known[o.id] === s) return
         nextKnown[o.id] = s
@@ -43,12 +58,13 @@ export function NotificationProvider({ children }) {
       })
       if (!fresh.length && Object.keys(nextKnown).length === Object.keys(known).length) return
       setState((cur) => ({ list: [...fresh.reverse(), ...cur.list].slice(0, 30), known: nextKnown }))
-      fresh.forEach((n) => { if (document.visibilityState === 'visible') show({ message: n.text }) })
+      fresh.forEach((n) => show({ message: n.text }))
     }
     tick()
-    const t = setInterval(tick, 2500)
-    return () => clearInterval(t)
-  }, [user?.id, isAdmin, show])
+    const t = setInterval(tick, EVERY)
+    window.addEventListener('sd:order', tick)
+    return () => { live = false; clearInterval(t); window.removeEventListener('sd:order', tick) }
+  }, [user, isAdmin, ready, show])
 
   const markAllRead = useCallback(() => setState((c) => ({ ...c, list: c.list.map((n) => ({ ...n, read: true })) })), [])
   const clearAll = useCallback(() => setState((c) => ({ ...c, list: [] })), [])

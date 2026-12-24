@@ -1,0 +1,64 @@
+package com.scoopydelight.order;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+public final class OrderDtos {
+    private OrderDtos() {
+    }
+
+    public record ItemRequest(
+            @NotBlank String flavourId,
+            @NotBlank String size,
+            @Size(max = 6) List<@NotBlank String> toppings,
+            @Size(max = 3) List<@NotBlank String> scoops,
+            @Min(1) @Max(10) int qty) {
+    }
+
+    /** Note: no prices. The server works them out; expectedTotal only lets it warn about a change. */
+    public record PlaceOrderRequest(
+            @NotBlank(message = "Please enter your name.") @Size(min = 2, max = 80, message = "Name must be 2 to 80 characters.") String customerName,
+            @NotNull @Pattern(regexp = "[6-9]\\d{9}", message = "Enter a valid 10-digit Indian mobile number (starts with 6-9).") String phone,
+            @NotBlank(message = "Please enter your delivery address.") @Size(min = 10, max = 300, message = "Address must be 10 to 300 characters.") String address,
+            @NotNull @Pattern(regexp = "[1-9]\\d{5}", message = "Enter a valid 6-digit PIN code.") String pin,
+            @Size(max = 20) String coupon,
+            Integer expectedTotal,
+            @NotEmpty(message = "Your cart is empty.") @Size(max = 30) List<@Valid @NotNull ItemRequest> items) {
+    }
+
+    public record ItemResponse(String id, String name, int qty, String size, int unit, List<String> toppings, List<String> scoops) {
+        static ItemResponse of(OrderItem i) {
+            return new ItemResponse(i.getFlavourId() == null ? Pricing.CUSTOM_SUNDAE : i.getFlavourId(), i.getName(),
+                    i.getQty(), i.getSize(), i.getUnitPrice(), i.getToppings(), i.getScoops());
+        }
+    }
+
+    public record OrderResponse(String code, OrderStatus status, Instant placedAt, String customerName, String phone,
+            String address, String pin, int subtotal, int discount, int delivery, int total, String coupon,
+            boolean sample, UUID userId, List<ItemResponse> items) {
+        static OrderResponse of(CustomerOrder o) {
+            return new OrderResponse(o.getCode(), o.getStatus(), o.getPlacedAt(), o.getCustomerName(), o.getPhone(),
+                    o.getAddress(), o.getPin(), o.getSubtotal(), o.getDiscount(), o.getDelivery(), o.getTotal(),
+                    o.getCouponCode(), o.isSample(), o.getUserId(), o.getItems().stream().map(ItemResponse::of).toList());
+        }
+
+        /** For someone who only knows the order number: no phone, no address, first name only. */
+        static OrderResponse limited(CustomerOrder o) {
+            return new OrderResponse(o.getCode(), o.getStatus(), o.getPlacedAt(), o.getCustomerName().split("\\s+")[0], null,
+                    null, o.getPin(), o.getSubtotal(), o.getDiscount(), o.getDelivery(), o.getTotal(),
+                    o.getCouponCode(), o.isSample(), null, o.getItems().stream().map(ItemResponse::of).toList());
+        }
+    }
+
+    public record StatusUpdate(@NotEmpty @Size(max = 100) List<@NotBlank String> codes, @NotNull OrderStatus status) {
+    }
+}
