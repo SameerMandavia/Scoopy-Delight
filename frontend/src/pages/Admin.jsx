@@ -4,7 +4,9 @@ import { Container, Modal } from 'react-bootstrap'
 import { FLAVOURS, LOW_STOCK, defaultPrice, resetCatalog, saveOverride } from '../data/flavours'
 import { clearActivity, listActivity, logActivity } from '../utils/activity'
 import { useAuth } from '../context/AuthContext'
-import { listUsers } from '../utils/auth'
+import useApi from '../hooks/useApi'
+import LoadError from '../components/LoadError'
+import { toUser } from '../utils/auth'
 import { listOrders, removeOrders, saveMany, stageAt, STAGES, updateOrder } from '../utils/orders'
 import { formatINR, getSize } from '../utils/pricing'
 import { downloadInvoice } from '../utils/invoice'
@@ -39,7 +41,8 @@ export default function Admin() {
   const [rev, setRev] = useState(0)
   const bump = () => setRev((r) => r + 1)
   const orders = useMemo(() => listOrders(), [rev])
-  const users = useMemo(() => listUsers(), [rev])
+  const customers = useApi('/admin/customers?size=100')
+  const users = useMemo(() => (customers.data?.items ?? []).map(toUser), [customers.data])
   const { show } = useToast()
   const { user } = useAuth()
   const log = (text) => { logActivity(user.name, text); bump() }
@@ -58,7 +61,7 @@ export default function Admin() {
       {!loading && tab === 'overview' && <Overview orders={orders} users={users} onSample={() => { saveMany(sampleOrders()); log('Added 24 sample orders'); show({ message: 'Added 24 sample orders.' }) }} onClearSample={() => { removeOrders((o) => o.sample); log('Removed sample orders') }} />}
       {!loading && tab === 'orders' && <Orders orders={orders} onChange={bump} log={log} />}
       {!loading && tab === 'menu' && <MenuTab onChange={bump} log={log} />}
-      {!loading && tab === 'customers' && <Customers users={users} orders={orders} />}
+      {!loading && tab === 'customers' && (customers.error ? <LoadError error={customers.error} onRetry={customers.reload} /> : <Customers users={users} orders={orders} />)}
       {!loading && tab === 'themes' && <ThemesAdmin log={log} />}
       {!loading && tab === 'activity' && <Activity onChange={bump} />}
     </Container>

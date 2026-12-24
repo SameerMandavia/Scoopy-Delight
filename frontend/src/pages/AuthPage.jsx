@@ -5,7 +5,7 @@ import Field, { fieldProps } from '../components/Field'
 import { useT } from '../context/LanguageContext'
 import { useAuth } from '../context/AuthContext'
 import { useSound } from '../context/SoundContext'
-import { DEMO_ADMIN, validateLogin, validateSignup } from '../utils/auth'
+import { validateLogin, validateSignup } from '../utils/auth'
 
 /** One component for both /login and /signup. */
 export default function AuthPage({ mode }) {
@@ -42,7 +42,8 @@ export default function AuthPage({ mode }) {
     const r = await (signupMode ? signup(values) : login(values))
     setBusy(false)
     if (!r.ok) {
-      if (r.field) setErrors({ [r.field]: r.error })
+      if (r.fields) setErrors(r.fields)
+      else if (r.field) setErrors({ [r.field]: r.error })
       else setFormError(r.error)
       return
     }
@@ -71,9 +72,6 @@ export default function AuthPage({ mode }) {
       <p className="mt-3 text-center">
         {signupMode ? <>Already have an account? <Link to="/login" state={location.state}>Log in</Link></> : <>New here? <Link to="/signup" state={location.state}>Create an account</Link></>}
       </p>
-      {!signupMode && (
-        <p className="small text-soft text-center mb-0">Demo admin: <code>{DEMO_ADMIN.email}</code> / <code>{DEMO_ADMIN.password}</code> (change before launch).</p>
-      )}
     </Container>
   )
 }

@@ -34,7 +34,7 @@ export default function Account() {
         </div>
         <div className="d-flex gap-2 flex-wrap">
           {isAdmin && <Link to="/admin" className="btn btn-scoop">Admin dashboard</Link>}
-          <button type="button" className="btn btn-outline-scoop" onClick={() => { logout(); navigate('/') }}>Log out</button>
+          <button type="button" className="btn btn-outline-scoop" onClick={() => { navigate('/'); logout() }}>Log out</button>
         </div>
       </div>
       {isAdmin ? (

@@ -2,3 +2,8 @@ spring:
   datasource:
     # tests wipe data, so they use their own database
     url: ${TEST_DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/scoopy_test}
+
+app:
+  jwt-secret: test-only-secret-test-only-secret-test-only
+  admin-email: admin@scoopy.demo
+  admin-password: test-only-Admin1

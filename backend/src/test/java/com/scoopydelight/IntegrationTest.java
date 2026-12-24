@@ -1,16 +1,74 @@
 package com.scoopydelight;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.scoopydelight.auth.AdminBootstrap;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
-/** Base class: the whole application against the scoopy_test database. */
+/** Base class: the whole application against the scoopy_test database, emptied before each test. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 public abstract class IntegrationTest {
-    @Autowired
-    protected MockMvc mvc;
+    @Autowired protected MockMvc mvc;
+    @Autowired protected ObjectMapper json;
+    @Autowired protected JdbcTemplate jdbc;
+    @Autowired private AdminBootstrap adminBootstrap;
+
+    @BeforeEach
+    void cleanDatabase() throws Exception {
+        String database = jdbc.queryForObject("select current_database()", String.class);
+        if (!database.endsWith("_test")) {
+            throw new IllegalStateException("Refusing to wipe database " + database);
+        }
+        wipe();
+        adminBootstrap.run(null);
+    }
+
+    /** Tables that tests write to; grows with each migration. */
+    protected void wipe() {
+        jdbc.execute("truncate table refresh_tokens, users restart identity cascade");
+    }
+
+    protected String body(Object value) throws Exception {
+        return json.writeValueAsString(value);
+    }
+
+    protected JsonNode read(MvcResult result) throws Exception {
+        return json.readTree(result.getResponse().getContentAsString());
+    }
+
+    protected MvcResult signup(String email) throws Exception {
+        return mvc.perform(post("/api/auth/signup").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(body(java.util.Map.of("name", "Asha", "email", email, "password", "Secret123")))).andReturn();
+    }
+
+    protected MvcResult login(String email, String password) throws Exception {
+        return mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(body(java.util.Map.of("email", email, "password", password)))).andReturn();
+    }
+
+    /** An Authorization header value. */
+    protected String bearer(MvcResult result) throws Exception {
+        return "Bearer " + read(result).get("accessToken").asText();
+    }
+
+    protected String customer(String email) throws Exception {
+        return bearer(signup(email));
+    }
+
+    protected String admin() throws Exception {
+        return bearer(login("admin@scoopy.demo", "test-only-Admin1"));
+    }
 }
