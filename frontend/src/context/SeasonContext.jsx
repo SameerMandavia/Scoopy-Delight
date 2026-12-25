@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { SEASONS, getSeason } from '../data/seasons'
-import { EVENT, getConfig, resolveSeason } from '../utils/seasonConfig'
+import { EVENT, getConfig, resolveSeason, syncConfig } from '../utils/seasonConfig'
 
 export { SEASONS }
 const SeasonContext = createContext(null)
@@ -20,7 +20,11 @@ export function SeasonProvider({ children }) {
     window.addEventListener(EVENT, update)
     window.addEventListener('storage', update) // another tab changed it
     document.addEventListener('visibilitychange', update) // the date may have rolled over
-    return () => { window.removeEventListener(EVENT, update); window.removeEventListener('storage', update); document.removeEventListener('visibilitychange', update) }
+    const sync = () => { if (document.visibilityState === 'visible') syncConfig() } // the admin may have changed it
+    syncConfig()
+    document.addEventListener('visibilitychange', sync)
+    const timer = setInterval(sync, 60000)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', sync); window.removeEventListener(EVENT, update); window.removeEventListener('storage', update); document.removeEventListener('visibilitychange', update) }
   }, [])
   const preview = useCallback((id) => setPreviewId(id ?? null), [])
   const value = useMemo(() => ({ season, live, previewing: previewId, preview, current: getSeason(season) }), [season, live, previewId, preview])

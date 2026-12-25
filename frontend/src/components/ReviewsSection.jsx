@@ -1,10 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Row, Col } from 'react-bootstrap'
 import { FaTrash } from 'react-icons/fa'
 import StarInput, { StarRow } from './StarInput'
 import SectionTitle from './SectionTitle'
 import { useReviews } from '../context/ReviewsContext'
+import { useAuth } from '../context/AuthContext'
+import { useCatalog } from '../context/CatalogContext'
+import useApi from '../hooks/useApi'
+import { deleteReview, postReview, reviewsPath } from '../utils/reviews'
 import { useToast } from '../context/ToastContext'
 import { useSound } from '../context/SoundContext'
 import { getSampleReviews } from '../data/sampleReviews'
@@ -12,8 +17,6 @@ import { getSampleReviews } from '../data/sampleReviews'
 const validate = (v) => {
   const e = {}
   if (!v.rating) e.rating = 'Please choose a star rating.'
-  if (!v.name.trim()) e.name = 'Please enter your name.'
-  else if (v.name.trim().length < 2) e.name = 'Name must be at least 2 characters.'
   if (!v.text.trim()) e.text = 'Please write a few words about this flavour.'
   else if (v.text.trim().length < 10) e.text = 'Review must be at least 10 characters.'
   else if (v.text.length > 400) e.text = 'Review must be 400 characters or fewer.'
@@ -21,14 +24,21 @@ const validate = (v) => {
 }
 
 export default function ReviewsSection({ flavour }) {
-  const { reviewsFor, addReview, removeReview, ratingOf } = useReviews()
+  const { ratingOf } = useReviews()
+  const { user, isAdmin } = useAuth()
+  const { refresh } = useCatalog() // a new review moves the flavour's rating
+  const { pathname } = useLocation()
+  const { data, error, reload } = useApi(`${reviewsPath(flavour.id)}?size=50`)
+  useEffect(() => { reload() }, [user?.id, reload]) // "Your review" depends on who is logged in
+  const [busy, setBusy] = useState(false)
   const { show } = useToast()
   const { play } = useSound()
-  const [v, setV] = useState({ rating: 0, name: '', text: '' })
+  const [v, setV] = useState({ rating: 0, text: '' })
   const [errors, setErrors] = useState({})
 
-  const mine = reviewsFor(flavour.id)
-  const all = [...mine.map((r) => ({ ...r, mine: true })), ...getSampleReviews(flavour)]
+  const written = data?.items ?? []
+  const reviewed = written.some((r) => r.mine)
+  const all = [...written, ...getSampleReviews(flavour)]
   const { value: avg, count } = ratingOf(flavour)
 
   const set = (k, val) => {
@@ -36,7 +46,7 @@ export default function ReviewsSection({ flavour }) {
     if (errors[k]) setErrors((er) => ({ ...er, [k]: undefined }))
   }
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
     const errs = validate(v)
     setErrors(errs)
@@ -45,10 +55,27 @@ export default function ReviewsSection({ flavour }) {
       const form = e.currentTarget
       return (first === 'rating' ? form.querySelector('input[name=rating]') : form.querySelector(`[name="${first}"]`))?.focus()
     }
-    addReview(flavour.id, v)
-    play('success')
-    show({ message: 'Thanks for your review! 🍦' })
-    setV({ rating: 0, name: '', text: '' })
+    setBusy(true)
+    try {
+      await postReview(flavour.id, v)
+      play('success')
+      show({ message: 'Thanks for your review! 🍦' })
+      setV({ rating: 0, text: '' })
+      reload(); refresh()
+    } catch (err) {
+      show({ message: err.errors?.text ?? err.message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async (id) => {
+    try {
+      await deleteReview(id)
+      play('remove'); reload(); refresh()
+    } catch (err) {
+      show({ message: err.message })
+    }
   }
 
   return (
@@ -62,14 +89,11 @@ export default function ReviewsSection({ flavour }) {
             <p className="small text-soft mt-2 mb-0">Based on {count} reviews</p>
           </div>
 
-          <form className="panel" onSubmit={submit} noValidate>
+          {!user && <p className="panel"><Link to="/login" state={{ from: pathname }}>Log in</Link> to write a review.</p>}
+          {user && !isAdmin && reviewed && <p className="panel" role="status">✅ You have reviewed this flavour. Delete your review to write a new one.</p>}
+          {user && !isAdmin && !reviewed && <form className="panel" onSubmit={submit} noValidate>
             <h3 className="h5 mb-3">Write a review</h3>
             <div className="mb-3"><StarInput value={v.rating} onChange={(n) => set('rating', n)} error={errors.rating} /></div>
-            <div className="mb-3">
-              <label htmlFor="rv-name" className="form-label fw-semibold">Your name</label>
-              <input id="rv-name" name="name" className={`form-control ${errors.name ? 'is-invalid' : ''}`} value={v.name} onChange={(e) => set('name', e.target.value)} autoComplete="name" aria-invalid={!!errors.name} aria-describedby={errors.name ? 'rv-name-err' : undefined} />
-              {errors.name && <span id="rv-name-err" className="invalid-msg" role="alert">{errors.name}</span>}
-            </div>
             <div className="mb-3">
               <label htmlFor="rv-text" className="form-label fw-semibold">Your review</label>
               <textarea id="rv-text" name="text" rows={4} maxLength={400} className={`form-control ${errors.text ? 'is-invalid' : ''}`} value={v.text} onChange={(e) => set('text', e.target.value)} aria-invalid={!!errors.text} aria-describedby={errors.text ? 'rv-text-err' : undefined} />
@@ -78,8 +102,8 @@ export default function ReviewsSection({ flavour }) {
                 <span className="small text-soft">{v.text.length}/400</span>
               </div>
             </div>
-            <button type="submit" className="btn btn-scoop w-100">Submit review</button>
-          </form>
+            <button type="submit" className="btn btn-scoop w-100" disabled={busy}>Submit review</button>
+          </form>}
         </Col>
 
         <Col lg={8}>
@@ -99,11 +123,11 @@ export default function ReviewsSection({ flavour }) {
                     <span className="avatar" aria-hidden="true">{r.name[0]}</span>
                     <div className="flex-grow-1">
                       <strong>{r.name}</strong> {r.mine && <span className="tag ms-1">Your review</span>}
-                      <div className="small text-soft">{r.mine ? new Date(r.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : r.when}</div>
+                      <div className="small text-soft">{r.createdAt ? new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : r.when}</div>
                     </div>
                     <StarRow value={r.rating} />
-                    {r.mine && (
-                      <button type="button" className="btn btn-sm text-danger p-1" onClick={() => { removeReview(flavour.id, r.id); play('remove') }} aria-label={`Delete your review`}>
+                    {(r.mine || (isAdmin && r.createdAt)) && (
+                      <button type="button" className="btn btn-sm text-danger p-1" onClick={() => remove(r.id)} aria-label={r.mine ? 'Delete your review' : `Delete review by ${r.name}`}>
                         <FaTrash aria-hidden="true" />
                       </button>
                     )}
@@ -113,7 +137,7 @@ export default function ReviewsSection({ flavour }) {
               ))}
             </AnimatePresence>
           </ul>
-          <p className="small text-soft mt-3">Sample reviews are demo content. Reviews you write are saved in this browser only.</p>
+          <p className="small text-soft mt-3">Older reviews are demo content.{error && ' We could not load customers’ reviews just now.'}</p>
         </Col>
       </Row>
     </section>

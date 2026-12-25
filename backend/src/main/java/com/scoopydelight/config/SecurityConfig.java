@@ -75,7 +75,10 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error").permitAll()
                         .requestMatchers("/api/auth/me").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/flavours").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/flavours", "/api/flavours/*/reviews", "/api/theme").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/flavours/*/reviews").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/reviews/*").authenticated()
+                        .requestMatchers("/api/me/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/orders/mine").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/orders").permitAll()   // guests can buy
                         .requestMatchers(HttpMethod.GET, "/api/orders/*").permitAll()  // tracking by order number
@@ -99,7 +102,7 @@ public class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource(AppProperties props) {
         var cors = new CorsConfiguration();
         cors.setAllowedOrigins(props.corsOrigins());
-        cors.setAllowedMethods(List.of("GET", "POST", "PATCH", "DELETE"));
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
         cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-XSRF-TOKEN", "Idempotency-Key"));
         cors.setAllowCredentials(true);
         var source = new UrlBasedCorsConfigurationSource();

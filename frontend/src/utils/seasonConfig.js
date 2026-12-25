@@ -1,3 +1,4 @@
+import { api } from './api'
 import defaults from '../data/seasonDefaults.json'
 import { SEASON_IDS } from '../data/seasons'
 
@@ -30,6 +31,24 @@ export function saveConfig(config) {
 export function resetConfig() {
   try { localStorage.removeItem(KEY) } catch { /* ignore */ }
   try { window.dispatchEvent(new CustomEvent(EVENT)) } catch { /* ignore */ }
+}
+
+/** Copies the server's theme into this browser, so the next visit paints it at once. No server theme = the default calendar. */
+export async function syncConfig() {
+  let remote
+  try { remote = await api('/theme') } catch { return } // offline: keep the last known theme
+  let stored = null
+  try { stored = localStorage.getItem(KEY) } catch { /* ignore */ }
+  if (!remote) { if (stored !== null) resetConfig() } else if (stored !== JSON.stringify(remote)) saveConfig(remote)
+}
+/** Admin only. Saved on the server first, so a failure changes nothing. */
+export async function publishConfig(config) {
+  await api('/admin/theme', { method: 'PUT', body: config })
+  saveConfig(config)
+}
+export async function unpublishConfig() {
+  await api('/admin/theme', { method: 'DELETE' })
+  resetConfig()
 }
 
 const DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] // leap year, so 02-29 is allowed

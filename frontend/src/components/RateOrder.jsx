@@ -1,6 +1,9 @@
 import { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import StarInput from './StarInput'
-import { useReviews } from '../context/ReviewsContext'
+import { useAuth } from '../context/AuthContext'
+import { useCatalog } from '../context/CatalogContext'
+import { postReview } from '../utils/reviews'
 import { useToast } from '../context/ToastContext'
 import { useSound } from '../context/SoundContext'
 import { useT } from '../context/LanguageContext'
@@ -8,7 +11,7 @@ import { getFlavour } from '../data/flavours'
 import { ratedFlavours, saveRated } from '../utils/orders'
 
 function Row({ order, flavour, done, onDone }) {
-  const { addReview } = useReviews()
+  const { refresh } = useCatalog()
   const { show } = useToast()
   const { play } = useSound()
   const { t } = useT()
@@ -17,16 +20,22 @@ function Row({ order, flavour, done, onDone }) {
   const [err, setErr] = useState({})
   const tid = `rate-${flavour.id}`
   if (done) return <li className="panel d-flex align-items-center gap-2" role="status">✅ <span>{t('rate.thanks', 'Thanks for reviewing')} <strong>{flavour.name}</strong>!</span></li>
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
     const errs = {}
     if (!rating) errs.rating = 'Please choose a star rating.'
     if (text.trim().length < 10) errs.text = 'Please write at least 10 characters.'
     setErr(errs)
     if (Object.keys(errs).length) return e.currentTarget.querySelector(errs.rating ? 'input[name=rating]' : 'textarea')?.focus()
-    addReview(flavour.id, { name: order.name, rating, text })
+    try {
+      await postReview(flavour.id, { rating, text })
+    } catch (error) {
+      show({ message: error.errors?.text ?? error.message })
+      if (error.status === 409) onDone(flavour.id) // reviewed earlier
+      return
+    }
     play('success'); show({ message: `${t('rate.thanks', 'Thanks for reviewing')} ${flavour.name}! 🍦` })
-    onDone(flavour.id)
+    refresh(); onDone(flavour.id)
   }
   return (
     <li className="panel">
@@ -46,10 +55,13 @@ function Row({ order, flavour, done, onDone }) {
 /** After delivery: one quick review form per flavour in the order. Each flavour can be reviewed once per order. */
 export default function RateOrder({ order }) {
   const { t } = useT()
+  const { user } = useAuth()
+  const { pathname } = useLocation()
   const [rated, setRated] = useState(() => ratedFlavours(order.id))
   const flavours = [...new Set(order.items.map((i) => i.id))].map(getFlavour).filter(Boolean)
   if (!flavours.length) return null
   const onDone = (id) => { const next = { ...rated, [id]: true }; setRated(next); saveRated(order.id, next) }
+  if (!user) return <p className="panel mb-4"><Link to="/login" state={{ from: pathname }}>Log in</Link> to rate your scoops.</p>
   return (
     <section className="mb-4" aria-labelledby="rate-h">
       <h2 id="rate-h" className="h4">{t('rate.title', 'Rate your order')}</h2>

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.scoopydelight.catalogue.StockService;
 import com.scoopydelight.common.ApiException;
 import com.scoopydelight.common.PageResponse;
+import com.scoopydelight.notification.Notifications;
 import com.scoopydelight.order.OrderDtos.ItemRequest;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
 import com.scoopydelight.order.OrderDtos.PlaceOrderRequest;
@@ -42,11 +43,13 @@ public class OrderService {
     private final OrderRepository orders;
     private final CouponRepository coupons;
     private final StockService stock;
+    private final Notifications notifications;
     private final ObjectMapper json;
     private final TransactionTemplate tx;
 
     OrderService(OrderRepository orders, CouponRepository coupons, StockService stock, ObjectMapper json,
-            PlatformTransactionManager txManager) {
+            PlatformTransactionManager txManager, Notifications notifications) {
+        this.notifications = notifications;
         this.orders = orders;
         this.coupons = coupons;
         this.stock = stock;
@@ -147,6 +150,7 @@ public class OrderService {
                 request.customerName().trim(), request.phone(), request.address().trim(), request.pin(), totals,
                 couponCode, OrderStatus.PLACED, false, Instant.now(), items));
         stock.take(units, id -> menu.get(id).name());
+        notifications.add(userId, order.getCode(), "placed");
         return OrderResponse.of(order);
     }
 

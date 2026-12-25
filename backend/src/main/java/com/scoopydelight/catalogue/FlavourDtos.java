@@ -16,6 +16,11 @@ public final class FlavourDtos {
                     f.getDefaultPrice(), f.getStock(), f.isSoldOut(), f.getRating(), f.getReviews(), f.isBestseller(),
                     f.getColor(), f.getImage(), f.isVegan(), f.isEggless(), f.isNutFree());
         }
+
+        FlavourResponse withRating(BigDecimal newRating, int newCount) {
+            return new FlavourResponse(id, name, category, description, price, defaultPrice, stock, soldOut, newRating,
+                    newCount, bestseller, color, image, vegan, eggless, nutFree);
+        }
     }
 
     /** Only the fields that are sent change. */

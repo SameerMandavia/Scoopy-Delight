@@ -49,7 +49,7 @@ The frontend has a copy of the prices only to show totals. If they differ, the s
 - Before putting it online: use https, set `COOKIE_SECURE=true`, `CORS_ORIGINS`, `API_DOCS=false`.
 
 ## Still stored only in the browser
-Theme settings, reviews, favourites, notifications, the cart, and a cached copy of the menu (so it shows offline).
+The cart, a cached copy of the menu and theme (so they work offline), and favourites and notifications of guests.
 Accounts and orders made before the backend existed are not moved over.
 
 ## Site themes (admin-controlled)
@@ -61,4 +61,7 @@ Visitors cannot switch the seasonal theme. An admin controls it in **Admin > The
 
 Where things live (under `frontend/`): `src/data/seasons.js` (registry: names, particles, hero text, badge, chef lines), `src/data/seasonDefaults.json` (default schedule, also copied into the pre-paint script in `index.html` by `vite.config.js`), `src/utils/seasonConfig.js` (resolve + validate), `src/styles/seasons/<id>.css` (colours). To add a theme: add a registry entry, a CSS file, import it in `main.jsx`, add its id to `KNOWN` in `index.html`, and give it a schedule window.
 
-**Demo limitation:** the setting is stored in the admin's own browser (localStorage). Other visitors and devices will not see a manual change; they follow the default calendar. Storing it on the server is not done yet.
+The setting is stored on the server (`/api/theme`), so every visitor sees it within a minute.
+
+## Reviews, favourites, notifications
+Only signed-in customers can write reviews, one per flavour; the admin can delete any. Favourites and order notifications follow the account to any device.

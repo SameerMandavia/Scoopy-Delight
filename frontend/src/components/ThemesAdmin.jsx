@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import ThemedSelect from './ThemedSelect'
 import { SEASONS, getSeason } from '../data/seasons'
-import { defaultConfig, getConfig, hasErrors, resetConfig, resolveSeason, saveConfig, validateSchedule } from '../utils/seasonConfig'
+import { defaultConfig, getConfig, hasErrors, publishConfig, resolveSeason, unpublishConfig, validateSchedule } from '../utils/seasonConfig'
 import { useToast } from '../context/ToastContext'
 import { useSeason } from '../context/SeasonContext'
 
@@ -25,8 +25,9 @@ export default function ThemesAdmin({ log }) {
   useEffect(() => () => preview(null), [preview]) // leaving the tab ends any preview
   useEffect(() => { setCfg(getConfig()) }, [current.id])
 
-  const commit = (next, message) => {
-    preview(null); saveConfig(next); setCfg(next); log(message); show({ message })
+  const commit = async (next, message) => {
+    try { await publishConfig(next) } catch (e) { show({ message: e.message }); return }
+    preview(null); setCfg(next); log(message); show({ message })
   }
   const liveNow = resolveSeason(cfg, new Date())
   const applyManual = () => commit({ ...cfg, mode: 'manual', manual: picked }, `Theme set to ${getSeason(picked).label} (manual)`)
@@ -36,8 +37,9 @@ export default function ThemesAdmin({ log }) {
     if (hasErrors(e)) { show({ message: 'Fix the highlighted dates first.' }); return }
     commit({ ...cfg, mode: 'auto', schedule: rows.map((r) => ({ season: r.season, start: r.start.trim(), end: r.end.trim() })), fallback }, 'Theme schedule saved (auto by calendar)')
   }
-  const reset = () => {
-    preview(null); resetConfig(); const d = defaultConfig(); setCfg(d); setRows(d.schedule); setFallback(d.fallback); setMode('auto'); setPicked(d.manual); setErrs(d.schedule.map(() => ({})))
+  const reset = async () => {
+    try { await unpublishConfig() } catch (e) { show({ message: e.message }); return }
+    preview(null); const d = defaultConfig(); setCfg(d); setRows(d.schedule); setFallback(d.fallback); setMode('auto'); setPicked(d.manual); setErrs(d.schedule.map(() => ({})))
     log('Theme settings reset to defaults'); show({ message: 'Theme settings reset to defaults.' })
   }
   const setRow = (i, patch) => { setRows((rs) => rs.map((r, k) => (k === i ? { ...r, ...patch } : r))); setErrs((es) => es.map((e, k) => (k === i ? {} : e))) }
@@ -46,7 +48,7 @@ export default function ThemesAdmin({ log }) {
     <div className="themes-admin">
       <div className="panel mb-3">
         <p className="mb-1"><strong>Live now:</strong> {getSeason(liveNow).emoji} {getSeason(liveNow).label} <span className="text-soft">({cfg.mode === 'manual' ? 'set manually' : 'auto, by the calendar'})</span></p>
-        <p className="small text-soft mb-3">Visitors cannot change the theme; only admins can. Demo note: this setting is saved in this browser only. A real shop would store it on a server so every customer sees it.</p>
+        <p className="small text-soft mb-3">Visitors cannot change the theme; only admins can. Your choice is saved on the server; open pages pick it up within a minute.</p>
         <div role="radiogroup" aria-label="Theme mode" className="d-flex flex-wrap gap-2">
           {[['auto', 'Auto (by calendar)'], ['manual', 'Manual (pick one)']].map(([id, label]) => (
             <button key={id} type="button" role="radio" aria-checked={mode === id} className="chip" data-active={mode === id} onClick={() => { setMode(id); preview(null) }}>{label}</button>

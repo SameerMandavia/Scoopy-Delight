@@ -21,7 +21,6 @@ import SplashScreen from './components/SplashScreen'
 import ScoopChef from './components/ScoopChef'
 import { ThemeProvider } from './context/ThemeContext'
 import { WishlistProvider } from './context/WishlistContext'
-import { ReviewsProvider } from './context/ReviewsContext'
 import { CatalogProvider, useCatalog } from './context/CatalogContext'
 import { SoundProvider } from './context/SoundContext'
 import NetworkStatus from './components/NetworkStatus'
@@ -103,7 +102,6 @@ export default function App() {
       <MotionRoot>
       <SoundProvider>
       <ToastProvider>
-      <ReviewsProvider>
       <UIProvider>
       <AuthProvider>
       <NotificationProvider>
@@ -145,7 +143,6 @@ export default function App() {
       </NotificationProvider>
       </AuthProvider>
       </UIProvider>
-      </ReviewsProvider>
       </ToastProvider>
       </SoundProvider>
       </MotionRoot>

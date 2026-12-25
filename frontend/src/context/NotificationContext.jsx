@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from './AuthContext'
 import { useToast } from './ToastContext'
-import { guestOrderCodes, statusId, STAGES, toOrder, trackOrder } from '../utils/orders'
+import { guestOrderCodes, statusId, STAGES, trackOrder } from '../utils/orders'
 import { api } from '../utils/api'
 
 const KEY = 'scoopy-delight:notifs:v1'
@@ -21,8 +21,7 @@ const MESSAGES = {
 const EVERY = 10000
 
 /** Guests have no account, so their recent order numbers are asked one by one. */
-const currentOrders = async (user) => {
-  if (user) return (await api('/orders/mine?size=10')).items.map(toOrder)
+const currentOrders = async () => {
   const results = await Promise.allSettled(guestOrderCodes().slice(0, 3).map(trackOrder))
   return results.filter((r) => r.status === 'fulfilled').map((r) => r.value)
 }
@@ -32,18 +31,33 @@ export function NotificationProvider({ children }) {
   const { user, isAdmin, ready } = useAuth()
   const { show } = useToast()
   const [state, setState] = useState(load)
+  const [remote, setRemote] = useState([]) // signed-in users: kept on the server
+  const toasted = useRef(new Set())
   const stateRef = useRef(state)
   stateRef.current = state
 
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* ignore */ } }, [state])
 
   useEffect(() => {
+    setRemote([])
     if (isAdmin || !ready) return undefined
     let live = true
     const tick = async () => {
       if (document.visibilityState !== 'visible') return
+      if (user) {
+        let items
+        try { items = await api('/me/notifications') } catch { return }
+        if (!live) return
+        const list = items.map((n) => ({ ...n, at: Date.parse(n.at), text: MESSAGES[n.status](n.orderId) }))
+        setRemote(list)
+        list.filter((n) => !n.read && !toasted.current.has(n.id)).reverse().forEach((n) => {
+          toasted.current.add(n.id)
+          if (Date.now() - n.at < 5 * 60 * 1000) show({ message: n.text })
+        })
+        return
+      }
       let orders
-      try { orders = await currentOrders(user) } catch { return } // offline: try again next time
+      try { orders = await currentOrders() } catch { return } // offline: try again next time
       if (!live) return
       const { known } = stateRef.current
       const fresh = []
@@ -66,9 +80,18 @@ export function NotificationProvider({ children }) {
     return () => { live = false; clearInterval(t); window.removeEventListener('sd:order', tick) }
   }, [user, isAdmin, ready, show])
 
-  const markAllRead = useCallback(() => setState((c) => ({ ...c, list: c.list.map((n) => ({ ...n, read: true })) })), [])
-  const clearAll = useCallback(() => setState((c) => ({ ...c, list: [] })), [])
-  const value = useMemo(() => ({ list: state.list, unread: state.list.filter((n) => !n.read).length, markAllRead, clearAll }), [state.list, markAllRead, clearAll])
+  const markAllRead = useCallback(() => {
+    if (!user) return setState((c) => ({ ...c, list: c.list.map((n) => ({ ...n, read: true })) }))
+    setRemote((l) => l.map((n) => ({ ...n, read: true })))
+    api('/me/notifications/read', { method: 'POST' }).catch(() => { /* the next poll shows the truth */ })
+  }, [user])
+  const clearAll = useCallback(() => {
+    if (!user) return setState((c) => ({ ...c, list: [] }))
+    setRemote([])
+    api('/me/notifications', { method: 'DELETE' }).catch(() => { /* the next poll shows the truth */ })
+  }, [user])
+  const list = user ? remote : state.list
+  const value = useMemo(() => ({ list, unread: list.filter((n) => !n.read).length, markAllRead, clearAll }), [list, markAllRead, clearAll])
   return <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>
 }
 

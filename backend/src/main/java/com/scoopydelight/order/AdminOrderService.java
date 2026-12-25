@@ -4,6 +4,7 @@ import com.scoopydelight.activity.ActivityService;
 import com.scoopydelight.catalogue.StockService;
 import com.scoopydelight.common.ApiException;
 import com.scoopydelight.common.PageResponse;
+import com.scoopydelight.notification.Notifications;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -30,8 +31,10 @@ public class AdminOrderService {
     private final OrderRepository orders;
     private final StockService stock;
     private final ActivityService activity;
+    private final Notifications notifications;
 
-    AdminOrderService(OrderRepository orders, StockService stock, ActivityService activity) {
+    AdminOrderService(OrderRepository orders, StockService stock, ActivityService activity, Notifications notifications) {
+        this.notifications = notifications;
         this.orders = orders;
         this.stock = stock;
         this.activity = activity;
@@ -79,6 +82,7 @@ public class AdminOrderService {
             }
             order.changeStatus(next);
             changed.add(order.getCode());
+            notifications.add(order.getUserId(), order.getCode(), next.name().toLowerCase(Locale.ROOT));
             if (next == OrderStatus.CANCELLED && !order.isSample()) {
                 for (OrderItem item : order.getItems()) {
                     var ids = item.getFlavourId() == null ? item.getScoops() : List.of(item.getFlavourId());

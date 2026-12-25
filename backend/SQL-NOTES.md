@@ -56,3 +56,11 @@ SELECT u.name, count(o.id) FROM users u LEFT JOIN orders o ON o.user_id = u.id G
 EXPLAIN ANALYZE SELECT * FROM orders WHERE user_id IS NULL ORDER BY placed_at DESC LIMIT 10;
 ```
 With only a few rows Postgres may read the whole table and ignore an index. That is correct.
+
+## V8 to V11: theme, reviews, favourites, notifications
+- **V8 `shop_settings`** is a key/value table. `ON CONFLICT (name) DO UPDATE` is an "upsert": insert, or update if the row exists.
+- **V9 `reviews`** uses `UNIQUE (user_id, flavour_id)`, so one customer reviews a flavour once, even if two requests arrive together. The menu rating comes from one `GROUP BY flavour_id` query.
+- **V10 `favourites`** is a many-to-many link table. Its primary key is the pair, and `ON CONFLICT DO NOTHING` makes adding twice harmless.
+- **V11 `notifications`** has an index on `(user_id, created_at DESC)`, matching "my latest 30".
+
+Try it: `SELECT flavour_id, count(*), avg(rating) FROM reviews GROUP BY flavour_id;`

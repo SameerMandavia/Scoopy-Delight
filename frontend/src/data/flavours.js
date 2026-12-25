@@ -58,7 +58,7 @@ export const DEFAULT_STOCK = 40
 export const LOW_STOCK = 10
 FLAVOURS.forEach((f) => Object.assign(f, { defaultPrice: f.price, stock: DEFAULT_STOCK, soldOut: false }))
 
-const LIVE = ['name', 'category', 'description', 'price', 'defaultPrice', 'stock', 'soldOut', 'bestseller']
+const LIVE = ['name', 'category', 'description', 'price', 'defaultPrice', 'stock', 'soldOut', 'bestseller', 'rating', 'reviews']
 /** Updates the flavour objects in place; returns true when something actually changed. */
 export const applyServerCatalog = (list) => {
   let changed = false

@@ -5,6 +5,11 @@ import com.scoopydelight.catalogue.FlavourDtos.FlavourResponse;
 import com.scoopydelight.catalogue.FlavourDtos.FlavourUpdate;
 import com.scoopydelight.common.ApiException;
 import com.scoopydelight.common.PageResponse;
+import com.scoopydelight.review.ReviewRepository;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -14,15 +19,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class FlavourService {
     private final FlavourRepository flavours;
     private final ActivityService activity;
+    private final ReviewRepository reviews;
 
-    FlavourService(FlavourRepository flavours, ActivityService activity) {
+    FlavourService(FlavourRepository flavours, ActivityService activity, ReviewRepository reviews) {
+        this.reviews = reviews;
         this.flavours = flavours;
         this.activity = activity;
     }
 
     @Transactional(readOnly = true)
     public PageResponse<FlavourResponse> list(Pageable page) {
-        return PageResponse.of(flavours.findAllByOrderBySortOrder(PageResponse.unsorted(page)), FlavourResponse::of);
+        var rated = rated();
+        return PageResponse.of(flavours.findAllByOrderBySortOrder(PageResponse.unsorted(page)), rated);
     }
 
     @Transactional
@@ -43,7 +51,23 @@ public class FlavourService {
             f.changeSoldOut(change.soldOut());
             activity.log(actor, f.getName() + " marked " + (change.soldOut() ? "sold out" : "in stock"));
         }
-        return FlavourResponse.of(f);
+        return rated().apply(f);
+    }
+
+    /** The published rating blended with the reviews customers have written. */
+    private Function<Flavour, FlavourResponse> rated() {
+        var totals = reviews.totals().stream()
+                .collect(Collectors.toMap(ReviewRepository.Totals::flavourId, Function.identity()));
+        return f -> {
+            FlavourResponse base = FlavourResponse.of(f);
+            var extra = totals.get(f.getId());
+            if (extra == null) {
+                return base;
+            }
+            long count = base.reviews() + extra.count();
+            BigDecimal stars = base.rating().multiply(BigDecimal.valueOf(base.reviews())).add(BigDecimal.valueOf(extra.stars()));
+            return base.withRating(stars.divide(BigDecimal.valueOf(count), 1, RoundingMode.HALF_UP), (int) count);
+        };
     }
 
     @Transactional
