@@ -446,6 +446,8 @@ body, .sd-card, .panel, .sd-nav, .opt, .chip { transition: background-color .3s,
 .track-road { position: relative; height: 10px; border-radius: var(--sd-r-pill); background: var(--sd-border); margin: 1.6rem .8rem .4rem; }
 .track-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--sd-pink), var(--sd-mango)); transition: width .8s ease; }
 .track-rider { position: absolute; top: -26px; transform: translateX(-50%); font-size: 1.7rem; line-height: 1; }
+.track-bob { display: inline-block; animation: track-bob .45s ease-in-out infinite alternate; }
+@keyframes track-bob { to { transform: translateY(-3px) rotate(-4deg); } }
 .track-steps { display: grid; gap: .9rem; margin-bottom: 1.5rem; }
 .track-steps li { display: flex; align-items: center; gap: .8rem; color: var(--sd-ink-soft); }
 .track-steps .dot { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: .85rem; font-weight: 600; border: 2px solid var(--sd-control); flex-shrink: 0; }

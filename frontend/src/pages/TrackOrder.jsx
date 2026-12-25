@@ -44,6 +44,15 @@ export default function TrackOrder() {
   const rainy = seasonId === 'rainy'
   const state = order ? stageAt(order) : null
 
+  // decoration only: within a stage the rider creeps towards the next one (never reaching it); the status itself is the server's
+  const [secs, setSecs] = useState(0)
+  useEffect(() => {
+    setSecs(0)
+    if (!order?.status || state.done) return undefined
+    const timer = setInterval(() => setSecs((s) => s + 1), 1000)
+    return () => clearInterval(timer)
+  }, [order?.status]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // play the sound when it is delivered while you watch, not when you open an old order
   const lastStatus = useRef(null)
   useEffect(() => {
@@ -66,6 +75,7 @@ export default function TrackOrder() {
     )
   }
   const stage = STAGES[state.idx]
+  const road = state.done ? 1 : (state.idx + 0.85 * (1 - Math.exp(-secs / 20))) / (STAGES.length - 1)
   return (
     <Container className="py-4 py-lg-5" style={{ maxWidth: 720 }}>
       <h1 className="display-6 mb-1">Order {order.id}</h1>
@@ -73,9 +83,9 @@ export default function TrackOrder() {
 
       <div className="panel mb-4">
         <div className={`track-road${xmas ? ' xmas' : rainy ? ' rainy' : ''}`} aria-hidden="true">
-          <div className="track-fill" style={{ width: `${state.progress * 100}%` }} />
-          <motion.span className="track-rider" animate={{ left: `${state.progress * 100}%` }} transition={{ type: 'spring', stiffness: 60, damping: 18 }}>
-            {state.done ? (xmas ? '🎄' : '🏠') : (xmas ? '🛷' : rainy ? '☔🛵' : '🛵')}
+          <div className="track-fill" style={{ width: `${road * 100}%` }} />
+          <motion.span className="track-rider" animate={{ left: `${road * 100}%` }} transition={{ type: 'spring', stiffness: 60, damping: 18 }}>
+            <span className={state.done ? undefined : 'track-bob'}>{state.done ? (xmas ? '🎄' : '🏠') : (xmas ? '🛷' : rainy ? '☔🛵' : '🛵')}</span>
           </motion.span>
         </div>
         <p className="h5 mt-4 mb-1" role="status" aria-live="polite">{stage.emoji} {t(`st.${stage.id}`, stage.label)}</p>
