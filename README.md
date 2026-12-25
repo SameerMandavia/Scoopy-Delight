@@ -65,3 +65,22 @@ The setting is stored on the server (`/api/theme`), so every visitor sees it wit
 
 ## Reviews, favourites, notifications
 Only signed-in customers can write reviews, one per flavour; the admin can delete any. Favourites and order notifications follow the account to any device.
+
+## Deploy (Neon + Render + Vercel)
+1. **Neon:** create a PostgreSQL database.
+2. **Render:** new web service from this repo. Root Directory `backend`, language Docker, health check path `/actuator/health`. Environment variables:
+
+| Name | Value |
+|---|---|
+| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://<neon host>/<database>?sslmode=require` |
+| `DB_USER`, `DB_PASSWORD` | from Neon |
+| `JWT_SECRET` | at least 32 random characters |
+| `ADMIN_PASSWORD` | your own, at least 8 characters with a letter and a number |
+| `COOKIE_SECURE` | `true` |
+| `CORS_ORIGINS` | your Vercel address, no slash at the end |
+| `API_DOCS` | `false` |
+
+3. In `frontend/vercel.json`, replace `REPLACE-WITH-YOUR-BACKEND.onrender.com` with the Render address, commit and push.
+4. **Vercel:** import this repo with Root Directory `frontend`. Set `VITE_SITE_URL` to the Vercel address.
+
+Known limit: behind the proxies, the per-address login limit (30 a minute) may be shared by several visitors.
