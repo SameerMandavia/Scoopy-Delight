@@ -195,6 +195,7 @@ test('sundae in a cup: cart, order, order page and the shop all know it', async 
   await page.locator('.flav-chip', { hasText: 'Paper cup' }).click(); await page.locator('.buy-row .btn-scoop').click()
   const what = 'Paper cup · Vanilla Bean + Strawberry Swirl'
   await page.goto('/cart'); await expect(page.getByText(what).first()).toBeVisible(); await expect(page.getByText('Waffle cone · Vanilla Bean + Strawberry Swirl').first()).toBeVisible()
+  const pictures = await page.locator('main img[src^="data:image/svg"]').evaluateAll((all) => all.map((i) => [i.src, i.naturalWidth])); expect(new Set(pictures.map(([src]) => src)).size).toBe(2); expect(pictures.every(([, w]) => w > 0)).toBe(true) // a cone and a cup
   await page.reload(); await expect(page.getByText(what).first()).toBeVisible()
   await page.goto('/checkout'); await fillDelivery(page); await payButton(page).click(); const id = await placed(page)
   expect((await call('GET', `/api/orders/${id}`)).json.items.map((i) => i.vessel).sort()).toEqual(['cone', 'cup'])

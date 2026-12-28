@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { sundaeImage } from '../src/utils/sundaeImage'
 import { itemDetails } from '../src/utils/orders'
 import { calcTotals, formatINR, getSize, makeKey, pointsEarned, sundaeBase, unitPrice, usablePoints, withPoints } from '../src/utils/pricing'
 import { DELIVERY_FEE, FREE_DELIVERY_ABOVE } from '../src/data/config'
@@ -85,5 +86,14 @@ describe('cone or cup', () => {
     expect(itemDetails({ vessel: 'cup', scoops: ['mint-chip', 'vanilla-bean'], toppings: ['nuts'] })).toBe('Paper cup · Mint Chip + Vanilla Bean · Crushed Nuts')
     expect(itemDetails({ scoops: ['mint-chip'], toppings: [] })).toBe('Waffle cone · Mint Chip') // an old order
     expect(itemDetails({ vessel: 'cone', scoops: [], toppings: ['cherry'] })).toBe('Cherry on Top'); expect(itemDetails({ toppings: [] })).toBe('')
+  })
+})
+
+describe('cart picture of a sundae', () => {
+  const svg = (x) => decodeURIComponent(sundaeImage(x).replace('data:image/svg+xml,', ''))
+  it('shows cone or cup, every scoop and the toppings', () => {
+    const cone = svg({ scoops: ['mint-chip', 'mango-sorbet'] }), cup = svg({ scoops: ['mint-chip'], vessel: 'cup', toppings: ['cherry'] })
+    expect(cone).toContain('#7fdcb5'); expect(cone).toContain('#ffc83d'); expect(cone).toContain('#e4a95a')
+    expect(cup).not.toContain('#e4a95a'); expect(cup).toContain('#cc3266'); expect(cup).toContain('#e53950')
   })
 })

@@ -12,6 +12,7 @@ import useStickyBuy from '../hooks/useStickyBuy'
 import { unitPrice, sundaeBase, formatINR, getSize, CUSTOM_ID } from '../utils/pricing'
 import SundaeCone from '../components/SundaeCone'
 import ArButton from '../components/ArButton'
+import { sundaeImage } from '../utils/sundaeImage'
 import { useFly } from '../context/FlyContext'
 
 export default function SundaeBuilder() {
@@ -43,7 +44,7 @@ export default function SundaeBuilder() {
   const colors = scoops.map((id) => getFlavour(id).color)
 
   const add = () => {
-    addToCart({ id: CUSTOM_ID, name: 'Custom Sundae', size, toppings, qty, scoops, vessel, sourceEl: previewRef.current, imageSrc: '/images/custom-sundae.svg' })
+    addToCart({ id: CUSTOM_ID, name: 'Custom Sundae', size, toppings, qty, scoops, vessel, sourceEl: previewRef.current, imageSrc: sundaeImage({ scoops, toppings, vessel }) })
     setAdded(true)
     setTimeout(() => setAdded(false), 1800)
   }

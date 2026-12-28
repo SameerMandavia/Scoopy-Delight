@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useReducer } from 'react
 import { FLAVOURS, getFlavour } from '../data/flavours'
 import { MAX_QTY, STORAGE_KEY, SIZES, TOPPINGS } from '../data/config'
 import { api } from '../utils/api'
+import { sundaeImage } from '../utils/sundaeImage'
 import { useCatalog } from './CatalogContext'
 import { calcTotals, makeKey, unitPrice, sundaeBase, getSize, CUSTOM_ID } from '../utils/pricing'
 
@@ -83,7 +84,7 @@ export function CartProvider({ children }) {
     const lines = state.items
       .map((i) => {
         if (i.id === CUSTOM_ID) {
-          const flavour = { id: CUSTOM_ID, name: 'Custom Sundae', image: '/images/custom-sundae.svg', custom: true }
+          const flavour = { id: CUSTOM_ID, name: 'Custom Sundae', image: sundaeImage(i), custom: true }
           return {
             ...i, flavour, href: '/build',
             unit: unitPrice(sundaeBase(i.scoops), i.size, i.toppings),
