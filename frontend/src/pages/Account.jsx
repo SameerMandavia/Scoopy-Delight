@@ -8,6 +8,7 @@ import { canReorder, stageAt, STAGES, toOrder } from '../utils/orders'
 import useApi from '../hooks/useApi'
 import LoadError from '../components/LoadError'
 import Addresses from '../components/Addresses'
+import Birthday from '../components/Birthday'
 import Points from '../components/Points'
 import EmptyState from '../components/EmptyState'
 import { useT } from '../context/LanguageContext'
@@ -64,7 +65,7 @@ export default function Account() {
                   <strong className="fs-5">{o.items.map((it) => `${it.qty} × ${tr(it.name)}`).join(', ')}</strong>
                   <span className={`status-pill s-${o.status}`}>{st.cancelled ? t('st.cancelled', 'Cancelled') : t(`st.${o.status}`, STAGES[st.idx].label)}</span>
                 </div>
-                <p className="text-soft mb-2">{formatINR(o.total)}, {new Date(o.placedAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}<br />{t('track.order', 'Order {code}', { code: o.id })}{o.slotStart && !st.done && <><br />{t('slot.arrives', 'Delivery time:')} {slotLabel(o.slotStart, locale)}</>}</p>
+                <p className="text-soft mb-2">{formatINR(o.total)}, {new Date(o.placedAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}<br />{t('track.order', 'Order {code}', { code: o.id })}{o.gift && <><br />{t('gift.for', 'Gift for {name}', { name: o.name })}</>}{o.slotStart && !st.done && <><br />{t('slot.arrives', 'Delivery time:')} {slotLabel(o.slotStart, locale)}</>}</p>
                 <div className="d-flex gap-2 flex-wrap">
                   <Link to={`/track/${o.id}`} className={`btn ${st.done ? 'btn-outline-scoop' : 'btn-scoop'}`}>{st.done ? t('acc.view', 'View order') : t('track.button', 'Track order')}</Link>
                   <button type="button" className="btn btn-outline-scoop" onClick={() => reorder(o)}>{t('acc.again', 'Order again')}</button>
@@ -76,6 +77,7 @@ export default function Account() {
       )}
       {shown && orders.length < shown.total && size < 100 && <button type="button" className="btn btn-outline-scoop mt-3" onClick={() => setSize((s) => s + 10)}>{t('acc.older', 'Show older orders')}</button>}
       <Points />
+      <Birthday />
       <Addresses />
       </>)}
     </Container>

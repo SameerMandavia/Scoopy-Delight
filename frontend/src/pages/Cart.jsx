@@ -10,6 +10,7 @@ import Recommendations from '../components/Recommendations'
 import StockNote, { StockStop } from '../components/StockNote'
 import StickyBar from '../components/StickyBar'
 import useStickyBuy from '../hooks/useStickyBuy'
+import { BirthdayOffer } from '../components/Birthday'
 import DeliveryProgress from '../components/DeliveryProgress'
 import { useT } from '../context/LanguageContext'
 import { useCart } from '../context/CartContext'
@@ -110,6 +111,7 @@ export default function Cart() {
           <div className="panel stick-lg">
             <h2 className="h5 mb-3">{t('cart.summary', 'Order summary')}</h2>
 
+            <BirthdayOffer />
             <form onSubmit={submitCoupon} className="mb-3" noValidate>
               <label htmlFor="coupon" className="form-label small fw-semibold"><FaTag aria-hidden="true" /> {t('cart.coupon', 'Coupon code')}</label>
               {coupon ? (

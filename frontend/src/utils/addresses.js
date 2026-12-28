@@ -1,5 +1,5 @@
 /** What a phone or PIN box may contain while typing. */
-export const cleanField = (name, value) => (name === 'phone' || name === 'pin' ? value.replace(/\D/g, '') : value)
+export const cleanField = (name, value) => (name === 'phone' || name === 'giftPhone' || name === 'pin' ? value.replace(/\D/g, '') : value)
 
 /** Saved address (server) -> form values, and back. */
 export const toValues = (a) => ({ name: a.customerName, phone: a.phone, address: a.address, pin: a.pin })

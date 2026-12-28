@@ -16,7 +16,7 @@ const english = (page) => page.evaluate(() => {
     if (!e.closest(skip) && shown(e)) for (const a of ['aria-label', 'placeholder', 'title', 'alt', 'data-tip', 'aria-valuetext']) if (e.getAttribute(a)) found.push(`${a}=${e.getAttribute(a)}`.replace(/^[a-z-]+=/, ''))
   })
   found.push(document.title)
-  const allowed = /Scoopy Delight|hello@scoopydelight\.example|\S+@example\.com|Instagram|Facebook|X \(Twitter\)|English|EN\b|Save as PDF|\b(?:SCOOP|XMAS|RAIN)10\b|\bSD[A-Z0-9]{8}\b|\bQ[A-Z0-9]{8,}\b|Asha(?: Rao)?|12 Rose Lane, Indiranagar|\b[ap]m\b|zzzz/g
+  const allowed = /Scoopy Delight|hello@scoopydelight\.example|\S+@example\.com|Instagram|Facebook|WhatsApp|X \(Twitter\)|English|EN\b|Save as PDF|\b(?:SCOOP|XMAS|RAIN)10\b|\bSD[A-Z0-9]{8}\b|\bQ[A-Z0-9]{8,}\b|Asha(?: Rao)?|12 Rose Lane, Indiranagar|\b[ap]m\b|zzzz/g
   return [...new Set(found.map((x) => x.replace(allowed, '').trim()).filter((x) => /[A-Za-z]{2}/.test(x)))]
 })
 const hindi = (page) => page.addInitScript(() => localStorage.setItem('scoopy-delight:lang', 'hi'))
@@ -25,7 +25,7 @@ const submit = (page) => page.locator('main form button[type=submit]').first().c
 
 test('Hindi: no English on the pages a guest opens', async ({ page }) => {
   await hindi(page)
-  for (const p of ['/', '/menu', '/menu/mango-sorbet', '/build', '/cart', '/checkout', '/about', '/contact', '/wishlist', '/track', '/login', '/signup', '/nope', '/menu/nope']) { await page.goto(p); await none(page, p) }
+  for (const p of ['/', '/menu', '/menu/mango-sorbet', '/build', '/cart', '/checkout', '/about', '/contact', '/wishlist', '/track', '/login', '/signup', '/forgot-password', '/reset-password', '/reset-password#x', '/nope', '/menu/nope']) { await page.goto(p); await none(page, p) }
 })
 for (const id of SEASON_IDS) test(`Hindi: no English in the ${id} theme, chef included`, async ({ page }) => {
   await hindi(page); await page.route('**/api/theme', (r) => r.fulfill({ json: { mode: 'manual', manual: id, fallback: 'classic', schedule: [] } }))
@@ -63,7 +63,7 @@ test('Hindi: account, saved address, points, reviews, notifications and a cancel
   await call('POST', '/api/me/addresses', { token: c.token, body: address({ label: 'घर' }) })
   const one = (await place(order({ items: [{ flavourId: 'rose-kulfi', size: 'large', qty: 2 }] }), { token: c.token })).json.code, two = (await place(order(), { token: c.token })).json.code
   const set = (code, status) => call('PATCH', '/api/admin/orders/status', { token: admin, body: { codes: [code], status } })
-  for (const s of ['PREPARING', 'OUT', 'DELIVERED']) expect((await set(one, s)).status).toBeLessThan(300)
+  for (const s of ['PREPARING', 'READY', 'OUT', 'DELIVERED']) expect((await set(one, s)).status).toBeLessThan(300)
   expect((await set(two, 'CANCELLED')).status).toBeLessThan(300)
   await hindi(page)
   await page.goto('/account'); await expect(page.locator('.points-now')).toBeVisible(); await none(page, 'account and messages')

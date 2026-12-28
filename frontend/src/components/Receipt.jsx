@@ -17,6 +17,7 @@ export default function Receipt({ order, hiddenOnScreen = false }) {
         <div className="text-end small"><strong>{order.id}</strong><div>{new Date(order.placedAt).toLocaleString(locale)}</div></div>
       </div>
       <p className="small mb-2">{order.name}{order.phone ? ` · ${order.phone}` : ''}<br />{order.address}, {t('rc.pin', 'PIN')} {order.pin}{order.slotStart && <><br />{t('slot.arrives', 'Delivery time:')} {slotLabel(order.slotStart, locale)}</>}</p>
+      {order.gift && <p className="small mb-2"><strong>{t('gift.by', 'A gift from {name}', { name: order.gift.from })}</strong>{order.gift.message && <><br />“{order.gift.message}”</>}</p>}
       <table className="receipt-table small w-100">
         <thead><tr><th scope="col" className="text-start">{t('rc.item', 'Item')}</th><th scope="col">{t('rc.qty', 'Qty')}</th><th scope="col" className="text-end">{t('rc.amount', 'Amount')}</th></tr></thead>
         <tbody>
@@ -27,7 +28,7 @@ export default function Receipt({ order, hiddenOnScreen = false }) {
           {discount > 0 && <tr><td colSpan={2}>{t('cart.discount', 'Discount')}{order.coupon ? ` (${order.coupon})` : ''}</td><td className="text-end">-{formatINR(discount)}</td></tr>}
           {order.pointsUsed > 0 && <tr><td colSpan={2}>{t('pts.title', 'Scoop points')}</td><td className="text-end">-{formatINR(order.pointsUsed)}</td></tr>}
           <tr><td colSpan={2}>{t('cart.delivery', 'Delivery')}</td><td className="text-end">{delivery === 0 ? t('cart.free', 'FREE') : formatINR(delivery)}</td></tr>
-          <tr className="fw-bold"><td colSpan={2}>{t('rc.total', 'Total (pay on delivery)')}</td><td className="text-end">{formatINR(order.total)}</td></tr>
+          <tr className="fw-bold"><td colSpan={2}>{order.gift ? t('rc.totalGift', 'Total (paid by the sender)') : t('rc.total', 'Total (pay on delivery)')}</td><td className="text-end">{formatINR(order.total)}</td></tr>
         </tfoot>
       </table>
       <p className="small text-soft mt-2 mb-0">{t('rc.demo', 'Demo shop. This is not a tax invoice.')}</p>

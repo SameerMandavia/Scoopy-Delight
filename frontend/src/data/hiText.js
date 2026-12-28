@@ -50,6 +50,8 @@ const TEXT = {
   'Jai Hind! Added to your cart! 🕊️': 'जय हिंद! कार्ट में आ गया! 🕊️', 'Jai Hind! Order placed! 🕊️': 'जय हिंद! ऑर्डर हो गया! 🕊️',
   // form checks (browser and server)
   'Please enter your name.': 'अपना नाम लिखें।', 'Name must be at least 2 characters.': 'नाम कम से कम 2 अक्षर का हो।', 'Name must be 2 to 80 characters.': 'नाम 2 से 80 अक्षर का हो।',
+  'This link is no longer valid. Please ask for a new one.': 'यह लिंक अब नहीं चलता। नया लिंक माँगें।', 'We can’t send emails right now. Please contact the shop.': 'हम अभी ईमेल नहीं भेज सकते। दुकान से संपर्क करें।',
+  'That date does not exist.': 'यह तारीख़ होती ही नहीं।', 'The gift message can be 200 characters at most.': 'तोहफ़े का संदेश ज़्यादा से ज़्यादा 200 अक्षर का हो सकता है।', Kitchen: 'रसोई', 'Forgot password': 'पासवर्ड भूल गए', 'New password': 'नया पासवर्ड',
   'Please enter your email.': 'अपना ईमेल लिखें।', 'Enter a valid email address.': 'सही ईमेल पता लिखें।',
   'Please enter your password.': 'अपना पासवर्ड लिखें।', 'Please choose a password.': 'एक पासवर्ड चुनें।', 'Use at least 8 characters with a letter and a number.': 'कम से कम 8 अक्षर रखें, जिनमें एक अंग्रेज़ी अक्षर और एक अंक हो।',
   'Password is too long.': 'पासवर्ड बहुत लंबा है।', 'Passwords do not match.': 'दोनों पासवर्ड एक जैसे नहीं हैं।',

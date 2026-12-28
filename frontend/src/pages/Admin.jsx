@@ -54,6 +54,7 @@ export default function Admin() {
         {TABS.map(([id, label]) => (
           <Link key={id} to={`/admin?tab=${id}`} className="chip text-decoration-none" aria-current={tab === id ? 'page' : undefined} data-active={tab === id}>{label}{id === 'menu' && lowCount > 0 && <span className="tab-badge" aria-label={` (${lowCount} low on stock)`}>{lowCount}</span>}</Link>
         ))}
+        <Link to="/kitchen" className="chip text-decoration-none">Kitchen screen</Link>
       </nav>
       {tab === 'overview' && <Overview send={send} />}
       {tab === 'orders' && <Orders send={send} />}
@@ -261,6 +262,7 @@ function Orders({ send }) {
                       <button type="button" className="btn btn-link p-0 fw-semibold" onClick={() => setOpenId(o.id)} aria-haspopup="dialog" aria-label={`View details for order ${o.id}`}>{o.id}</button>
                       {o.sample && <span className="tag ms-1">sample</span>}
                       <div className="small text-soft fw-normal">{new Date(o.placedAt).toLocaleString()}</div>
+                      {o.gift && <span className="tag ms-1">gift</span>}
                       {o.slotStart && <div className="small">Deliver {slotLabel(o.slotStart)}</div>}
                     </th>
                     <td data-label="Customer">{o.name}<div className="small text-soft">{o.phone ?? ''}</div></td>
@@ -289,6 +291,7 @@ function Orders({ send }) {
                 <dt>Customer</dt><dd>{open.name} · {open.phone ?? 'no phone'}</dd>
                 <dt>Placed</dt><dd>{new Date(open.placedAt).toLocaleString()}</dd>
                 <dt>Delivery time</dt><dd>{open.slotStart ? slotLabel(open.slotStart) : 'As soon as possible'}</dd>
+                {open.gift && <><dt>Gift from</dt><dd>{open.gift.from} · {open.gift.phone}. Call this number about payment, not the customer who gets the gift.</dd><dt>On the card</dt><dd>{open.gift.message ?? 'No message'}</dd></>}
                 <dt>Delivery address</dt><dd className="mb-0">{open.address}, PIN {open.pin}</dd>
               </dl>
               <h3 className="h6">Items</h3>

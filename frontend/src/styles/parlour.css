@@ -204,7 +204,7 @@ body:has(.sticky-add) .toast-host { bottom: calc(150px + env(safe-area-inset-bot
 .track-now h1 { font-size: clamp(2.3rem, 8vw, 3.6rem); margin-bottom: .4rem; }
 .track-now .track-road { margin: 3rem .9rem 1.25rem; background: var(--sd-surface); }
 .track-fill, .progress-fill, .bar { background: var(--sd-accent); }
-.track-now .track-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; margin: 0; }
+.track-now .track-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .25rem; margin: 0; }
 .track-now .track-steps li { flex-direction: column; gap: .35rem; text-align: center; color: var(--sd-ink); line-height: 1.25; }
 .track-now .track-steps li:first-child { align-items: flex-start; text-align: left; }
 .track-now .track-steps li:last-child { align-items: flex-end; text-align: right; }
@@ -403,3 +403,34 @@ html[data-season='christmas'] .cart-badge { top: auto; bottom: -4px; } /* the li
   .season-fx span:nth-child(n + 8) { display: none; }
 }
 @media (max-width: 349.98px) { .cone-pick { gap: .35rem; padding: 0; font-size: 1rem; } .cone-list .cone-go { right: 0; white-space: normal; } }
+
+/* ---- share, gift, birthday ---- */
+.share-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; }
+.gift-box { padding: 1rem 1rem .1rem; border: 1px dashed var(--sd-accent); border-radius: 1rem; }
+.gift-box legend { float: none; width: auto; margin: 0; padding: 0 .4rem; font-weight: 700; }
+.gift-note { padding: .75rem 1rem; border: 1px dashed var(--sd-accent); border-radius: 1rem; overflow-wrap: anywhere; }
+.bday-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .75rem 1rem; border: 1px dashed var(--sd-accent); border-radius: 1rem; font-weight: 600; }
+.bday-offer .btn { min-height: 44px; }
+
+/* ---- kitchen screen: read from two metres away ---- */
+.tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 1rem; margin: 0; }
+.ticket { display: flex; flex-direction: column; padding: 1rem; border: 2px solid var(--sd-border); border-radius: 1rem; background: var(--sd-surface); overflow-wrap: anywhere; }
+.ticket.is-new { border-color: var(--sd-accent); box-shadow: 0 0 0 3px var(--sd-accent); }
+.ticket.is-late { border-color: var(--sd-error); }
+.ticket-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem 1rem; padding-bottom: .6rem; border-bottom: 1px solid var(--sd-border); }
+.ticket-top h3 { margin: 0; font-size: 1.25rem; }
+.is-late .ticket-time { color: var(--sd-error); }
+.ticket-items { margin: .75rem 0; font-size: 1.15rem; }
+.ticket-items li + li { margin-top: .6rem; }
+.ticket-items strong { font-size: 1.35rem; }
+.ticket-gift { padding: .6rem .8rem; border: 1px dashed var(--sd-accent); border-radius: .75rem; }
+.ticket .btn { margin-top: auto; min-height: 56px; }
+.btn-ready { background: var(--sd-ok-bg); color: var(--sd-ok-ink); border: 2px solid var(--sd-ok-ink); font-weight: 700; }
+.btn-ready:hover, .btn-ready:focus-visible { background: var(--sd-ok-ink); color: var(--sd-ok-bg); }
+
+/* ---- order page: five steps side by side on a phone ---- */
+@media (max-width: 575.98px) { .track-now .track-steps li { font-size: .78rem; } }
+@media (max-width: 379.98px) {
+  /* no room for five names: the first, the last and the current one stay; screen readers still hear them all */
+  .track-now .track-steps li:not(:first-child, :last-child, .current) > span:last-child, .track-now .track-steps li:nth-last-child(2).current + li > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

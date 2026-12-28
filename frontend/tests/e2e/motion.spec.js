@@ -138,7 +138,7 @@ for (const [name, item] of [['one scoop, no toppings', { size: 'small' }], ['thr
   test(`order page in 3D: the sundae is built while the order moves (${name})`, async ({ page }) => {
     const o = (await place(order({ items: [{ flavourId: 'mint-chip', qty: 1, ...item }] }))).json; await page.goto(`/track/${o.code}`); await ready3D(page, '.order-cone')
     const token = await adminToken(), empty = await filled(page); expect(empty).toBeGreaterThan(3); let last = empty
-    for (const [i, status] of ['PREPARING', 'OUT', 'DELIVERED'].entries()) {
+    for (const [i, status] of ['PREPARING', 'READY', 'OUT', 'DELIVERED'].entries()) {
       await call('PATCH', '/api/admin/orders/status', { token, body: { codes: [o.code], status } })
       await expect(page.locator('.track-steps li').nth(i + 1)).toHaveClass('current', { timeout: 12000 }); await page.waitForTimeout(4200); last = await filled(page); expect(last, status).toBeGreaterThan(empty + 4)
     }

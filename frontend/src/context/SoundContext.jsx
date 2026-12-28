@@ -10,6 +10,7 @@ const SOUNDS = {
   land: [{ f: 300, to: 180, d: 0.12, type: 'triangle', g: 0.2 }, { f: 660, to: 990, d: 0.1, type: 'sine', g: 0.14, at: 0.07 }],
   heart: [{ f: 520, to: 780, d: 0.1, type: 'sine', g: 0.16 }, { f: 780, to: 1040, d: 0.12, type: 'sine', g: 0.14, at: 0.08 }],
   remove: [{ f: 520, to: 220, d: 0.14, type: 'triangle', g: 0.14 }],
+  order: [0, 0.55].flatMap((at) => [880, 1175, 1568].map((f, i) => ({ f, to: f, d: 0.3, type: 'triangle', g: 0.4, at: at + i * 0.12 }))), // the kitchen's bell
   success: [523, 659, 784, 1047].map((f, i) => ({ f, to: f, d: 0.16, type: 'sine', g: 0.15, at: i * 0.1 })),
 }
 
@@ -72,6 +73,7 @@ export function SoundProvider({ children }) {
     } catch { /* audio is a nice-to-have */ }
   }, [xmas, rainy])
 
+  // ring: also when shop sounds are off; the kitchen has its own switch
   const play = useCallback((name) => { if (enabled) run(name) }, [enabled, run])
 
   const toggle = useCallback(() => {
@@ -81,7 +83,7 @@ export function SoundProvider({ children }) {
     })
   }, [run])
 
-  const value = useMemo(() => ({ enabled, play, toggle }), [enabled, play, toggle])
+  const value = useMemo(() => ({ enabled, play, toggle, ring: run }), [enabled, play, toggle, run])
   return <SoundContext.Provider value={value}>{children}</SoundContext.Provider>
 }
 

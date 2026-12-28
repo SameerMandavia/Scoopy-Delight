@@ -16,6 +16,7 @@ const loadToasted = () => { try { return new Set(JSON.parse(sessionStorage.getIt
 const MESSAGES = {
   placed: 'Order {code} placed. We’ve got it!',
   preparing: 'Order {code} is being scooped and packed.',
+  ready: 'Order {code} is ready and waiting for the rider.',
   out: 'Order {code} is on its way to you.',
   delivered: 'Order {code} was delivered. Enjoy! Tap to rate your scoops.',
   cancelled: 'Order {code} was cancelled by the shop.',

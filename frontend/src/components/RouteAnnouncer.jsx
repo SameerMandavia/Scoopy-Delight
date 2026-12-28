@@ -5,7 +5,7 @@ import { getFlavour } from '../data/flavours'
 
 const TITLES = {
   '/': 'Home', '/menu': 'Menu', '/build': 'Build a Sundae', '/cart': 'Your Cart', '/checkout': 'Checkout',
-  '/about': 'About Us', '/contact': 'Contact Us', '/wishlist': 'Your Favourites', '/track': 'Track Order', '/login': 'Log in', '/signup': 'Sign up', '/account': 'Your Account', '/admin': 'Admin Dashboard',
+  '/about': 'About Us', '/contact': 'Contact Us', '/wishlist': 'Your Favourites', '/track': 'Track Order', '/login': 'Log in', '/signup': 'Sign up', '/account': 'Your Account', '/admin': 'Admin Dashboard', '/kitchen': 'Kitchen', '/forgot-password': 'Forgot password', '/reset-password': 'New password',
 }
 
 const DESCS = {
@@ -16,7 +16,7 @@ const DESCS = {
   '/contact': 'Contact Scoopy Delight, find our opening hours and send us a message.',
   '/wishlist': 'Your favourite Scoopy Delight flavours, saved in one place.',
 }
-const PRIVATE = ['/cart', '/checkout', '/track', '/login', '/signup', '/account', '/admin']
+const PRIVATE = ['/cart', '/checkout', '/track', '/login', '/signup', '/account', '/admin', '/kitchen', '/forgot-password', '/reset-password']
 
 const setMeta = (selector, attr, value) => { document.head.querySelector(selector)?.setAttribute(attr, value) }
 function updateMeta(pathname, title) {
