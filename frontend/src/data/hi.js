@@ -16,7 +16,7 @@ export const HI = {
   'co.place': 'ऑर्डर करें', 'co.pay': 'भुगतान: डिलीवरी पर (सिर्फ़ डेमो, असली भुगतान नहीं)।', 'co.yourOrder': 'आपका ऑर्डर', 'co.placed': 'ऑर्डर हो गया!',
   'co.track': 'मेरा ऑर्डर ट्रैक करें', 'co.more': 'और ऑर्डर करें', 'co.invoice': 'इनवॉइस डाउनलोड करें',
   'pd.back': 'मेन्यू पर वापस', 'pd.size': 'साइज़ चुनें', 'pd.toppings': 'टॉपिंग जोड़ें', 'pd.total': 'कुल', 'pd.qty': 'मात्रा',
-  'auth.login': 'लॉग इन', 'auth.signup': 'साइन अप', 'auth.welcome': 'वापसी पर स्वागत है', 'auth.create': 'अपना खाता बनाएँ', 'auth.email': 'ईमेल', 'auth.password': 'पासवर्ड',
+  'auth.login': 'लॉग इन', 'auth.signup': 'साइन अप', 'auth.welcome': 'वापसी पर स्वागत है', 'auth.create': 'अपना खाता बनाएँ', 'auth.email': 'ईमेल', 'auth.password': 'पासवर्ड', 'auth.rule': 'कम से कम 8 अक्षर, जिनमें एक अंग्रेज़ी अक्षर और एक अंक हो।',
   'auth.confirm': 'पासवर्ड दोबारा लिखें', 'auth.name': 'पूरा नाम', 'auth.show': 'पासवर्ड दिखाएँ', 'auth.logout': 'लॉग आउट', 'auth.new': 'नए हैं?', 'auth.have': 'पहले से खाता है?',
   'track.title': 'अपना ऑर्डर ट्रैक करें', 'track.number': 'ऑर्डर नंबर', 'track.button': 'ट्रैक करें',
   'st.placed': 'ऑर्डर मिला', 'st.preparing': 'स्कूप तैयार हो रहे हैं', 'st.out': 'रास्ते में', 'st.delivered': 'डिलीवर हो गया', 'st.cancelled': 'रद्द',

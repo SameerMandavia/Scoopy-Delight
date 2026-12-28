@@ -1,9 +1,10 @@
-/** Label, control and error message. Pair it with fieldProps() so screen readers hear the error too. */
-export default function Field({ id, label, error, children }) {
+/** Label, control, optional hint (hidden while there is an error) and error message. Pair it with fieldProps() so screen readers hear the error too. */
+export default function Field({ id, label, error, hint, children }) {
   return (
     <div className="mb-3">
       <label htmlFor={id} className="form-label fw-semibold">{label}</label>
       {children}
+      {hint && !error && <span id={`${id}-hint`} className="small text-soft d-block mt-1">{hint}</span>}
       {error && <span id={`${id}-err`} className="invalid-msg" role="alert">{error}</span>}
     </div>
   )

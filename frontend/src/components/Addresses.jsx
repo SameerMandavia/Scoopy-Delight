@@ -74,7 +74,10 @@ export default function Addresses() {
       const { id: _, ...body } = a
       const undo = () => api('/me/addresses', { method: 'POST', body }).then(setChanged, (e) => show({ message: e.message }))
       show({ message: t('adr.removed', '{name} was deleted.', { name: a.label }), actions: [{ label: t('adr.undo', 'Undo'), onClick: undo }] })
-    } catch (e) { show({ message: e.message }) }
+    } catch (e) {
+      show({ message: e.message })
+      if (e.status === 404) { setChanged(null); reload() } // already deleted in another tab
+    }
   }
 
   return (

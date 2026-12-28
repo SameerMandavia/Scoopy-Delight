@@ -58,8 +58,8 @@ export default function AuthPage({ mode }) {
       <form className="panel" onSubmit={submit} noValidate>
         {signupMode && <Field id="name" label={t('auth.name', 'Full name')} error={errors.name}><input {...p('name')} autoComplete="name" /></Field>}
         <Field id="email" label={t('auth.email', 'Email')} error={errors.email}><input {...p('email')} type="email" autoComplete="email" /></Field>
-        <Field id="password" label={t('auth.password', 'Password')} error={errors.password} hint={signupMode ? 'At least 8 characters, with a letter and a number.' : undefined}>
-          <input {...p('password')} type={show ? 'text' : 'password'} autoComplete={signupMode ? 'new-password' : 'current-password'} />
+        <Field id="password" label={t('auth.password', 'Password')} error={errors.password} hint={signupMode ? t('auth.rule', 'At least 8 characters, with a letter and a number.') : undefined}>
+          <input {...p('password')} aria-describedby={errors.password ? 'password-err' : signupMode ? 'password-hint' : undefined} type={show ? 'text' : 'password'} autoComplete={signupMode ? 'new-password' : 'current-password'} />
         </Field>
         {signupMode && <Field id="confirm" label={t('auth.confirm', 'Confirm password')} error={errors.confirm}><input {...p('confirm')} type={show ? 'text' : 'password'} autoComplete="new-password" /></Field>}
         <div className="form-check mb-3">

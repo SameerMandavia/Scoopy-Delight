@@ -18,6 +18,9 @@ export default function NotificationBell({ variant = 'icon' }) {
   const [open, setOpen] = useState(false)
   const root = useRef(null)
   const btn = useRef(null)
+  const panel = useRef(null)
+
+  useEffect(() => { if (open && variant === 'tile') panel.current?.scrollIntoView({ block: 'nearest' }) }, [open, variant])
 
   useEffect(() => {
     if (!open) return undefined
@@ -39,7 +42,7 @@ export default function NotificationBell({ variant = 'icon' }) {
         {unread > 0 && <span className="fav-count" aria-hidden="true">{unread}</span>}
       </button>
       {open && (
-        <div className="notif-panel" role="region" aria-label={label}>
+        <div ref={panel} className="notif-panel" role="region" aria-label={label}>
           <div className="d-flex justify-content-between align-items-center mb-2">
             <h2 className="h6 mb-0">{label}</h2>
             {list.length > 0 && <button type="button" className="btn btn-link btn-sm p-0" onClick={clearAll}>{t('notif.clear', 'Clear all')}</button>}
