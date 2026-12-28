@@ -355,3 +355,8 @@ html[lang='hi'] :is(.front-title, .block-head h2, .menu-head h1, .offer h2, h1.d
   .order-cone { position: absolute; top: 1rem; right: 1.25rem; width: 220px; height: 270px; margin: 0; }
   .order-cone .sundae-svg { height: 270px; }
 }
+
+/* ---- on top of the camera picture (Android AR) ---- */
+.ar-ui { position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 1.25rem 1rem 2rem; pointer-events: none; }
+.ar-ui p { margin: 0; padding: .6rem 1rem; border-radius: 1rem; background: #2b1226; color: #fff; text-align: center; }
+.ar-ui .btn { pointer-events: auto; min-height: 48px; min-width: 140px; }

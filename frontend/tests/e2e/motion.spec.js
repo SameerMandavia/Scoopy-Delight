@@ -158,3 +158,29 @@ for (const id of SEASON_IDS) test(`3D cone in the ${id} theme`, async ({ page })
   await page.goto('/'); await ready3D(page, '.hero-cone-wrap'); await expect(page.locator('html')).toHaveAttribute('data-season', id)
   expect(await filled(page)).toBeGreaterThan(25); await expect(page.locator('.cone-3d canvas')).toHaveCount(1)
 })
+
+// ---------- "See it on your table" (AR). Real phones cannot be driven from here: these tests only pretend that the browser can do it. ----------
+const arButton = (page) => page.getByRole('button', { name: 'See it on your table' })
+test('AR: no button on a device that cannot do it', async ({ page }) => {
+  await page.goto('/build'); await expect(page.locator('.sundae-stage')).toBeVisible(); await page.waitForTimeout(500); await expect(arButton(page)).toHaveCount(0)
+})
+test('AR on iPhone: opens the viewer with a model file of this very sundae', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = DOMTokenList.prototype.supports; DOMTokenList.prototype.supports = function (x) { return x === 'ar' || real.call(this, x) }
+    window.opened = []
+    const click = HTMLAnchorElement.prototype.click
+    HTMLAnchorElement.prototype.click = function () { if (this.rel !== 'ar') return click.call(this); window.opened.push(fetch(this.href).then((r) => r.arrayBuffer()).then((b) => ({ picture: this.firstChild?.tagName, start: String.fromCharCode(...new Uint8Array(b, 0, 2)), size: b.byteLength, text: new TextDecoder().decode(b) })).then(({ text, ...o }) => ({ ...o, meshes: text.match(/def Mesh/g).length }))) }
+  })
+  for (const path of ['/build', '/menu/mint-chip']) {
+    await page.goto(path); await arButton(page).click(); await expect.poll(() => page.evaluate(() => window.opened.length), { timeout: 15000 }).toBe(1)
+    const plain = await page.evaluate(() => window.opened[0]); expect(plain).toMatchObject({ picture: 'IMG', start: 'PK' }); expect(plain.size).toBeGreaterThan(200000)
+    await expect(arButton(page)).toBeEnabled(); await page.locator('.flav-chip', { hasText: 'Rainbow Sprinkles' }).click(); await arButton(page).click(); await expect.poll(() => page.evaluate(() => window.opened.length), { timeout: 15000 }).toBe(2)
+    expect((await page.evaluate(() => window.opened[1])).meshes).toBeGreaterThan(plain.meshes); await expect(page.locator('a[rel=ar]')).toHaveCount(0)
+  }
+})
+test('AR on Android: when the camera is refused, a message says so and the page still works', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'xr', { configurable: true, value: { isSessionSupported: async (m) => m === 'immersive-ar', requestSession: async () => { throw new DOMException('no', 'NotAllowedError') } } }))
+  await page.goto('/build'); await arButton(page).click(); await expect(page.getByText('The camera view could not start.')).toBeVisible()
+  await expect(page.locator('.ar-ui')).toHaveCount(0); await expect(arButton(page)).toBeEnabled()
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze(); expect(violations.map((v) => v.id)).toEqual([])
+})

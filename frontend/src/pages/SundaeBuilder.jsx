@@ -11,6 +11,7 @@ import { useT } from '../context/LanguageContext'
 import useStickyBuy from '../hooks/useStickyBuy'
 import { unitPrice, sundaeBase, formatINR, getSize, CUSTOM_ID } from '../utils/pricing'
 import SundaeCone from '../components/SundaeCone'
+import ArButton from '../components/ArButton'
 import { useFly } from '../context/FlyContext'
 
 export default function SundaeBuilder() {
@@ -39,6 +40,8 @@ export default function SundaeBuilder() {
   const unit = unitPrice(sundaeBase(scoops), size, toppings)
   const setPick = (i, id) => setPicks((p) => p.map((x, j) => (j === i ? id : x)))
 
+  const colors = scoops.map((id) => getFlavour(id).color)
+
   const add = () => {
     addToCart({ id: CUSTOM_ID, name: 'Custom Sundae', size, toppings, qty, scoops, vessel, sourceEl: previewRef.current, imageSrc: '/images/custom-sundae.svg' })
     setAdded(true)
@@ -52,8 +55,9 @@ export default function SundaeBuilder() {
         <Col lg={5}>
           <div className="stick-lg">
             <div ref={previewRef} className="sundae-stage">
-              <SundaeCone colors={scoops.map((id) => getFlavour(id).color)} toppings={toppings} vessel={vessel} onPick={setEditing} hint={t('bs.turn', 'Drag to turn. Tap a scoop to choose it.')} />
+              <SundaeCone colors={colors} toppings={toppings} vessel={vessel} onPick={setEditing} hint={t('bs.turn', 'Drag to turn. Tap a scoop to choose it.')} />
             </div>
+            <ArButton colors={colors} toppings={toppings} vessel={vessel} />
           </div>
         </Col>
         <Col lg={7}>

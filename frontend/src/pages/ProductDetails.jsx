@@ -4,6 +4,7 @@ import { Container, Row, Col } from 'react-bootstrap'
 import { FaCartPlus, FaChevronLeft } from 'react-icons/fa'
 import SafeImage from '../components/SafeImage'
 import SundaeCone from '../components/SundaeCone'
+import ArButton from '../components/ArButton'
 import Rating from '../components/Rating'
 import QuantityStepper from '../components/QuantityStepper'
 import WishlistButton from '../components/WishlistButton'
@@ -58,6 +59,7 @@ export default function ProductDetails() {
               <SafeImage src={flavour.image} alt={t('card.alt', '{name} ice cream', { name: tr(flavour.name) })} eager />
             </SundaeCone>
           </div>
+          <ArButton colors={Array(getSize(size).scoops).fill(flavour.color)} toppings={toppings} />
         </Col>
         <Col lg={6}>
           <h1 className="display-6">{tr(flavour.name)}</h1>

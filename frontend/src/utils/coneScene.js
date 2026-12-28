@@ -2,10 +2,10 @@
 // Units are those of the home page's flat drawing (0..552 from top to bottom), so both cones line up with the labels.
 import {
   AmbientLight, BoxGeometry, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry, Group,
-  HemisphereLight, IcosahedronGeometry, InstancedMesh, LatheGeometry, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Raycaster, RepeatWrapping, Scene, Shape, SphereGeometry,
+  HemisphereLight, IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Raycaster, RepeatWrapping, Scene, Shape, SphereGeometry,
   SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three'
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 const HEIGHT = 552
 /** What the camera shows. A little wider than the drawing, so a hat or an umbrella is never cut off. */
@@ -456,4 +456,49 @@ export function createCone(box, { season, toppings, wrapped, vessel, frame = FRA
       renderer.dispose(); renderer.forceContextLoss(); canvas.remove()
     },
   }
+}
+
+const METRES = 0.0004 // one unit of the drawing: three scoops in a cone are about 20 cm high
+
+/** The same mesh as plain, one-sided meshes with everything worked into the points: phone viewers know neither instances nor two-sided surfaces. */
+function plain(mesh, out) {
+  const { map, side, color, roughness, metalness, emissive, emissiveIntensity } = mesh.material
+  const material = (c) => new MeshStandardMaterial({ map, color: c, roughness, metalness, emissive, emissiveIntensity })
+  const baked = (matrix) => mesh.geometry.clone().applyMatrix4(matrix)
+  if (mesh.isInstancedMesh) {
+    const byColor = new Map(), m = new Matrix4(), c = new Color()
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, m); m.premultiply(mesh.matrixWorld); c.copy(color); if (mesh.instanceColor) { mesh.getColorAt(i, c); c.multiply(color) }
+      const key = c.getHexString(); if (!byColor.has(key)) byColor.set(key, { c: c.clone(), list: [] }); byColor.get(key).list.push(baked(m))
+    }
+    for (const { c: own, list } of byColor.values()) out.add(new Mesh(mergeGeometries(list), material(own)))
+    return
+  }
+  const g = baked(mesh.matrixWorld), mat = material(color); out.add(new Mesh(g, mat))
+  if (side === DoubleSide) { // the inside, turned round
+    const back = g.clone(), n = back.attributes.normal, index = back.index ? [...back.index.array] : Array.from({ length: n.count }, (_, i) => i)
+    for (let i = 0; i < index.length; i += 3) [index[i], index[i + 1]] = [index[i + 1], index[i]]
+    for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i))
+    back.setIndex(index); out.add(new Mesh(back, mat))
+  }
+}
+
+/** One finished sundae in real size (metres) that stands on y = 0, for a phone's AR view. A cone gets a wooden stand. */
+export function makeTableSundae({ colors, toppings = [], vessel = 'cone' }) {
+  const r = 79, group = new Group(), dark = new Color('#4a2430'), cup = vessel === 'cup'
+  colors.forEach((c, i) => {
+    const s = makeScoop(r, i + 1); s.material.color.set(c); s.specks.color.set(c).lerp(dark, 0.42); s.group.position.y = at(300 - i * 83); group.add(s.group)
+    if (i === colors.length - 1) for (const id of toppings) {
+      const e = TOPPINGS[id]?.(r); if (!e) continue
+      if (id === 'cream') e.position.y = r * 0.8
+      if (id === 'cherry') e.position.y = toppings.includes('cream') ? r * 0.8 + 66 : r + 9
+      s.group.add(e)
+    }
+  })
+  if (cup) group.add(makeCup(), makeSpoon())
+  else group.add(makeCone(), put(new CylinderGeometry(46, 52, 92, 48), matte('#a9713f', 0.7), 0, at(512)), put(new CylinderGeometry(70, 74, 14, 56), matte('#8f5c31', 0.7), 0, at(551)))
+  group.scale.setScalar(METRES); group.position.y = -at(cup ? 476.5 : 558) * METRES
+  group.updateMatrixWorld(true)
+  const out = new Group(); group.traverse((o) => { if (o.isMesh) plain(o, out) })
+  return out
 }
