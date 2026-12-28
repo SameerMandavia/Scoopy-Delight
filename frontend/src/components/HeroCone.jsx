@@ -5,9 +5,12 @@ import { FLAVOURS } from '../data/flavours'
 import { useSeason } from '../context/SeasonContext'
 import { useSound } from '../context/SoundContext'
 import { useT } from '../context/LanguageContext'
+import { useEffects } from '../context/EffectsContext'
+import useCone3D from '../hooks/useCone3D'
 
 const POSITIONS = ['bottom', 'middle', 'top']
 const CENTRES = [300, 215, 130] // bottom -> top
+const RADII = [80, 80, 74]
 const START = ['mint-chip', 'strawberry-swirl', 'vanilla-bean'] // bottom -> top, matches the original illustration
 const flavourIdx = (id) => FLAVOURS.findIndex((f) => f.id === id)
 
@@ -29,7 +32,7 @@ function Scoop({ i, color, onPick, controls }) {
         className="hero-scoop"
         onClick={() => onPick(i)}
       >
-        <motion.circle cx="200" cy={cy} r={i === 2 ? 74 : 80} initial={{ fill: color }} animate={{ fill: color }} transition={{ duration: 0.35 }} />
+        <motion.circle cx="200" cy={cy} r={RADII[i]} initial={{ fill: color }} animate={{ fill: color }} transition={{ duration: 0.35 }} />
         <ellipse cx="160" cy={cy - 30} rx="17" ry="9" fill="#fff" opacity=".5" transform={`rotate(-30 160 ${cy - 30})`} />
         {/* scalloped bottom edge */}
         <motion.path d={`M120,${cy + 28} q16,26 32,4 q16,26 32,2 q16,26 32,0 q16,24 32,-2 q16,24 32,-4`} initial={{ fill: color }} animate={{ fill: color }} transition={{ duration: 0.35 }} />
@@ -38,13 +41,14 @@ function Scoop({ i, color, onPick, controls }) {
   )
 }
 
-/** The home page's one showpiece: scoops drop in once on load, then each can be swapped for another flavour. */
+/** The home page's one showpiece: scoops drop in once on load, then each can be swapped for another flavour. A cone in real 3D takes over when the device can show it. */
 export default function HeroCone() {
   const [picks, setPicks] = useState(START)
   const [note, setNote] = useState('')
   const { t, tr } = useT()
   const { season } = useSeason()
   const { play } = useSound()
+  const { reduceMotion } = useEffects()
   const c0 = useAnimationControls()
   const c1 = useAnimationControls()
   const c2 = useAnimationControls()
@@ -59,15 +63,18 @@ export default function HeroCone() {
     setPicks((p) => p.map((id, j) => (j === i ? next.id : id)))
     setNote(t('cone.now', '{place} scoop is now {name}', { place: placeOf(i), name: tr(next.name) }))
     play('pop')
+    bounce(i)
     controls[i].start({ scaleY: [1, 0.8, 1.1, 0.97, 1], scaleX: [1, 1.12, 0.94, 1.02, 1], transition: { duration: 0.5 } })
   }
+
+  const { box: box3D, on: is3D, bounce } = useCone3D({ enabled: !reduceMotion, season, colors: picks.map(colorOf), centres: CENTRES, radii: RADII, onPick: pick })
 
   const topColor = colorOf(picks[2])
 
   return (
     <div className="hero-cone-wrap">
       {/* the drawing is for eyes and fingers; keyboards and screen readers use the list beside it */}
-      <svg viewBox="100 0 200 552" className="hero-cone" aria-hidden="true" focusable="false">
+      <svg viewBox="100 0 200 552" className={`hero-cone ${is3D ? 'is-away' : ''}`} aria-hidden="true" focusable="false">
         <g>
           <motion.g initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 14 }}>
             <polygon points="125,340 275,340 200,548" fill="#e4a95a" />
@@ -118,6 +125,7 @@ export default function HeroCone() {
           )}
         </g>
       </svg>
+      <div ref={box3D} className={`cone-3d ${is3D ? 'is-on' : ''}`} aria-hidden="true" />
 
       <ul className="cone-list list-unstyled mb-0" aria-label={t('hero.cone', 'Your cone: press a flavour to change it')}>
         {[2, 1, 0].map((i) => (
@@ -128,7 +136,7 @@ export default function HeroCone() {
           </li>
         ))}
         <li className="cone-go">
-          <span>{t('hero.tap', 'Tap a flavour to swap it.')}</span>
+          <span>{is3D ? t('hero.turn', 'Drag to turn, tap to swap.') : t('hero.tap', 'Tap a flavour to swap it.')}</span>
           <Link to={`/build?scoops=${picks.join(',')}`}>{t('hero.buildThis', 'Build this sundae')}</Link>
         </li>
       </ul>

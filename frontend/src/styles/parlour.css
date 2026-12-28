@@ -296,3 +296,43 @@ details[open] summary::before { content: '−'; }
 }
 h1.plain-title { font-family: var(--sd-font-head); } /* the admin area is a work tool: no handwriting */
 html[lang='hi'] :is(.front-title, .block-head h2, .menu-head h1, .offer h2, h1.display-5, h1.display-6, .section-title) { line-height: 1.35; }
+
+/* ---- home: 3D cone, drifting scoops, freezer scoops, leaning cards ---- */
+.front { position: relative; }
+.front-grid { position: relative; z-index: 1; }
+.hero-cone { transition: opacity .5s; }
+.hero-cone.is-away { opacity: 0; pointer-events: none; }
+/* the 3D picture is 280 units wide, the drawing 200 of 552: centred on the same spot */
+.cone-3d { position: absolute; top: 0; left: 0; height: 100%; aspect-ratio: 280 / 552; margin-left: calc(-40 / 552 * var(--cone-h)); opacity: 0; pointer-events: none; transition: opacity .5s; }
+.cone-3d.is-on { opacity: 1; pointer-events: auto; }
+.cone-3d canvas { display: block; touch-action: pan-y; cursor: grab; }
+.cone-3d canvas:active { cursor: grabbing; }
+.hero-cone-wrap { --cone-h: 330px; height: var(--cone-h); }
+.cone-list { z-index: 1; pointer-events: none; }
+.cone-list li { pointer-events: auto; }
+@media (min-width: 992px) { .hero-cone-wrap { --cone-h: clamp(420px, 66vh, 560px); } }
+
+.floaters svg { position: absolute; animation: drift 11s ease-in-out infinite alternate; }
+.floaters svg:nth-child(1) { width: 58px; right: -14px; top: 46%; }
+.floaters svg:nth-child(2) { display: none; }
+.floaters svg:nth-child(3) { width: 44px; right: 5%; bottom: 3%; animation-duration: 12s; animation-delay: -3s; }
+.floaters svg:nth-child(4) { display: none; }
+@media (min-width: 992px) {
+  .floaters svg:nth-child(1) { width: 92px; right: 3%; top: 12%; }
+  .floaters svg:nth-child(2) { display: block; width: 48px; left: 48%; bottom: 12%; animation-duration: 14s; animation-delay: -6s; }
+  .floaters svg:nth-child(3) { width: 74px; right: 2%; bottom: 14%; }
+  .floaters svg:nth-child(4) { display: block; width: 60px; left: 51%; top: 9%; animation-duration: 13s; animation-delay: -8s; }
+}
+@keyframes drift { from { transform: translate(0, 12px) rotate(-7deg); } to { transform: translate(-10px, -16px) rotate(9deg); } }
+
+/* the scoops drop into their tubs the first time the freezer comes into view */
+[data-motion='full'] .counter:not(.is-seen) .tub-scoops i { opacity: 0; }
+[data-motion='full'] .counter.is-seen .tub-scoops i { animation: scoop-in .55s cubic-bezier(.3, 1.5, .5, 1) backwards; animation-delay: calc(var(--i) * 90ms); }
+@keyframes scoop-in { from { opacity: 0; transform: translateY(-46px) scale(.8); } }
+@media print { .counter .tub-scoops i { opacity: 1 !important; } }
+
+@media (hover: hover) and (min-width: 768px) {
+  [data-motion='full'] .fl-card .img-wrap { transition: transform .25s ease-out; transform: perspective(700px) rotateX(calc(var(--rx, 0) * 12deg)) rotateY(calc(var(--ry, 0) * 12deg)); }
+  [data-motion='full'] .sd-card.fl-card .img-box img { transition: transform .35s ease-out; }
+  [data-motion='full'] .sd-card.fl-card:hover .img-box img { transform: scale(1.09) translateY(-2.5%); }
+}

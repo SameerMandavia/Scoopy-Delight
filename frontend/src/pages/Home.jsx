@@ -1,3 +1,5 @@
+import { useRef } from 'react'
+import { useInView } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { Container } from 'react-bootstrap'
 import XmasBanner from '../components/XmasBanner'
@@ -18,6 +20,8 @@ export default function Home() {
   const offer = useOffer('SCOOP10')
   const { t } = useT()
   const { isAdmin } = useAuth()
+  const counter = useRef(null)
+  const counterSeen = useInView(counter, { once: true, amount: 0.35 })
   const bestsellers = FLAVOURS.filter((f) => f.bestseller).slice(0, 4)
   const tubs = CATEGORIES.map((c) => ({ ...c, flavours: FLAVOURS.filter((f) => f.category === c.id) })).filter((c) => c.flavours.length)
   return (
@@ -40,12 +44,12 @@ export default function Home() {
 
       <Container as="section" className="block" aria-labelledby="tubs-title">
         <div className="block-head"><h2 id="tubs-title">{t('home.tubs', 'In the freezer today')}</h2></div>
-        <ul className="counter list-unstyled mb-0">
+        <ul ref={counter} className={`counter list-unstyled mb-0 ${counterSeen ? 'is-seen' : ''}`}>
           {tubs.map((c) => (
             <li key={c.id}>
               <Link to={`/menu?category=${c.id}`} className="tub" style={{ background: c.color }}>
                 <span className="tub-scoops" aria-hidden="true">
-                  {c.flavours.map((f) => <i key={f.id} style={{ background: f.color }} />)}
+                  {c.flavours.map((f, i) => <i key={f.id} style={{ background: f.color, '--i': i }} />)}
                 </span>
                 <strong>{t(`cat.${c.id}`, c.id)}</strong>
                 <span>{t('home.tub', '{n} flavours from {price}', { n: c.flavours.length, price: formatINR(Math.min(...c.flavours.map((f) => f.price))) })}</span>

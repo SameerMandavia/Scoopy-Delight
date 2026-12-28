@@ -6,6 +6,7 @@ import DietTags from './DietTags'
 import WishlistButton from './WishlistButton'
 import { useAuth } from '../context/AuthContext'
 import { useT } from '../context/LanguageContext'
+import { useEffects } from '../context/EffectsContext'
 import { useFly } from '../context/FlyContext'
 import { useReviews } from '../context/ReviewsContext'
 import { useQuickView } from '../context/QuickViewContext'
@@ -15,6 +16,7 @@ import { formatINR } from '../utils/pricing'
 export default function ProductCard({ flavour, eagerImage = false }) {
   const { addToCart } = useFly()
   const { isAdmin } = useAuth()
+  const { reduceMotion } = useEffects()
   const { t, tr } = useT()
   const { ratingOf } = useReviews()
   const { openQuickView } = useQuickView()
@@ -26,10 +28,18 @@ export default function ProductCard({ flavour, eagerImage = false }) {
     addToCart({ id: flavour.id, size: 'small', toppings: [], qty: 1, sourceEl: img, imageSrc: flavour.image })
   }
 
+  // the picture leans towards the mouse; the sizes are in parlour.css
+  const lean = (e) => {
+    if (reduceMotion || e.pointerType !== 'mouse') return
+    const b = e.currentTarget.getBoundingClientRect(), pic = e.currentTarget.style
+    pic.setProperty('--ry', ((e.clientX - b.left) / b.width - 0.5).toFixed(3)); pic.setProperty('--rx', (0.5 - (e.clientY - b.top) / b.height).toFixed(3))
+  }
+  const straight = (e) => { e.currentTarget.style.removeProperty('--rx'); e.currentTarget.style.removeProperty('--ry') }
+
   return (
     <article className={`sd-card fl-card ${flavour.soldOut ? 'is-out' : ''}`}>
       <WishlistButton id={flavour.id} name={name} className="heart-card" />
-      <div className="img-wrap"><span className="orn-cap" aria-hidden="true" />
+      <div className="img-wrap" onPointerMove={lean} onPointerLeave={straight}><span className="orn-cap" aria-hidden="true" />
         <Link to={`/menu/${flavour.id}`} className="img-box d-block" aria-label={t('card.view', 'View details for {name}', { name })} tabIndex={-1}>
           <SafeImage src={flavour.image} alt={t('card.alt', '{name} ice cream', { name })} eager={eagerImage} />
         </Link>

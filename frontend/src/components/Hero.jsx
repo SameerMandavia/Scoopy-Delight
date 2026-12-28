@@ -7,6 +7,7 @@ import { useSeason } from '../context/SeasonContext'
 import { useAuth } from '../context/AuthContext'
 import { useT } from '../context/LanguageContext'
 import HeroCone from './HeroCone'
+import FloatingScoops from './FloatingScoops'
 
 export default function Hero() {
   const { season } = useSeason()
@@ -14,6 +15,7 @@ export default function Hero() {
   const { t } = useT()
   return (
     <section className="front" aria-labelledby="hero-title">
+      <FloatingScoops />
       <Container className="front-grid">
         <div>
           {season !== 'classic' && <p className="front-season">{t(`pill.${season}`, getSeason(season).pill)}</p>}

@@ -11,7 +11,7 @@ const walk = (dir, base = dir) =>
     return e.isDirectory() ? walk(full, base) : [path.relative(base, full).split(path.sep).join('/')]
   })
 
-/** After the build, writes the list of every emitted file (and a version hash) into dist/sw.js. */
+/** After the build, writes the list of every emitted file (and a version hash) into dist/sw.js. The big 3D files are left out: only devices that show the 3D cone download them. */
 function swPrecache() {
   let outDir = 'dist'
   return {
@@ -23,7 +23,7 @@ function swPrecache() {
       handler() {
         const swPath = path.resolve(outDir, 'sw.js')
         if (!fs.existsSync(swPath)) return
-        const files = walk(path.resolve(outDir)).filter((f) => f !== 'sw.js' && f !== 'index.html' && f !== 'og-image.png' && !f.startsWith('images/shot-'))
+        const files = walk(path.resolve(outDir)).filter((f) => f !== 'sw.js' && f !== 'index.html' && f !== 'og-image.png' && !f.startsWith('images/shot-') && !/^assets\/(three|coneScene)-/.test(f))
         const urls = ['/', ...files.map((f) => `/${f}`)]
         const version = crypto.createHash('md5').update(urls.join('|')).digest('hex').slice(0, 8)
         let sw = fs.readFileSync(swPath, 'utf8')
@@ -79,6 +79,7 @@ export default defineConfig(({ command }) => ({
       output: {
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined
+          if (id.includes('/three/')) return 'three' // only the home page's 3D cone, loaded late
           if (id.includes('framer-motion') || id.includes('motion-dom') || id.includes('motion-utils')) return 'motion'
           if (id.includes('react-icons')) return 'icons'
           if (id.includes('react-bootstrap') || id.includes('@restart') || id.includes('@popperjs')) return 'bootstrap-ui'

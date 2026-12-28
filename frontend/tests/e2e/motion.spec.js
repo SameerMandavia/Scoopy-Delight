@@ -1,0 +1,68 @@
+import { AxeBuilder } from '@axe-core/playwright'
+import { expect, isPhone, test } from './ui.js'
+
+/** The animations a visitor sees without "Reduce animations". The 3D tests are skipped on a computer without graphics. */
+test.use({ contextOptions: { reducedMotion: 'no-preference' } })
+test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: 'no-preference' }) })
+const cone = (page) => page.locator('.cone-3d')
+const names = (page) => page.locator('.cone-pick').allInnerTexts()
+async function home3D(page) {
+  await page.goto('/')
+  const able = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }))
+  test.skip(!able, 'no 3D graphics here')
+  await expect(cone(page)).toHaveClass(/is-on/, { timeout: 15000 }); await page.waitForTimeout(700)
+  await page.locator('.hero-cone-wrap').scrollIntoViewIfNeeded()
+  return cone(page).locator('canvas').boundingBox()
+}
+const drag = async (page, b, dx) => { const x = b.x + b.width / 2, y = b.y + b.height * 0.4; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx / 2, y, { steps: 4 }); await page.mouse.move(x + dx, y, { steps: 4 }); await page.mouse.up() }
+
+test('3D cone: a tap changes that scoop, a drag only turns it, the list still works', async ({ page }) => {
+  const b = await home3D(page); const first = await names(page)
+  for (const [i, y] of [[0, 130], [1, 215], [2, 300]]) { // top, middle, bottom
+    const was = await names(page); await page.mouse.click(b.x + b.width / 2, b.y + (b.height * y) / 552)
+    await expect.poll(async () => (await names(page))[i]).not.toBe(was[i]); const now = await names(page); expect(now.filter((n, k) => n !== was[k])).toHaveLength(1)
+  }
+  const second = await names(page); expect(second).not.toEqual(first)
+  await drag(page, b, 60); await page.waitForTimeout(200); expect(await names(page)).toEqual(second)
+  await page.locator('.cone-pick').first().click(); await expect.poll(() => names(page)).not.toEqual(second)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+})
+test('3D cone: it really turns, and stops with "Reduce animations"', async ({ page }) => {
+  await home3D(page); const c = cone(page).locator('canvas'); const a = await c.screenshot(); await page.waitForTimeout(900); expect(a.equals(await c.screenshot())).toBe(false)
+  await page.locator('footer').getByRole('button', { name: /Reduce animations/ }).click()
+  await expect(cone(page).locator('canvas')).toHaveCount(0); await expect(page.locator('.hero-cone')).not.toHaveClass(/is-away/)
+})
+test('3D cone: leaving and coming back works, and nothing is left behind', async ({ page }) => {
+  await home3D(page)
+  for (let i = 0; i < 2; i++) {
+    await page.evaluate(() => { history.pushState({}, '', '/about'); dispatchEvent(new PopStateEvent('popstate')) }); await expect(page.locator('.values')).toBeVisible(); await expect(page.locator('canvas')).toHaveCount(0)
+    await page.goBack(); await expect(cone(page)).toHaveClass(/is-on/, { timeout: 15000 }); await expect(page.locator('.cone-3d canvas')).toHaveCount(1)
+  }
+})
+test('3D cone: if the graphics stop, the flat cone is back', async ({ page }) => {
+  await home3D(page); await page.evaluate(() => document.querySelector('.cone-3d canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
+  await expect(page.locator('.hero-cone')).not.toHaveClass(/is-away/); await expect(page.locator('.cone-3d canvas')).toHaveCount(0)
+})
+test('3D cone: if its file cannot be loaded, the flat cone stays', async ({ page, watch }) => {
+  watch.allow(/three-|coneScene-/); await page.route(/assets\/(three|coneScene)-/, (r) => r.abort())
+  await page.goto('/'); await page.waitForTimeout(3500); await expect(page.locator('.hero-cone')).not.toHaveClass(/is-away/); await expect(cone(page).locator('canvas')).toHaveCount(0)
+})
+test('the big 3D file is only loaded on the home page', async ({ page }) => {
+  const got = []; page.on('request', (r) => { if (/three-/.test(r.url())) got.push(r.url()) })
+  await page.goto('/menu'); await page.waitForTimeout(3000); expect(got).toEqual([])
+})
+test('home with every animation on: no accessibility problems, freezer scoops arrive', async ({ page }) => {
+  await page.goto('/'); await page.waitForTimeout(3500)
+  const scoop = page.locator('.tub-scoops i').first(); await expect(scoop).toHaveCSS('opacity', '0')
+  await page.locator('.counter').scrollIntoViewIfNeeded(); await page.locator('#tubs-title').evaluate((e) => e.scrollIntoView()); await expect(scoop).toHaveCSS('opacity', '1')
+  await page.waitForTimeout(1500)
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([])
+})
+test('flavour pictures lean towards the mouse and go back', async ({ page }) => {
+  test.skip(isPhone(page), 'needs a mouse'); await page.goto('/menu')
+  const pic = page.locator('.fl-card .img-wrap').first(); const b = await pic.boundingBox(); const turn = () => pic.evaluate((e) => getComputedStyle(e).transform)
+  await page.mouse.move(b.x + 15, b.y + 15); await page.waitForTimeout(400); const left = await turn(); await page.mouse.move(b.x + b.width - 15, b.y + 15); await page.waitForTimeout(400); expect(await turn()).not.toBe(left)
+  await page.mouse.move(5, 5); await page.waitForTimeout(400); expect(await pic.evaluate((e) => e.style.getPropertyValue('--ry'))).toBe('')
+  await page.locator('.fl-card').first().hover(); await page.locator('.qv-btn').first().click(); await expect(page.locator('.qv-card')).toBeVisible()
+})
