@@ -23,3 +23,11 @@ for (const id of SEASON_IDS) for (const dark of [false, true]) test(`theme ${id}
   }
   expect(problems).toEqual([])
 })
+
+test('the Christmas banner is in Hindi when the app is', async ({ page }) => {
+  await page.route('**/api/theme', (r) => r.fulfill({ json: { mode: 'manual', manual: 'christmas', fallback: 'classic', schedule: [] } }))
+  await page.addInitScript(() => localStorage.setItem('scoopy-delight:lang', 'hi'))
+  await page.goto('/'); const banner = page.locator('.xmas-banner')
+  await expect(banner).toContainText('क्रिसमस'); await expect(banner).toContainText('10% की छूट')
+  expect((await banner.innerText()).replace('XMAS10', '')).not.toMatch(/[A-Za-z]/)
+})
