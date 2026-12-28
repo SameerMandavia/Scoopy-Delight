@@ -11,10 +11,31 @@ import { SIZES } from '../data/config'
 import { useT } from '../context/LanguageContext'
 import useStickyBuy from '../hooks/useStickyBuy'
 import { unitPrice, sundaeBase, formatINR, getSize, CUSTOM_ID } from '../utils/pricing'
+import { useEffects } from '../context/EffectsContext'
+import useCone3D from '../hooks/useCone3D'
 import { useFly } from '../context/FlyContext'
 
 const SPRINKLE_COLORS = ['#ff8fb1', '#7fdcb5', '#ffc83d', '#8e7cf0', '#ffffff']
 const SPOTS = [[-40, -40], [-10, -62], [25, -50], [48, -22], [-55, -10], [5, -28], [35, -2], [-25, -14]]
+
+// the 3D cone: bottom scoop first, with room above for whipped cream and a cherry
+const CENTRES = [300, 217, 134]
+const RADII = [79, 79, 79]
+const FRAME = { width: 330, top: -62, bottom: 556 }
+
+/** The flat drawing, and the same sundae in 3D as soon as the device can show it. */
+function SundaeStage({ colors, toppings, onPick }) {
+  const { t } = useT()
+  const { reduceMotion } = useEffects()
+  const { box, on } = useCone3D({ enabled: !reduceMotion, wait: 600, toppings, frame: FRAME, colors, centres: CENTRES, radii: RADII, onPick })
+  return (
+    <>
+      <div className={`sundae-flat ${on ? 'is-away' : ''}`}><SundaePreview colors={colors} toppings={toppings} /></div>
+      <div ref={box} className={`cone-3d ${on ? 'is-on' : ''}`} aria-hidden="true" />
+      {on && <p className="stage-hint" aria-hidden="true">{t('bs.turn', 'Drag to turn. Tap a scoop to choose it.')}</p>}
+    </>
+  )
+}
 
 function SundaePreview({ colors, toppings }) {
   const { t: text } = useT()
@@ -88,7 +109,7 @@ export default function SundaeBuilder() {
         <Col lg={5}>
           <div className="stick-lg">
             <div ref={previewRef} className="sundae-stage">
-              <SundaePreview colors={scoops.map((id) => getFlavour(id).color)} toppings={toppings} />
+              <SundaeStage colors={scoops.map((id) => getFlavour(id).color)} toppings={toppings} onPick={setEditing} />
             </div>
           </div>
         </Col>

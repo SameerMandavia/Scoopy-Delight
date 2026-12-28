@@ -47,7 +47,7 @@ test('3D cone: if its file cannot be loaded, the flat cone stays', async ({ page
   watch.allow(/three-|coneScene-/); await page.route(/assets\/(three|coneScene)-/, (r) => r.abort())
   await page.goto('/'); await page.waitForTimeout(3500); await expect(page.locator('.hero-cone')).not.toHaveClass(/is-away/); await expect(cone(page).locator('canvas')).toHaveCount(0)
 })
-test('the big 3D file is only loaded on the home page', async ({ page }) => {
+test('the big 3D file is not loaded on pages without a 3D cone', async ({ page }) => {
   const got = []; page.on('request', (r) => { if (/three-/.test(r.url())) got.push(r.url()) })
   await page.goto('/menu'); await page.waitForTimeout(3000); expect(got).toEqual([])
 })
@@ -65,4 +65,46 @@ test('flavour pictures lean towards the mouse and go back', async ({ page }) => 
   await page.mouse.move(b.x + 15, b.y + 15); await page.waitForTimeout(400); const left = await turn(); await page.mouse.move(b.x + b.width - 15, b.y + 15); await page.waitForTimeout(400); expect(await turn()).not.toBe(left)
   await page.mouse.move(5, 5); await page.waitForTimeout(400); expect(await pic.evaluate((e) => e.style.getPropertyValue('--ry'))).toBe('')
   await page.locator('.fl-card').first().hover(); await page.locator('.qv-btn').first().click(); await expect(page.locator('.qv-card')).toBeVisible()
+})
+
+// the sundae builder: y places in the 3D picture (-62 to 556), bottom scoop first, for 2 and 3 scoops
+const PLACES = { Medium: [258, 175], Large: [300, 217, 134] }
+async function build3D(page) {
+  await page.goto('/build')
+  const able = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }))
+  test.skip(!able, 'no 3D graphics here')
+  await expect(cone(page)).toHaveClass(/is-on/, { timeout: 15000 }); await page.locator('.sundae-stage').scrollIntoViewIfNeeded(); await page.waitForTimeout(500)
+}
+const chosen = (page) => page.locator('.scoop-tabs button').evaluateAll((all) => all.findIndex((b) => b.getAttribute('aria-pressed') === 'true'))
+const size = async (page, name) => { await page.locator('fieldset').first().locator('label', { hasText: name }).click(); await page.waitForTimeout(900); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300) }
+const tapScoop = async (page, y) => { const b = await cone(page).locator('canvas').boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + (b.height * (y + 62)) / 618) }
+
+test('builder in 3D: tapping a scoop chooses it, dragging does not, for 2 and 3 scoops', async ({ page }) => {
+  await build3D(page)
+  for (const name of ['Large', 'Medium']) {
+    await size(page, name); const places = PLACES[name]
+    await expect(page.locator('.scoop-tabs button')).toHaveCount(places.length)
+    for (const i of [...places.keys()].reverse()) { await tapScoop(page, places[i]); await expect.poll(() => chosen(page)).toBe(i) }
+    await drag(page, await cone(page).locator('canvas').boundingBox(), 60); expect(await chosen(page)).toBe(0)
+  }
+  // the scoop that was tapped is the one that gets the new flavour, and the price and cart still work
+  await tapScoop(page, PLACES.Medium[1]); await expect.poll(() => chosen(page)).toBe(1)
+  await page.locator('.flav-chip').nth(3).click(); await expect(page.locator('.scoop-tabs button').nth(1)).toContainText((await page.locator('.flav-chip').nth(3).innerText()).trim())
+})
+test('builder in 3D: changing size and toppings keeps the 3D cone, the price and the layout right', async ({ page }) => {
+  await build3D(page)
+  const before = await page.getByTestId('live-price').innerText(); const tops = page.locator('fieldset').nth(2).locator('label'); const n = await tops.count(); expect(n).toBe(6)
+  for (let i = 0; i < n; i++) await tops.nth(i).click()
+  expect(await page.getByTestId('live-price').innerText()).not.toBe(before)
+  for (const name of ['Small', 'Large', 'Medium']) await size(page, name)
+  for (let i = 0; i < n; i++) await tops.nth(i).click()
+  await expect(page.getByTestId('live-price')).toHaveText(before); await expect(cone(page)).toHaveClass(/is-on/); await expect(page.locator('.cone-3d canvas')).toHaveCount(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+})
+test('builder in 3D: no accessibility problems, and "Reduce animations" brings the flat drawing back', async ({ page }) => {
+  await build3D(page)
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([])
+  await page.locator('footer').getByRole('button', { name: /Reduce animations/ }).click()
+  await expect(cone(page).locator('canvas')).toHaveCount(0); await expect(page.locator('.sundae-flat')).not.toHaveClass(/is-away/); await expect(page.locator('.stage-hint')).toHaveCount(0)
 })

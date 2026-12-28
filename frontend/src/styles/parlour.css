@@ -336,3 +336,11 @@ html[lang='hi'] :is(.front-title, .block-head h2, .menu-head h1, .offer h2, h1.d
   [data-motion='full'] .sd-card.fl-card .img-box img { transition: transform .35s ease-out; }
   [data-motion='full'] .sd-card.fl-card:hover .img-box img { transform: scale(1.09) translateY(-2.5%); }
 }
+
+/* ---- sundae builder in 3D ---- */
+.sundae-stage { position: relative; }
+.sundae-flat { display: grid; place-items: center; width: 100%; transition: opacity .5s; }
+.sundae-flat.is-away { opacity: 0; }
+.sundae-stage .cone-3d { inset: .75rem 0 2.25rem; height: auto; width: auto; aspect-ratio: auto; margin: 0; display: grid; justify-content: center; }
+.stage-hint { position: absolute; inset: auto .5rem .5rem; margin: 0; text-align: center; font-size: .95rem; color: var(--sd-ink); }
+@media (max-width: 991.98px) { .sundae-stage .sundae-svg { height: 300px; } }

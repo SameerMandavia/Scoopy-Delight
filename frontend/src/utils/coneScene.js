@@ -1,5 +1,5 @@
-// The 3D ice cream on the home page. Loaded on its own, after the page is ready (see HeroCone.jsx).
-// Units are those of the flat drawing (0..552 from top to bottom), so both cones line up with the labels.
+// The 3D ice cream of the home page and the sundae builder. Loaded on its own, after the page is ready (see useCone3D.js).
+// Units are those of the home page's flat drawing (0..552 from top to bottom), so both cones line up with the labels.
 import {
   AmbientLight, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Group,
   HemisphereLight, IcosahedronGeometry, InstancedMesh, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Raycaster, RepeatWrapping, Scene, SphereGeometry,
@@ -8,7 +8,8 @@ import {
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 const HEIGHT = 552
-const WIDTH = 280 // a little wider than the drawing, so a hat or an umbrella is never cut off
+/** What the camera shows. A little wider than the drawing, so a hat or an umbrella is never cut off. */
+const FRAME = { width: 280, top: 0, bottom: HEIGHT }
 const at = (y) => HEIGHT / 2 - y
 const SPIN = 0.45 // radians a second
 const SPRINKLES = ['#ff5c8a', '#3fc99a', '#ffc83d', '#8e7cf0', '#ffffff']
@@ -75,6 +76,46 @@ function makeCone() {
   return cone
 }
 
+function makeCherry() {
+  const group = new Group(), stem = new Mesh(new TubeGeometry(new CatmullRomCurve3([new Vector3(0, 15, 0), new Vector3(8, 28, 2), new Vector3(27, 41, 5)]), 20, 1.8, 8), matte('#5b8a3c'))
+  group.add(new Mesh(new SphereGeometry(17, 32, 24), matte('#d81f3c', 0.18)), stem)
+  return group
+}
+
+/** The same small piece many times, spread over the upper part of a scoop. */
+function scatter(geometry, material, { n, seed, r, low = 0.15, high = 0.92, sink = 1 }) {
+  const mesh = new InstancedMesh(geometry, material, n), o = new Object3D(), roll = dice(seed)
+  for (let i = 0; i < n; i++) {
+    const y = low + roll() * (high - low), a = roll() * Math.PI * 2, d = Math.sqrt(1 - y * y), size = 0.75 + roll() * 0.5
+    o.position.set(Math.cos(a) * d, y, Math.sin(a) * d).multiplyScalar(r * sink); o.rotation.set(roll() * 6, roll() * 6, roll() * 6); o.scale.setScalar(size)
+    o.updateMatrix(); mesh.setMatrixAt(i, o.matrix)
+  }
+  return mesh
+}
+
+/** Builder toppings, by the ids of config.js, for a scoop with radius r. */
+const TOPPINGS = {
+  sprinkles: (r) => makeSprinkles(r, 0.95),
+  'choco-chips': (r) => scatter(new ConeGeometry(6.5, 9, 14), matte('#3d2117', 0.3), { n: 24, seed: 31, r, sink: 1.03 }),
+  nuts: (r) => scatter(new IcosahedronGeometry(6.5, 0), matte('#d59a58', 0.7, { flatShading: true }), { n: 26, seed: 53, r, sink: 1.03 }),
+  caramel: (r) => new Mesh(shape(new SphereGeometry(1, 128, 30, 0, Math.PI * 2, 0, 1), (v) => {
+    const t = Math.acos(Math.min(1, v.y)), a = Math.atan2(v.z, v.x)
+    const reach = 1.02 + 0.3 * Math.max(-0.6, Math.sin(a * 6 + Math.sin(a * 2)) + 0.4 * Math.sin(a * 11 + 1)) // the runny edge
+    const thick = r * (1.075 - 0.09 * t ** 6)
+    v.set(Math.sin(t * reach) * Math.cos(a), Math.cos(t * reach), Math.sin(t * reach) * Math.sin(a)).multiplyScalar(thick)
+  }), matte('#b5651d', 0.16)),
+  cream: (r) => {
+    const swirl = new Mesh(shape(new ConeGeometry(1, 1, 120, 70), (v) => {
+      const h = v.y + 0.5, a = Math.atan2(v.z, v.x), flat = Math.hypot(v.x, v.z) / Math.max(0.001, 1 - h)
+      const out = 47 * (1 - h) ** 0.72 * (1 + 0.15 * Math.sin(a * 7 + h * 9)) * (1 + 0.09 * Math.sin(h * 24 + a)) * Math.min(1, flat)
+      v.set(Math.cos(a) * out + 5 * h * h, h * 62, Math.sin(a) * out)
+    }), matte('#fffaf2', 0.6))
+    swirl.position.y = r * 0.8
+    return swirl
+  },
+  cherry: makeCherry,
+}
+
 /** What sits on top: a cherry, a Santa hat or an umbrella, as on the flat cone. */
 function makeTop(season) {
   const top = new Group()
@@ -91,41 +132,56 @@ function makeTop(season) {
     const stick = new Mesh(new CylinderGeometry(2.6, 2.6, 78, 12), matte('#6b5a7a')); stick.position.y = at(46)
     top.add(roof, stick)
   } else {
-    const cherry = new Mesh(new SphereGeometry(17, 32, 24), matte('#d81f3c', 0.18)); cherry.position.y = at(46)
-    const stem = new Mesh(new TubeGeometry(new CatmullRomCurve3([new Vector3(0, at(31), 0), new Vector3(8, at(18), 2), new Vector3(27, at(5), 5)]), 20, 1.8, 8), matte('#5b8a3c'))
-    top.add(cherry, stem)
+    const cherry = makeCherry(); cherry.position.y = at(46)
+    top.add(cherry)
   }
   return top
 }
 
 /**
  * Draws the cone inside `box`. `centres` and `radii`: bottom scoop first.
+ * Home page: `season` picks the top. Builder: give `toppings` (a list of ids) instead; `colors` may then have 1 to 3 scoops.
  * onPick(i): a scoop was tapped. onReady: first picture is there. onFail: too slow or the graphics stopped, go back to the flat cone.
  */
-export function createCone(box, { season, colors, centres, radii, onPick, onReady, onFail }) {
+export function createCone(box, { season, toppings, frame = FRAME, colors, centres, radii, onPick, onReady, onFail }) {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })
   const canvas = renderer.domElement
   box.append(canvas)
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 
-  const scene = new Scene(), view = 20
-  const camera = new PerspectiveCamera(view, WIDTH / HEIGHT, 500, 3000)
-  camera.position.z = HEIGHT / 2 / Math.tan((view / 2) * Math.PI / 180)
+  const scene = new Scene(), view = 20, tall = frame.bottom - frame.top
+  const camera = new PerspectiveCamera(view, frame.width / tall, 500, 3000)
+  camera.position.y = at((frame.top + frame.bottom) / 2)
+  camera.position.z = tall / 2 / Math.tan((view / 2) * Math.PI / 180)
   const sun = new DirectionalLight('#fffaf0', 2.3); sun.position.set(-300, 420, 520)
   const rim = new DirectionalLight('#ffd9ec', 0.9); rim.position.set(420, 80, -260)
   scene.add(new HemisphereLight('#ffffff', '#e8b9c8', 1.7), new AmbientLight('#ffffff', 0.35), sun, rim)
 
   const cone = new Group(), scoops = radii.map((r, i) => makeScoop(r, i + 1))
   scoops.forEach((s, i) => { s.group.position.y = at(centres[i]); s.group.children[0].userData.scoop = i; s.group.children[1].userData.scoop = i; cone.add(s.group) })
-  scoops.at(-1).group.add(makeSprinkles(radii.at(-1), season === 'christmas' ? 0.5 : 0.95))
-  cone.add(makeCone(), makeTop(season)); cone.rotation.x = 0.05
+  cone.add(makeCone()); cone.rotation.x = 0.05
+  const extras = {} // builder toppings: they pop out of the top scoop and move with it
+  let chosen = toppings ?? [], count = colors.length
+  if (toppings) {
+    for (const id in TOPPINGS) { extras[id] = TOPPINGS[id](radii.at(-1)); extras[id].userData.grown = chosen.includes(id) ? 1 : 0 }
+  } else { scoops.at(-1).group.add(makeSprinkles(radii.at(-1), season === 'christmas' ? 0.5 : 0.95)); cone.add(makeTop(season)) }
+  const crown = () => {
+    const r = radii.at(-1), top = scoops[count - 1].group
+    for (const id in extras) top.add(extras[id])
+    if (extras.cherry) extras.cherry.userData.y = chosen.includes('cream') ? r * 0.8 + 66 : r + 9
+  }
+  crown()
+  // fewer scoops: the rest shrinks away and the cone moves to the middle
+  const middle = () => ((radii.length - count) * (centres[0] - centres[1])) / 2
+  scoops.forEach((s, i) => { s.grown = i < count ? 1 : 0 })
+  cone.position.y = middle()
   scene.add(cone)
 
-  const goal = colors.map((c) => new Color(c)), dark = new Color('#4a2430'), tmp = new Color()
+  const goal = radii.map((_, i) => new Color(colors[i] ?? '#fff')), dark = new Color('#4a2430'), tmp = new Color()
   const paint = (k) => scoops.forEach((s, i) => { s.material.color.lerp(goal[i], k); s.specks.color.copy(tmp.copy(goal[i]).lerp(dark, 0.42)) })
   paint(1)
 
-  const size = () => { const h = box.clientHeight; if (h) renderer.setSize((h * WIDTH) / HEIGHT, h) }
+  const size = () => { const h = box.clientHeight; if (h) renderer.setSize((h * frame.width) / tall, h) }
   const resized = new ResizeObserver(size); resized.observe(box); size()
 
   // turning: by itself, or with a finger or the mouse (up and down still scrolls the page: touch-action in the CSS)
@@ -144,7 +200,7 @@ export function createCone(box, { season, colors, centres, radii, onPick, onRead
   const scoopAt = (e) => {
     const b = canvas.getBoundingClientRect()
     ray.setFromCamera(point.set(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2), camera)
-    return ray.intersectObject(cone).find((h) => h.object.userData.scoop !== undefined)?.object.userData.scoop
+    return ray.intersectObject(cone).find((h) => h.object.userData.scoop < count)?.object.userData.scoop
   }
   const up = (e) => {
     if (!drag) return
@@ -154,28 +210,41 @@ export function createCone(box, { season, colors, centres, radii, onPick, onRead
   const cancel = () => { drag = null }
   canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', cancel)
 
+  /** Moves everything a step closer to where it should be; settle(1) puts it there at once. */
+  const settle = (k) => {
+    scoops.forEach((s, i) => { s.grown += ((i < count ? 1 : 0) - s.grown) * k; s.group.visible = s.grown > 0.01 })
+    cone.position.y += (middle() - cone.position.y) * k
+    for (const id in extras) {
+      const e = extras[id], d = e.userData
+      d.grown += ((chosen.includes(id) ? 1 : 0) - d.grown) * k; e.visible = d.grown > 0.01; e.scale.setScalar(Math.max(0.001, d.grown))
+      if (d.y !== undefined) e.position.y += (d.y - e.position.y) * k
+    }
+  }
+  settle(1)
+
   // draws only while it can be seen
-  let frame = 0, before = 0, seen = false, over = false
+  let tick = 0, before = 0, seen = false, over = false
   const slow = []
   const draw = (now) => {
-    frame = requestAnimationFrame(draw)
+    tick = requestAnimationFrame(draw)
     const gap = now - before; before = now
     const s = Math.min(0.05, gap / 1000)
     if (slow.length < 60 && slow.push(gap) === 60 && slow.slice(15).sort((a, b) => a - b)[22] > 48) { onFail(); return }
     if (!drag) { speed += (SPIN - speed) * Math.min(1, s * 1.6); cone.rotation.y += speed * s }
     paint(Math.min(1, s * 9))
-    scoops.forEach(({ group }, i) => {
-      if (!squash[i]) return
+    settle(Math.min(1, s * 11))
+    scoops.forEach(({ group, grown }, i) => {
+      if (!squash[i]) { group.scale.setScalar(Math.max(0.001, grown)); return }
       squash[i] = Math.max(0, squash[i] - s * 1.8)
       const k = Math.sin((1 - squash[i]) * Math.PI * 3) * squash[i] * 0.2
-      group.scale.set(1 + k * 0.6, 1 - k, 1 + k * 0.6)
+      group.scale.set(1 + k * 0.6, 1 - k, 1 + k * 0.6).multiplyScalar(Math.max(0.001, grown))
     })
     renderer.render(scene, camera)
   }
   const run = () => {
     const should = seen && !document.hidden && !over
-    if (should && !frame) { before = performance.now(); frame = requestAnimationFrame(draw) }
-    if (!should && frame) { cancelAnimationFrame(frame); frame = 0 }
+    if (should && !tick) { before = performance.now(); tick = requestAnimationFrame(draw) }
+    if (!should && tick) { cancelAnimationFrame(tick); tick = 0 }
   }
   const watch = new IntersectionObserver(([e]) => { seen = e.isIntersecting; run() }); watch.observe(box)
   document.addEventListener('visibilitychange', run)
@@ -185,7 +254,8 @@ export function createCone(box, { season, colors, centres, radii, onPick, onRead
   renderer.compileAsync(scene, camera).then(() => { if (!over) { renderer.render(scene, camera); onReady() } }, () => { if (!over) onFail() })
 
   return {
-    setColors: (list) => list.forEach((c, i) => goal[i].set(c)),
+    setColors: (list) => { list.forEach((c, i) => goal[i].set(c)); if (list.length !== count) { count = list.length; crown() } },
+    setToppings: (ids) => { chosen = ids; crown() },
     bounce: (i) => { squash[i] = 1 },
     dispose() {
       over = true; run(); watch.disconnect(); resized.disconnect(); document.removeEventListener('visibilitychange', run)
