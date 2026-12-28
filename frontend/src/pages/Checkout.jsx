@@ -7,8 +7,14 @@ import EmptyState from '../components/EmptyState'
 import { OrderSummary } from './Cart'
 import { useT } from '../context/LanguageContext'
 import { useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
 import { useCart } from '../context/CartContext'
 import { useSound } from '../context/SoundContext'
+import Field from '../components/Field'
+import DeliveryFields from '../components/DeliveryFields'
+import useApi from '../hooks/useApi'
+import { api } from '../utils/api'
+import { cleanField, toAddress, toValues } from '../utils/addresses'
 import { validateCheckout } from '../utils/validation'
 import { formatINR } from '../utils/pricing'
 import { placeOrder, rememberGuestOrder } from '../utils/orders'
@@ -24,27 +30,25 @@ const CONFETTI = Array.from({ length: 30 }, (_, i) => ({
   left: `${(i * 53) % 100}%`, color: COLORS[i % 4], duration: 2.5 + ((i * 3) % 4) * 0.5, delay: (i % 7) * 0.15,
 }))
 
-function Field({ id, label, error, children }) {
-  return (
-    <div className="mb-3">
-      <label htmlFor={id} className="form-label fw-semibold">{label}</label>
-      {children}
-      {error && <span id={`${id}-err`} className="invalid-msg" role="alert">{error}</span>}
-    </div>
-  )
-}
+const NONE = []
 
 export default function Checkout() {
   const { lines, totals, coupon, clear } = useCart()
   const { play } = useSound()
   const { user } = useAuth()
   const { refresh } = useCatalog()
+  const { show } = useToast()
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState('')
   const attempt = useRef({ body: null, key: null })
   const { t } = useT()
   const [values, setValues] = useState({ name: user?.name ?? '', phone: '', address: '', pin: '' })
   const [errors, setErrors] = useState({})
+  const saved = useApi(user ? '/me/addresses' : null).data ?? NONE
+  const [picked, setPicked] = useState(null) // id of a saved address, or null for the form
+  const [keep, setKeep] = useState(false)
+  const [label, setLabel] = useState('Home')
+  const canSave = !!user && saved.length < 10
   const [order, setOrder] = useState(null)
   const formRef = useRef(null)
   const payRef = useRef(null)
@@ -56,6 +60,14 @@ export default function Checkout() {
 
   // after a reload the account arrives a moment later: fill in the name then
   useEffect(() => { if (user) setValues((v) => (v.name ? v : { ...v, name: user.name })) }, [user])
+
+  const pick = (a) => {
+    setPicked(a?.id ?? null)
+    setErrors({})
+    setValues(a ? toValues(a) : { name: user?.name ?? '', phone: '', address: '', pin: '' })
+  }
+  // start with the default address, unless the customer already typed something
+  useEffect(() => { if (saved.length && picked === null && !values.phone && !values.address) pick(saved[0]) }, [saved]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (order) {
     return (
@@ -91,9 +103,8 @@ export default function Checkout() {
   }
 
   const change = (e) => {
-    let { name, value } = e.target
-    if (name === 'phone' || name === 'pin') value = value.replace(/\D/g, '')
-    setValues((v) => ({ ...v, [name]: value }))
+    const { name, value } = e.target
+    setValues((v) => ({ ...v, [name]: cleanField(name, value) }))
     if (errors[name]) setErrors((er) => ({ ...er, [name]: undefined }))
   }
 
@@ -117,6 +128,10 @@ export default function Checkout() {
     try {
       const placed = await placeOrder(body, attempt.current.key)
       if (!user) rememberGuestOrder(placed.id)
+      if (keep && canSave && picked === null) {
+        // the order is already placed, so a problem here is only a message
+        api('/me/addresses', { method: 'POST', body: toAddress(values, label.trim() || 'Home', false) }).catch((e) => show({ message: e.message }))
+      }
       setOrder(placed)
       clear()
       play('success')
@@ -130,12 +145,6 @@ export default function Checkout() {
     }
   }
 
-  const props = (name) => ({
-    id: name, name, value: values[name], onChange: change,
-    className: `form-control ${errors[name] ? 'is-invalid' : ''}`,
-    'aria-invalid': !!errors[name], 'aria-describedby': errors[name] ? `${name}-err` : undefined,
-  })
-
   return (
     <Container className="py-4 py-lg-5">
       <CheckoutSteps current={2} />
@@ -144,10 +153,24 @@ export default function Checkout() {
         <Col lg={7}>
           <form ref={formRef} id="checkout-form" className="panel" onSubmit={submit} noValidate>
             <h2 className="h5 mb-3">{t('co.details', 'Delivery details')}</h2>
-            <Field id="name" label={t('co.name', 'Full name')} error={errors.name}><input {...props('name')} autoComplete="name" /></Field>
-            <Field id="phone" label={t('co.phone', 'Mobile number')} error={errors.phone}><input {...props('phone')} type="tel" inputMode="numeric" maxLength={10} autoComplete="tel-national" placeholder="10-digit number" /></Field>
-            <Field id="address" label={t('co.address', 'Delivery address')} error={errors.address}><textarea {...props('address')} rows={3} autoComplete="street-address" /></Field>
-            <Field id="pin" label={t('co.pin', 'PIN code')} error={errors.pin}><input {...props('pin')} inputMode="numeric" maxLength={6} autoComplete="postal-code" placeholder="6-digit PIN" /></Field>
+            {saved.length > 0 && (
+              <fieldset className="mb-3">
+                <legend className="form-label fw-semibold fs-6">{t('adr.pick', 'Where should we deliver?')}</legend>
+                <div className="d-grid gap-2">
+                  {saved.map((a) => (
+                    <label key={a.id} className="opt opt-lines"><input type="radio" name="saved-address" checked={picked === a.id} onChange={() => pick(a)} /><span><strong>{a.label}</strong><br />{a.customerName}, {a.phone}<br />{a.address}, {a.pin}</span></label>
+                  ))}
+                  <label className="opt opt-lines"><input type="radio" name="saved-address" checked={picked === null} onChange={() => pick(null)} /><strong>{t('adr.other', 'A different address')}</strong></label>
+                </div>
+              </fieldset>
+            )}
+            {picked === null && <>
+              <DeliveryFields values={values} errors={errors} onChange={change} />
+              {canSave && <>
+                <label className="check-row"><input type="checkbox" className="form-check-input" checked={keep} onChange={(e) => setKeep(e.target.checked)} />{t('adr.keep', 'Save this address for next time')}</label>
+                {keep && <Field id="label" label={t('adr.label', 'Address name')}><input id="label" className="form-control" maxLength={30} value={label} onChange={(e) => setLabel(e.target.value)} /></Field>}
+              </>}
+            </>}
             <p className="small text-soft">{t('co.pay', 'Payment: pay on delivery (demo only - no real payment).')}</p>
             {formError && <p ref={errRef} className="form-problem" role="alert">{formError}</p>}
             <button ref={payRef} type="submit" className="btn btn-scoop btn-lg w-100" disabled={busy}>{busy ? t('co.busy', 'Placing your order…') : `${t('co.place', 'Place order')} ${formatINR(totals.total)}`}</button>

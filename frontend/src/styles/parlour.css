@@ -211,6 +211,12 @@ body:has(.sticky-add) .toast-host { bottom: calc(150px + env(safe-area-inset-bot
 .track-now .track-steps li.current .dot { animation: none; }
 @media (min-width: 768px) { .track-now { padding: 2rem; } }
 
+/* checkout choices */
+.check-row { display: flex; align-items: center; gap: .7rem; min-height: 44px; cursor: pointer; }
+.check-row .form-check-input { width: 1.4rem; height: 1.4rem; margin: 0; flex-shrink: 0; }
+.opt-lines { justify-content: flex-start; align-items: flex-start; gap: .75rem; padding: .7rem .9rem; line-height: 1.4; text-align: left; overflow-wrap: anywhere; }
+.opt-lines strong { font-weight: 700; }
+
 /* about, contact */
 .about-top { display: grid; gap: 1.5rem; padding-block: 2rem; }
 .about-top img { width: 100%; max-height: 380px; object-fit: cover; border-radius: 1.25rem; }

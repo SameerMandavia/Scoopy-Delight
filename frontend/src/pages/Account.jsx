@@ -7,6 +7,7 @@ import { useToast } from '../context/ToastContext'
 import { stageAt, STAGES, toOrder } from '../utils/orders'
 import useApi from '../hooks/useApi'
 import LoadError from '../components/LoadError'
+import Addresses from '../components/Addresses'
 import EmptyState from '../components/EmptyState'
 import { useT } from '../context/LanguageContext'
 import { formatINR } from '../utils/pricing'
@@ -73,7 +74,8 @@ export default function Account() {
           })}
         </ul>
       )}
-      {shown && orders.length < shown.total && size < 100 && <button type="button" className="btn btn-outline-scoop mt-3" onClick={() => setSize((s) => s + 10)}>Show older orders</button>}
+      {shown && orders.length < shown.total && size < 100 && <button type="button" className="btn btn-outline-scoop mt-3" onClick={() => setSize((s) => s + 10)}>{t('acc.older', 'Show older orders')}</button>}
+      <Addresses />
       </>)}
     </Container>
   )

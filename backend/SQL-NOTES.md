@@ -64,3 +64,10 @@ With only a few rows Postgres may read the whole table and ignore an index. That
 - **V11 `notifications`** has an index on `(user_id, created_at DESC)`, matching "my latest 30".
 
 Try it: `SELECT flavour_id, count(*), avg(rating) FROM reviews GROUP BY flavour_id;`
+
+## V12: saved addresses
+- **Partial unique index**: `CREATE UNIQUE INDEX ... ON addresses (user_id) WHERE is_default` only contains the default rows.
+  So a user can have many addresses but only one default, and the database itself guarantees it.
+- **`SELECT ... FOR UPDATE`** on the user's row makes two changes by the same user wait for each other. Without it, two requests could both see 9 addresses and both add a 10th.
+- Every query has `AND user_id = ?`. That is the security check: a guessed id of someone else's address matches 0 rows.
+- Orders keep their own copy of the address, so editing one never changes an old order.

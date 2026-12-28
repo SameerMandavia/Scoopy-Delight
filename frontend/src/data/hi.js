@@ -52,4 +52,8 @@ export const HI = {
   'about.real': 'असली सामग्री', 'about.realText': 'ताज़ा दूध, असली फल, कोई बनावटी रंग नहीं।', 'about.small': 'थोड़ा-थोड़ा, रोज़ ताज़ा', 'about.smallText': 'हर सुबह बनाते हैं, इसलिए हर स्कूप ताज़ा होता है।', 'about.family': 'घर की रेसिपी', 'about.familyText': 'ये घर की रसोई और बहुत सारे स्वाद-परीक्षण से आई हैं।',
   'contact.title': 'संपर्क करें', 'contact.lead': 'सवाल, पार्टी ऑर्डर या बस एक नमस्ते।', 'contact.form': 'हमें संदेश भेजें', 'contact.name': 'आपका नाम', 'contact.email': 'ईमेल', 'contact.message': 'संदेश', 'contact.send': 'संदेश भेजें', 'contact.sent': 'धन्यवाद! यह डेमो है, इसलिए संदेश सच में नहीं भेजा गया।', 'contact.visit': 'हमसे मिलें',
   'hours.title': 'खुलने का समय', 'hours.Monday – Friday': 'सोमवार – शुक्रवार', 'hours.Saturday': 'शनिवार', 'hours.Sunday': 'रविवार', 'acc.hi': 'नमस्ते, {name}!', 'del.more': 'मुफ़्त डिलीवरी के लिए {n} और जोड़ें', 'del.free': 'आपको मुफ़्त डिलीवरी मिल गई!',
+  'co.phoneHint': '10 अंकों का नंबर', 'co.pinHint': '6 अंकों का पिन', 'acc.older': 'पुराने ऑर्डर दिखाएँ',
+  'adr.title': 'सेव किए पते', 'adr.none': 'अगली बार जल्दी ऑर्डर करने के लिए पता सेव करें।', 'adr.add': 'पता जोड़ें', 'adr.new': 'नया पता', 'adr.edit': 'पता बदलें', 'adr.editBtn': 'बदलें', 'adr.delete': 'हटाएँ', 'adr.default': 'मुख्य',
+  'adr.label': 'पते का नाम', 'adr.labelHint': 'घर, ऑफ़िस…', 'adr.makeDefault': 'इसे मुख्य पता बनाएँ', 'adr.save': 'पता सेव करें', 'adr.cancel': 'रद्द करें', 'adr.removed': '{name} हटा दिया गया।', 'adr.undo': 'वापस लाएँ',
+  'adr.pick': 'कहाँ पहुँचाएँ?', 'adr.other': 'दूसरा पता', 'adr.keep': 'यह पता अगली बार के लिए सेव करें',
 }
