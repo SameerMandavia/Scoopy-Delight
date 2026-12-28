@@ -122,6 +122,13 @@ test('the code advertised in the banner works', async ({ page }) => {
   await page.goto('/menu'); await expect(page.locator('.fl-card')).toHaveCount(14); let found; await expect.poll(async () => (found = (await page.locator('body').innerText()).match(/code\s+([A-Z]+\d+)/)), { timeout: 4000 }).toBeTruthy().catch(() => {})
   test.skip(!found, 'no offer banner today'); expect((await call('GET', `/api/coupons/${found[1]}`)).status, found[1]).toBe(200)
 })
+test('fonts come with the app: nothing is asked from another site, English and Hindi', async ({ page }) => {
+  const outside = []; page.on('request', (r) => { if (/^https?:/.test(r.url()) && new URL(r.url()).origin !== new URL(process.env.E2E_URL).origin) outside.push(r.url()) })
+  const loaded = () => page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family.replaceAll('"', '')} ${f.weight} ${f.unicodeRange.startsWith('U+900') ? 'hindi' : 'latin'}`) })
+  await page.goto('/menu'); await expect(h1(page)).toBeVisible(); await expect.poll(loaded).toEqual(expect.arrayContaining(['Poppins 400 latin', 'Poppins 600 latin', 'Playpen Sans Deva 700 latin']))
+  await page.evaluate(() => localStorage.setItem('scoopy-delight:lang', 'hi')); await page.reload(); await expect.poll(loaded).toEqual(expect.arrayContaining(['Poppins 400 hindi', 'Playpen Sans Deva 700 hindi']))
+  expect(outside).toEqual([])
+})
 test.describe('offline', () => {
   test.use({ serviceWorkers: 'allow' })
   test('the menu still opens without internet', async ({ page, context, watch }) => {
