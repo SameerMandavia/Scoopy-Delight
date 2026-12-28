@@ -1,4 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright'
+import { SEASON_IDS } from '../../src/data/seasons.js'
 import { adminToken, call, order, place } from './client.js'
 import { expect, isPhone, test } from './ui.js'
 
@@ -125,6 +126,7 @@ test('flavour page in 3D: the cone follows size and toppings, the price and cart
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([])
   await page.locator('.buy-row').getByRole('button', { name: 'Add to Cart' }).click(); await expect(page.getByText('Mint Chip added!')).toBeVisible()
+  await page.mouse.move(2, 200); await expect(page.locator('.sd-toast')).toHaveCount(0, { timeout: 12000 }) // the message goes away by itself
   await page.locator('footer').getByRole('button', { name: /Reduce animations/ }).click(); await expect(page.locator('canvas')).toHaveCount(0); await expect(page.locator('.photo-3d .sundae-flat')).toHaveCSS('opacity', '1')
 })
 for (const [name, item] of [['one scoop, no toppings', { size: 'small' }], ['three scoops with toppings', { size: 'large', toppings: ['sprinkles', 'cream', 'cherry'] }]])
@@ -145,4 +147,9 @@ test('order page with "Reduce animations": the flat drawing shows the same steps
   const scoops = page.locator('.order-cone .sundae-svg circle'); await expect(page.locator('.order-cone .sundae-svg')).toBeVisible(); await expect(scoops).toHaveCount(0)
   await call('PATCH', '/api/admin/orders/status', { token: await adminToken(), body: { codes: [o.code], status: 'PREPARING' } })
   await expect(scoops).toHaveCount(1, { timeout: 12000 }); await expect(page.locator('canvas')).toHaveCount(0)
+})
+for (const id of SEASON_IDS) test(`3D cone in the ${id} theme`, async ({ page }) => {
+  await page.route('**/api/theme', (r) => r.fulfill({ json: { mode: 'manual', manual: id, fallback: 'classic', schedule: [] } }))
+  await page.goto('/'); await ready3D(page, '.hero-cone-wrap'); await expect(page.locator('html')).toHaveAttribute('data-season', id)
+  expect(await filled(page)).toBeGreaterThan(25); await expect(page.locator('.cone-3d canvas')).toHaveCount(1)
 })

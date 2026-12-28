@@ -1,8 +1,8 @@
 // The 3D ice cream of the home page, the sundae builder, the flavour pages and the order page. Loaded on its own, after the page is ready (see useCone3D.js).
 // Units are those of the home page's flat drawing (0..552 from top to bottom), so both cones line up with the labels.
 import {
-  AmbientLight, BoxGeometry, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Group,
-  HemisphereLight, IcosahedronGeometry, InstancedMesh, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Raycaster, RepeatWrapping, Scene, SphereGeometry,
+  AmbientLight, BoxGeometry, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry, Group,
+  HemisphereLight, IcosahedronGeometry, InstancedMesh, LatheGeometry, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Raycaster, RepeatWrapping, Scene, Shape, SphereGeometry,
   SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -157,9 +157,99 @@ const TOPPINGS = {
   cherry: makeCherry,
 }
 
-/** What sits on top: a cherry, a Santa hat or an umbrella, as on the flat cone. */
+const put = (geometry, material, x = 0, y = 0, z = 0) => { const m = new Mesh(geometry, material); m.position.set(x, y, z); return m }
+const gold = () => matte('#e9b23c', 0.28, { metalness: 0.35 })
+/** A flat shape with some thickness, from a list of corners. */
+function plate(points, depth, material) {
+  const g = new ExtrudeGeometry(new Shape(points.map(([x, y]) => new Vector2(x, y))), { depth, bevelEnabled: true, bevelSize: 1, bevelThickness: 1, bevelSegments: 2 }); g.translate(0, 0, -depth / 2)
+  return new Mesh(g, material)
+}
+const starPoints = (r, inner, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI / 2 + (i * Math.PI) / n, d = i % 2 ? inner : r; return [Math.cos(a) * d, Math.sin(a) * d] })
+
+/** Festival tops for the home cone. 0 is the top of the ice cream; about 55 units fit above it. The flat ones are in ConeTop.jsx. */
+const FESTIVAL = {
+  summer: () => { // orange slice
+    const g = new Group(), disc = (r, d, m) => put(new CylinderGeometry(r, r, d, 48).rotateX(Math.PI / 2), m, 0, 22)
+    g.add(disc(30, 7, matte('#f28c1b', 0.5)), disc(27, 8, matte('#fff3d6', 0.7)))
+    for (let i = 0; i < 8; i++) { const a = ((i + 0.5) * Math.PI) / 4, w = 0.33, p = [[0, 0], ...[-1, -0.5, 0, 0.5, 1].map((k) => [Math.cos(a + w * k) * 21, Math.sin(a + w * k) * 21])]; const s = plate(p, 8, matte('#ffab2e', 0.3)); s.position.set(Math.cos(a) * 3, 22 + Math.sin(a) * 3, 0); g.add(s) }
+    return g
+  },
+  diwali: () => { // clay lamp with a flame
+    const g = new Group(), clay = matte('#b5532a', 0.8, { side: DoubleSide })
+    const bowl = new Mesh(new LatheGeometry([[0, 0], [14, 1], [26, 8], [33, 19], [30, 20], [22, 13], [0, 11]].map(([x, y]) => new Vector2(x, y)), 48), clay)
+    const flame = put(shape(new SphereGeometry(8, 24, 20), (v) => { const h = (v.y + 8) / 16; v.y = h * 34; v.x *= 1.25 - h; v.z *= 1.25 - h }), matte('#ffb52e', 0.4, { emissive: '#ff8a00', emissiveIntensity: 0.9 }), 0, 17)
+    g.add(bowl, flame, put(new CylinderGeometry(23, 23, 2, 32), matte('#e9b23c', 0.2), 0, 14))
+    for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; g.add(put(new SphereGeometry(2.4, 10, 8), matte('#fff3d6'), Math.cos(a) * 31, 13.5, Math.sin(a) * 31)) }
+    return g
+  },
+  winter: () => { // bobble hat
+    const g = new Group(), wool = shape(new SphereGeometry(50, 96, 40, 0, Math.PI * 2, 0, Math.PI / 2), (v) => { const a = Math.atan2(v.z, v.x); const k = 1 + 0.03 * Math.sin(a * 28); v.x *= k; v.z *= k; v.y *= 0.84 })
+    const brim = shape(new TorusGeometry(50, 9, 14, 140).rotateX(Math.PI / 2), (v) => { const a = Math.atan2(v.z, v.x); const k = 1 + 0.02 * Math.sin(a * 40); v.x *= k; v.z *= k })
+    g.add(put(wool, matte('#2e6aa8', 0.95, { side: DoubleSide }), 0, -10), put(brim, matte('#eaf3fb', 0.95), 0, -10), put(shape(new IcosahedronGeometry(13, 8), (v) => v.multiplyScalar(1 + 0.12 * lumps(v.x / 4, v.y / 4, v.z / 4, 2))), matte('#ffffff', 0.95), 0, 39))
+    return g
+  },
+  holi: () => { // little heaps of colour
+    const g = new Group(), heap = (r, h, color, x, z, y = -4) => g.add(put(shape(new ConeGeometry(r, h, 40, 14), (v) => { const t = Math.min(0.999, (v.y + h / 2) / h), k = (1 + 0.05 * lumps(v.x / 6, v.y / 6, v.z / 6, r)) * ((1 - t ** 2.2) / (1 - t)); v.x *= k; v.z *= k; v.y -= h * 0.12 * t }), matte(color, 1), x, y + h / 2, z))
+    heap(23, 48, '#e0348b', 0, -6); heap(19, 32, '#ffc928', 25, 10, -9); heap(19, 32, '#33b56f', -25, 10, -9); heap(17, 26, '#4b7bec', 2, 26, -9); heap(17, 28, '#ff7a29', 4, -30, -9)
+    return g
+  },
+  pongal: () => { // kite
+    const g = new Group(), kite = new Group()
+    kite.add(plate([[0, 0], [0, 27], [-21, 7]], 1.5, matte('#e8512f', 0.6)), plate([[0, 0], [21, 7], [0, 27]], 1.5, matte('#ffc928', 0.6)), plate([[0, 0], [-21, 7], [0, -21]], 1.5, matte('#ffc928', 0.6)), plate([[0, 0], [0, -21], [21, 7]], 1.5, matte('#5fa83a', 0.6)))
+    kite.position.set(6, 26, 0); kite.rotation.z = -0.35
+    const tail = new Mesh(new TubeGeometry(new CatmullRomCurve3([new Vector3(-1, 6, 0), new Vector3(-16, 1, 8), new Vector3(-30, -3, 18), new Vector3(-42, -18, 26)]), 30, 1.3, 8), matte('#6b4a1e'))
+    g.add(kite, tail, put(new CylinderGeometry(1.6, 1.6, 26, 10), matte('#a9763a'), 1, 0))
+    return g
+  },
+  navratri: () => { // two dandiya sticks
+    const g = new Group()
+    for (const side of [-1, 1]) {
+      const stick = new Group(); stick.add(new Mesh(new CylinderGeometry(4, 4, 76, 20), matte(side > 0 ? '#c2185b' : '#0f8a7e', 0.45)))
+      for (const y of [-26, -13, 0, 13, 26]) stick.add(put(new CylinderGeometry(4.6, 4.6, 5, 20), gold(), 0, y))
+      for (const y of [-38, 38]) stick.add(put(new SphereGeometry(5.6, 18, 14), gold(), 0, y))
+      stick.rotation.z = side * 0.85; stick.position.set(0, 21, side * 4.5); g.add(stick)
+    }
+    return g
+  },
+  ganesh: () => { // modak, the festival sweet
+    const g = new Group(), leaf = matte('#4f9a3a', 0.6)
+    g.add(put(shape(new SphereGeometry(1, 120, 60), (v) => { const h = (v.y + 1) / 2, a = Math.atan2(v.z, v.x), out = (h < 0.4 ? Math.sin((h / 0.4) * Math.PI / 2) ** 0.7 : 1 - ((h - 0.4) / 0.6) ** 0.75) * 31 * (1 + 0.07 * Math.sin(a * 13) * clamp(h * 2)); v.set(Math.cos(a) * out, h * 53, Math.sin(a) * out) }), matte('#fff2d4', 0.5), 0, 0))
+    for (let i = 0; i < 5; i++) { const l = put(new SphereGeometry(1, 20, 12), leaf); l.scale.set(20, 2, 10); const a = (i * Math.PI * 2) / 5; l.position.set(Math.cos(a) * 30, -1, Math.sin(a) * 30); l.rotation.set(0, -a, -0.35); l.rotation.order = 'YXZ'; g.add(l) }
+    return g
+  },
+  raksha: () => { // rakhi: a flower on a thread
+    const g = new Group(), flower = new Group()
+    for (const [n, r, size, color, z] of [[12, 17, 6.5, '#d32f5e', 0], [8, 10.5, 5.5, '#ffc928', 3]]) for (const s of [1, -1]) for (let i = 0; i < n; i++) { const a = (i * Math.PI * 2) / n; flower.add(put(new SphereGeometry(size, 16, 12), matte(color, 0.5), Math.cos(a) * r, Math.sin(a) * r, s * (2 + z))) }
+    for (const s of [1, -1]) flower.add(put(new SphereGeometry(7, 20, 16), gold(), 0, 0, s * 8))
+    flower.position.y = 27
+    const thread = (s, color, dz) => new Mesh(new TubeGeometry(new CatmullRomCurve3([new Vector3(0, 24, dz), new Vector3(s * 28, 14, dz), new Vector3(s * 50, -6, dz), new Vector3(s * 66, -34, dz)]), 30, 2.2, 8), matte(color, 0.6))
+    for (const s of [1, -1]) g.add(thread(s, '#d32f5e', 2), thread(s, '#e9b23c', -2), put(new SphereGeometry(4.5, 14, 12), gold(), s * 50, -5, 0))
+    g.add(flower)
+    return g
+  },
+  eid: () => { // crescent and star
+    const g = new Group(), outer = [], inner = []
+    for (let i = 0; i <= 40; i++) { const a = 0.62 + (i / 40) * (Math.PI * 2 - 1.24); outer.push([Math.cos(a) * 26, Math.sin(a) * 26]) }
+    const [ex, ey] = outer[0], cx = 11, r = Math.hypot(ex - cx, ey), from = Math.atan2(ey, ex - cx)
+    for (let i = 1; i < 40; i++) { const a = -from - (i / 40) * (Math.PI * 2 - 2 * from); inner.push([cx + Math.cos(a) * r, Math.sin(a) * r]) }
+    const moon = plate([...outer, ...inner], 6, gold()); moon.position.set(-4, 26, 0); moon.rotation.z = 0.35
+    const star = plate(starPoints(10, 4.4), 5, gold()); star.position.set(12, 34, 0)
+    g.add(moon, star)
+    return g
+  },
+  tricolour: () => { // paper windmill in saffron, white and green (not the flag itself: its use in advertising is restricted)
+    const g = new Group(), wheel = new Group()
+    for (let i = 0; i < 6; i++) { const s = plate([[0, 0], [25, 3], [18, 15]], 1.5, matte(['#ff9933', '#ffffff', '#138808'][i % 3], 0.6)); s.rotation.z = (i * Math.PI) / 3; s.rotation.y = 0.12; wheel.add(s) }
+    for (const s of [1, -1]) wheel.add(put(new SphereGeometry(4, 16, 12), matte('#2a3f8f', 0.4), 0, 0, s * 2.5))
+    wheel.position.y = 27; g.add(wheel, put(new CylinderGeometry(1.7, 1.7, 30, 10), matte('#a9763a'), 0, 10, -3))
+    return g
+  },
+}
+
+/** What sits on top: a cherry, or something for the season, as on the flat cone. */
 function makeTop(season) {
   const top = new Group()
+  if (FESTIVAL[season]) { const g = FESTIVAL[season](); g.position.y = at(60); top.add(g); return top }
   if (season === 'christmas') {
     const hat = new Mesh(shape(new ConeGeometry(54, 96, 48, 20), (v) => { const h = (v.y + 48) / 96; v.x += h * h * 46; v.y -= h * h * h * 22 }), matte('#c8283c', 0.8))
     hat.position.y = at(36)

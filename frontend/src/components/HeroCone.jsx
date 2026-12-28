@@ -6,6 +6,7 @@ import { useSeason } from '../context/SeasonContext'
 import { useSound } from '../context/SoundContext'
 import { useT } from '../context/LanguageContext'
 import { useEffects } from '../context/EffectsContext'
+import ConeTop, { hasTop } from './ConeTop'
 import useCone3D from '../hooks/useCone3D'
 
 const POSITIONS = ['bottom', 'middle', 'top']
@@ -97,7 +98,7 @@ export default function HeroCone() {
             />
           ))}
 
-          {/* cherry lands last (a Santa hat in the Christmas theme) */}
+          {/* cherry lands last (or something for the season) */}
           {season === 'christmas' ? (
             <motion.g initial={{ y: -320, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 9, delay: 1.05 }} style={{ pointerEvents: 'none' }}>
               <path d="M158,74 Q166,14 214,10 Q246,8 254,40 Q258,60 250,76 Z" fill="#c8283c" />
@@ -115,12 +116,12 @@ export default function HeroCone() {
               <path d="M142 30 Q160 14 184 10" stroke="#fff" strokeWidth="5" strokeLinecap="round" fill="none" opacity=".5" />
             </motion.g>
           ) : (
-          <motion.g initial={{ y: -320, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 9, delay: 1.05 }} style={{ pointerEvents: 'none' }}>
-            <g>
+          <motion.g key={season} initial={{ y: -320, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 9, delay: 1.05 }} style={{ pointerEvents: 'none' }}>
+            {hasTop(season) ? <ConeTop season={season} /> : <g>
               <circle cx="200" cy="48" r="17" fill="#e53950" />
               <ellipse cx="193" cy="42" rx="5" ry="3" fill="#fff" opacity=".6" />
               <path d="M200,32 q10,-22 28,-26" stroke="#5b8a3c" strokeWidth="5" fill="none" strokeLinecap="round" />
-            </g>
+            </g>}
           </motion.g>
           )}
         </g>
