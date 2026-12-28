@@ -26,10 +26,11 @@ export default function StarInput({ value, onChange, error }) {
       <legend className="form-label fw-semibold">{t('star.yours', 'Your rating')}</legend>
       <div className="d-flex align-items-center gap-1" onMouseLeave={() => setHover(0)}>
         {[1, 2, 3, 4, 5].map((n) => (
-          <label key={n} className={`star ${n <= shown ? 'lit' : ''}`} onMouseEnter={() => setHover(n)}>
+          <label key={n} className={`star ${n <= shown ? 'lit' : ''}`} onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(n)}>
             <input type="radio" name="rating" value={n} className="visually-hidden" checked={value === n} onChange={() => onChange(n)} />
             <span className="visually-hidden">{t('star.n', n === 1 ? '{n} star' : '{n} stars', { n })}, {word(n)}</span>
-            <motion.span aria-hidden="true" style={{ display: 'inline-flex' }} animate={{ scale: value === n ? [1, 1.45, 1] : 1 }} transition={{ duration: 0.35 }}>
+            {/* No pointer events: the icon is swapped on hover, and a swap in the middle of a tap would lose the tap. */}
+            <motion.span aria-hidden="true" style={{ display: 'inline-flex', pointerEvents: 'none' }} animate={{ scale: value === n ? [1, 1.45, 1] : 1 }} transition={{ duration: 0.35 }}>
               {n <= shown ? <FaStar /> : <FaRegStar />}
             </motion.span>
           </label>
