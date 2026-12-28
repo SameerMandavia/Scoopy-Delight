@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { FaDownload } from 'react-icons/fa'
+import { useT } from '../context/LanguageContext'
 
 /** Shows only when the browser says the app can be installed (beforeinstallprompt). */
 export default function InstallButton() {
+  const { t } = useT()
   const [deferred, setDeferred] = useState(null)
 
   useEffect(() => {
@@ -24,7 +26,7 @@ export default function InstallButton() {
   }
   return (
     <button type="button" className="btn btn-light btn-sm mt-3" onClick={install}>
-      <FaDownload aria-hidden="true" /> Install the app
+      <FaDownload aria-hidden="true" /> {t('footer.install', 'Install the app')}
     </button>
   )
 }

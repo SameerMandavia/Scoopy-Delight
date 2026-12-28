@@ -5,6 +5,7 @@ import { Row, Col } from 'react-bootstrap'
 import { FaTrash } from 'react-icons/fa'
 import StarInput, { StarRow } from './StarInput'
 import SectionTitle from './SectionTitle'
+import { useT } from '../context/LanguageContext'
 import { useReviews } from '../context/ReviewsContext'
 import { useAuth } from '../context/AuthContext'
 import { useCatalog } from '../context/CatalogContext'
@@ -25,6 +26,7 @@ const validate = (v) => {
 
 export default function ReviewsSection({ flavour }) {
   const { ratingOf } = useReviews()
+  const { t, tr, locale } = useT()
   const { user, isAdmin } = useAuth()
   const { refresh } = useCatalog() // a new review moves the flavour's rating
   const { pathname } = useLocation()
@@ -59,7 +61,7 @@ export default function ReviewsSection({ flavour }) {
     try {
       await postReview(flavour.id, v)
       play('success')
-      show({ message: 'Thanks for your review! 🍦' })
+      show({ message: t('rev.thanks', 'Thanks for your review! 🍦') })
       setV({ rating: 0, text: '' })
       reload(); refresh()
     } catch (err) {
@@ -80,29 +82,29 @@ export default function ReviewsSection({ flavour }) {
 
   return (
     <section className="mt-5 pt-4" aria-labelledby="reviews-title">
-      <SectionTitle id="reviews-title" eyebrow="Reviews" className="mb-4">What people say about {flavour.name}</SectionTitle>
+      <SectionTitle id="reviews-title" className="mb-4">{t('rev.title', 'What people say about {name}', { name: tr(flavour.name) })}</SectionTitle>
       <Row className="g-4">
         <Col lg={4}>
           <div className="panel text-center mb-4">
-            <div className="display-3 font-display" aria-label={`Average rating ${avg} out of 5`}>{avg.toFixed(1)}</div>
+            <div className="display-3 font-display" aria-label={t('rev.avg', 'Average rating {n} out of 5', { n: avg })}>{avg.toFixed(1)}</div>
             <StarRow value={Math.round(avg)} />
-            <p className="small text-soft mt-2 mb-0">Based on {count} reviews</p>
+            <p className="small text-soft mt-2 mb-0">{t('rev.count', 'Based on {n} reviews', { n: count })}</p>
           </div>
 
-          {!user && <p className="panel"><Link to="/login" state={{ from: pathname }}>Log in</Link> to write a review.</p>}
-          {user && !isAdmin && reviewed && <p className="panel" role="status">✅ You have reviewed this flavour. Delete your review to write a new one.</p>}
+          {!user && <p className="panel"><Link to="/login" state={{ from: pathname }}>{t('auth.do', 'Log in')}</Link>{t('rev.login', ' to write a review.')}</p>}
+          {user && !isAdmin && reviewed && <p className="panel" role="status">{t('rev.done', '✅ You have reviewed this flavour. Delete your review to write a new one.')}</p>}
           {user && !isAdmin && !reviewed && <form className="panel" onSubmit={submit} noValidate>
-            <h3 className="h5 mb-3">Write a review</h3>
+            <h3 className="h5 mb-3">{t('rev.write', 'Write a review')}</h3>
             <div className="mb-3"><StarInput value={v.rating} onChange={(n) => set('rating', n)} error={errors.rating} /></div>
             <div className="mb-3">
-              <label htmlFor="rv-text" className="form-label fw-semibold">Your review</label>
+              <label htmlFor="rv-text" className="form-label fw-semibold">{t('rev.yours', 'Your review')}</label>
               <textarea id="rv-text" name="text" rows={4} maxLength={400} className={`form-control ${errors.text ? 'is-invalid' : ''}`} value={v.text} onChange={(e) => set('text', e.target.value)} aria-invalid={!!errors.text} aria-describedby={errors.text ? 'rv-text-err' : undefined} />
               <div className="d-flex justify-content-between">
-                <span>{errors.text && <span id="rv-text-err" className="invalid-msg" role="alert">{errors.text}</span>}</span>
+                <span>{errors.text && <span id="rv-text-err" className="invalid-msg" role="alert">{tr(errors.text)}</span>}</span>
                 <span className="small text-soft">{v.text.length}/400</span>
               </div>
             </div>
-            <button type="submit" className="btn btn-scoop w-100" disabled={busy}>Submit review</button>
+            <button type="submit" className="btn btn-scoop w-100" disabled={busy}>{t('rate.send', 'Submit review')}</button>
           </form>}
         </Col>
 
@@ -122,12 +124,12 @@ export default function ReviewsSection({ flavour }) {
                   <div className="d-flex align-items-center gap-3 mb-2">
                     <span className="avatar" aria-hidden="true">{r.name[0]}</span>
                     <div className="flex-grow-1">
-                      <strong>{r.name}</strong> {r.mine && <span className="tag ms-1">Your review</span>}
-                      <div className="small text-soft">{r.createdAt ? new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : r.when}</div>
+                      <strong>{r.name}</strong> {r.mine && <span className="tag ms-1">{t('rev.yours', 'Your review')}</span>}{r.sample && <span className="tag ms-1">{t('rev.sample', 'Sample review')}</span>}
+                      <div className="small text-soft">{r.createdAt ? new Date(r.createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : tr(r.when)}</div>
                     </div>
                     <StarRow value={r.rating} />
                     {(r.mine || (isAdmin && r.createdAt)) && (
-                      <button type="button" className="btn btn-sm text-danger p-1" onClick={() => remove(r.id)} aria-label={r.mine ? 'Delete your review' : `Delete review by ${r.name}`}>
+                      <button type="button" className="btn icon-btn" onClick={() => remove(r.id)} aria-label={r.mine ? t('rev.delete', 'Delete your review') : t('rev.deleteBy', 'Delete review by {name}', { name: r.name })}>
                         <FaTrash aria-hidden="true" />
                       </button>
                     )}
@@ -137,7 +139,7 @@ export default function ReviewsSection({ flavour }) {
               ))}
             </AnimatePresence>
           </ul>
-          <p className="small text-soft mt-3">Older reviews are demo content.{error && ' We could not load customers’ reviews just now.'}</p>
+          <p className="small text-soft mt-3">{t('rev.demo', 'Older reviews are demo content.')}{error && ` ${t('rev.failed', 'We could not load customers’ reviews just now.')}`}</p>
         </Col>
       </Row>
     </section>

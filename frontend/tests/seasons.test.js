@@ -102,3 +102,10 @@ describe('theme registry stays complete (add a theme => these tell you what you 
   })
   it('every pill has a Hindi translation', () => expect(SEASON_IDS.filter((id) => !HI[`pill.${id}`] && id !== 'classic')).toEqual([]))
 })
+
+describe('server and browser know the same themes', () => {
+  it('matches the list in ThemeController.java', () => {
+    const java = fs.readFileSync(path.join(import.meta.dirname, '../../backend/src/main/java/com/scoopydelight/theme/ThemeController.java'), 'utf8')
+    expect(java.match(/String ID = "([^"]+)"/)[1].split('|').sort()).toEqual([...SEASON_IDS].sort())
+  })
+})

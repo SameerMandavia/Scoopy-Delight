@@ -8,9 +8,11 @@ import InstallButton from './InstallButton'
 import { useEffects } from '../context/EffectsContext'
 import MotionToggle from './MotionToggle'
 import ChefToggle from './ChefToggle'
+import { useSound } from '../context/SoundContext'
 
 export default function Footer() {
   const { trail, toggleTrail } = useEffects()
+  const { enabled: sound, toggle: toggleSound } = useSound()
   const { t } = useT()
   const { season } = useSeason()
   return (
@@ -54,16 +56,19 @@ export default function Footer() {
               </div>
               <div className="d-flex flex-wrap gap-2 mt-3">
                 <button type="button" className="btn btn-sm btn-outline-light d-none d-lg-inline-block" aria-pressed={trail} onClick={toggleTrail}>
-                  ✨ Cursor sprinkles <span className="state-pill" aria-hidden="true">{trail ? 'On' : 'Off'}</span>
+                  ✨ {t('footer.trail', 'Cursor sprinkles')} <span className="state-pill" aria-hidden="true">{trail ? t('on', 'On') : t('off', 'Off')}</span>
+                </button>
+                <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={sound} onClick={toggleSound}>
+                  {t('footer.sound', 'Sound')} <span className="state-pill" aria-hidden="true">{sound ? t('on', 'On') : t('off', 'Off')}</span>
                 </button>
                 <MotionToggle />
-                <ChefToggle />
+                <span className="chef-switch"><ChefToggle /></span>
               </div>
               <InstallButton />
             </Col>
           </Row>
           <hr className="border-light opacity-25 my-4" />
-          <p className="small mb-0 text-center">© {new Date().getFullYear()} Scoopy Delight. Demo shop - no real orders or payments.</p>
+          <p className="small mb-0 text-center">© {new Date().getFullYear()} Scoopy Delight. {t('footer.demo', 'Demo shop - no real orders or payments.')}</p>
         </Container>
       </footer>
     </>

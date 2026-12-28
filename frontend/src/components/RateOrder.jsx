@@ -6,7 +6,7 @@ import { useCatalog } from '../context/CatalogContext'
 import { postReview } from '../utils/reviews'
 import { useToast } from '../context/ToastContext'
 import { useSound } from '../context/SoundContext'
-import { useT } from '../context/LanguageContext'
+import { fill, useT } from '../context/LanguageContext'
 import { getFlavour } from '../data/flavours'
 import { ratedFlavours, saveRated } from '../utils/orders'
 
@@ -14,12 +14,13 @@ function Row({ order, flavour, done, onDone }) {
   const { refresh } = useCatalog()
   const { show } = useToast()
   const { play } = useSound()
-  const { t } = useT()
+  const { t, tr } = useT()
+  const name = tr(flavour.name)
   const [rating, setRating] = useState(0)
   const [text, setText] = useState('')
   const [err, setErr] = useState({})
   const tid = `rate-${flavour.id}`
-  if (done) return <li className="panel d-flex align-items-center gap-2" role="status">✅ <span>{t('rate.thanks', 'Thanks for reviewing')} <strong>{flavour.name}</strong>!</span></li>
+  if (done) return <li className="panel d-flex align-items-center gap-2" role="status">✅ <span>{fill(t('rate.thanksFor', 'Thanks for reviewing {name}!'), { name: <strong>{name}</strong> })}</span></li>
   const submit = async (e) => {
     e.preventDefault()
     const errs = {}
@@ -34,18 +35,18 @@ function Row({ order, flavour, done, onDone }) {
       if (error.status === 409) onDone(flavour.id) // reviewed earlier
       return
     }
-    play('success'); show({ message: `${t('rate.thanks', 'Thanks for reviewing')} ${flavour.name}! 🍦` })
+    play('success'); show({ message: `${t('rate.thanksFor', 'Thanks for reviewing {name}!', { name })} 🍦` })
     refresh(); onDone(flavour.id)
   }
   return (
     <li className="panel">
       <form onSubmit={submit} noValidate>
-        <h3 className="h6">{flavour.name}</h3>
+        <h3 className="h6">{name}</h3>
         <StarInput value={rating} onChange={(n) => { setRating(n); setErr((x) => ({ ...x, rating: undefined })) }} error={err.rating} />
-        <label htmlFor={tid} className="form-label fw-semibold mt-2">Your review</label>
+        <label htmlFor={tid} className="form-label fw-semibold mt-2">{t('rev.yours', 'Your review')}</label>
         <textarea id={tid} rows={2} className={`form-control ${err.text ? 'is-invalid' : ''}`} value={text} maxLength={400} aria-invalid={!!err.text} aria-describedby={err.text ? `${tid}-err` : undefined}
           onChange={(e) => { setText(e.target.value); setErr((x) => ({ ...x, text: undefined })) }} />
-        {err.text && <span id={`${tid}-err`} className="invalid-msg" role="alert">{err.text}</span>}
+        {err.text && <span id={`${tid}-err`} className="invalid-msg" role="alert">{tr(err.text)}</span>}
         <button type="submit" className="btn btn-scoop btn-sm mt-2">{t('rate.send', 'Submit review')}</button>
       </form>
     </li>
@@ -61,7 +62,7 @@ export default function RateOrder({ order }) {
   const flavours = [...new Set(order.items.map((i) => i.id))].map(getFlavour).filter(Boolean)
   if (!flavours.length) return null
   const onDone = (id) => { const next = { ...rated, [id]: true }; setRated(next); saveRated(order.id, next) }
-  if (!user) return <p className="panel mb-4"><Link to="/login" state={{ from: pathname }}>Log in</Link> to rate your scoops.</p>
+  if (!user) return <p className="panel mb-4"><Link to="/login" state={{ from: pathname }}>{t('auth.do', 'Log in')}</Link>{t('rate.login', ' to rate your scoops.')}</p>
   return (
     <section className="mb-4" aria-labelledby="rate-h">
       <h2 id="rate-h" className="h4">{t('rate.title', 'Rate your order')}</h2>

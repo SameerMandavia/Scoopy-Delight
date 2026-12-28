@@ -1,0 +1,101 @@
+import { useState } from 'react'
+import Field, { fieldProps } from './Field'
+import LoadError from './LoadError'
+import { AdminSkeleton } from './Skeleton'
+import useApi from '../hooks/useApi'
+import { api } from '../utils/api'
+import { formatINR } from '../utils/pricing'
+import { useToast } from '../context/ToastContext'
+
+const EMPTY = { code: '', percent: '10', minOrder: '0', expiresOn: '', usageLimit: '' }
+const digits = (v) => v.replace(/\D/g, '')
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+const rulesOf = (c) => ({ percent: c.percent, active: c.active, minOrder: c.minOrder, expiresOn: c.expiresOn, usageLimit: c.usageLimit })
+const state = (c) => (!c.active ? ['Off', 'cancelled'] : c.expiresOn && c.expiresOn < today() ? ['Expired', 'cancelled'] : c.usageLimit && c.used >= c.usageLimit ? ['Used up', 'preparing'] : ['On', 'delivered'])
+
+function CouponForm({ coupon, onSave, onCancel }) {
+  const [values, setValues] = useState(coupon ? { code: coupon.code, percent: `${coupon.percent}`, minOrder: `${coupon.minOrder}`, expiresOn: coupon.expiresOn ?? '', usageLimit: `${coupon.usageLimit ?? ''}` } : EMPTY)
+  const [problem, setProblem] = useState('')
+  const [errors, setErrors] = useState({})
+  const change = (e) => {
+    const { name, value } = e.target
+    setValues((v) => ({ ...v, [name]: name === 'code' ? value.toUpperCase().replace(/[^A-Z0-9]/g, '') : name === 'expiresOn' ? value : digits(value) }))
+    setErrors((er) => ({ ...er, [name]: undefined }))
+  }
+  const submit = async (e) => {
+    e.preventDefault()
+    setProblem('')
+    const errs = {}
+    if (values.code.length < 3) errs.code = 'Use 3 to 20 letters and numbers.'
+    if (!(Number(values.percent) >= 1 && Number(values.percent) <= 90)) errs.percent = 'Enter 1 to 90.'
+    if (values.usageLimit !== '' && Number(values.usageLimit) < 1) errs.usageLimit = 'Enter 1 or more, or leave it empty.'
+    setErrors(errs)
+    const first = Object.keys(errs)[0]
+    if (first) return e.currentTarget.querySelector(`[name="${first}"]`).focus()
+    const rules = { percent: Number(values.percent), active: coupon?.active ?? true, minOrder: Number(values.minOrder || 0), expiresOn: values.expiresOn || null, usageLimit: values.usageLimit ? Number(values.usageLimit) : null }
+    try { await onSave(values.code, rules) } catch (err) { setProblem(err.errors ? Object.values(err.errors).join(' ') : err.message) }
+  }
+  const props = (name) => fieldProps(name, values, errors, change)
+  return (
+    <form className="panel mb-3" onSubmit={submit} noValidate>
+      <h2 className="h5 mb-3">{coupon ? `Edit ${coupon.code}` : 'New coupon'}</h2>
+      <div className="coupon-form">
+        {!coupon && <Field id="code" label="Code" error={errors.code}><input {...props('code')} maxLength={20} autoComplete="off" autoFocus /></Field>}
+        <Field id="percent" label="Discount (%)" error={errors.percent}><input {...props('percent')} inputMode="numeric" maxLength={2} autoFocus={!!coupon} /></Field>
+        <Field id="minOrder" label="Minimum order (₹)"><input {...props('minOrder')} inputMode="numeric" maxLength={5} /></Field>
+        <Field id="expiresOn" label="Last day (empty: no end)"><input {...props('expiresOn')} type="date" min={coupon ? undefined : today()} /></Field>
+        <Field id="usageLimit" label="Total uses (empty: no limit)" error={errors.usageLimit}><input {...props('usageLimit')} inputMode="numeric" maxLength={6} /></Field>
+      </div>
+      {problem && <p className="form-problem" role="alert">{problem}</p>}
+      <div className="d-flex gap-2 flex-wrap">
+        <button type="submit" className="btn btn-scoop">Save coupon</button>
+        <button type="button" className="btn btn-outline-scoop" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  )
+}
+
+export default function AdminCoupons() {
+  const { data, error, reload } = useApi('/admin/coupons', { every: 15000 })
+  const [editing, setEditing] = useState(null) // a coupon, or 'new'
+  const { show } = useToast()
+  const save = async (code, rules) => {
+    if (editing === 'new') await api('/admin/coupons', { method: 'POST', body: { code, rules } })
+    else await api(`/admin/coupons/${code}`, { method: 'PUT', body: rules })
+    setEditing(null)
+    reload()
+  }
+  const flip = (c) => api(`/admin/coupons/${c.code}`, { method: 'PUT', body: { ...rulesOf(c), active: !c.active } }).then(reload, (e) => show({ message: e.message }))
+
+  if (error) return <LoadError error={error} onRetry={reload} />
+  if (!data) return <AdminSkeleton tab="list" />
+  return (
+    <>
+      {editing ? <CouponForm key={editing.code ?? 'new'} coupon={editing === 'new' ? null : editing} onSave={save} onCancel={() => setEditing(null)} />
+        : <button type="button" className="btn btn-scoop mb-3" onClick={() => setEditing('new')}>New coupon</button>}
+      <div className="table-responsive panel p-0">
+        <table className="table admin-table at-coupons align-middle mb-0">
+          <caption className="visually-hidden">Coupons</caption>
+          <thead><tr><th scope="col">Code</th><th scope="col">Discount</th><th scope="col">Minimum order</th><th scope="col">Last day</th><th scope="col">Used</th><th scope="col">Active</th><th scope="col"><span className="visually-hidden">Edit</span></th></tr></thead>
+          <tbody>
+            {data.map((c) => {
+              const [label, pill] = state(c)
+              return (
+                <tr key={c.code}>
+                  <th scope="row">{c.code} <span className={`status-pill s-${pill} ms-1`}>{label}</span></th>
+                  <td data-label="Discount">{c.percent}%</td>
+                  <td data-label="Minimum order">{c.minOrder ? formatINR(c.minOrder) : 'None'}</td>
+                  <td data-label="Last day">{c.expiresOn ? new Date(`${c.expiresOn}T12:00:00`).toLocaleDateString('en-IN', { dateStyle: 'medium' }) : 'No end'}</td>
+                  <td data-label="Used">{c.used}{c.usageLimit ? ` of ${c.usageLimit}` : ''}</td>
+                  <td data-label="Active"><div className="form-check form-switch mb-0"><input type="checkbox" role="switch" className="form-check-input" checked={c.active} onChange={() => flip(c)} aria-label={`${c.code} active`} /></div></td>
+                  <td><button type="button" className="btn btn-outline-scoop btn-sm" onClick={() => { setEditing(c); window.scrollTo({ top: 0 }) }} aria-label={`Edit ${c.code}`}>Edit</button></td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="small text-soft mt-2 mb-0">Coupons cannot be deleted because old orders refer to them. Switch them off instead. A cancelled order gives its use back.</p>
+    </>
+  )
+}

@@ -22,16 +22,13 @@ self.addEventListener('activate', (event) => {
   )
 })
 
-const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com']
-
 self.addEventListener('fetch', (event) => {
   const req = event.request
   if (req.method !== 'GET') return
   const url = new URL(req.url)
-  const sameOrigin = url.origin === self.location.origin
-  if (!sameOrigin && !FONT_HOSTS.includes(url.hostname)) return
+  if (url.origin !== self.location.origin) return
   // never cache API answers: they are private and must be fresh
-  if (sameOrigin && url.pathname.startsWith('/api/')) return
+  if (url.pathname.startsWith('/api/')) return
 
   // Page navigations: network first (so updates arrive), fall back to the cached app shell offline.
   if (req.mode === 'navigate') {
@@ -52,7 +49,7 @@ self.addEventListener('fetch', (event) => {
     caches.match(req).then((cached) => {
       const network = fetch(req)
         .then((res) => {
-          if (res.ok || res.type === 'opaque') {
+          if (res.ok) {
             const copy = res.clone()
             caches.open(RUNTIME).then((c) => c.put(req, copy))
           }

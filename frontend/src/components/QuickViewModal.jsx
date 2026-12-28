@@ -9,9 +9,10 @@ import Rating from './Rating'
 import QuantityStepper from './QuantityStepper'
 import { useQuickView } from '../context/QuickViewContext'
 import { useReviews } from '../context/ReviewsContext'
+import { useT } from '../context/LanguageContext'
 import { useFly } from '../context/FlyContext'
 import { SIZES } from '../data/config'
-import { unitPrice, formatINR } from '../utils/pricing'
+import { unitPrice, formatINR, sizeName } from '../utils/pricing'
 
 function Body({ flavour, origin, onClose }) {
   const [size, setSize] = useState('small')
@@ -19,6 +20,7 @@ function Body({ flavour, origin, onClose }) {
   const imgRef = useRef(null)
   const { addToCart } = useFly()
   const { isAdmin } = useAuth()
+  const { t, tr } = useT()
   const { ratingOf } = useReviews()
   const rating = ratingOf(flavour)
   const unit = unitPrice(flavour.price, size, [])
@@ -37,21 +39,21 @@ function Body({ flavour, origin, onClose }) {
       transition={{ type: 'spring', stiffness: 260, damping: 26 }}
     >
       <div ref={imgRef} className="qv-img">
-        <SafeImage src={flavour.image} alt={`${flavour.name} ice cream`} eager />
+        <SafeImage src={flavour.image} alt={t('card.alt', '{name} ice cream', { name: tr(flavour.name) })} eager />
       </div>
       <div className="qv-info">
-        <span className="tag mb-2">{flavour.category}</span>
-        <h2 id="qv-title" className="h3 mb-1">{flavour.name}</h2>
+        <span className="tag mb-2">{t(`cat.${flavour.category}`, flavour.category)}</span>
+        <h2 id="qv-title" className="h3 mb-1">{tr(flavour.name)}</h2>
         <Rating value={rating.value} reviews={rating.count} />
-        <p className="text-soft mt-2 mb-3">{flavour.description}</p>
+        <p className="text-soft mt-2 mb-3">{tr(flavour.description)}</p>
 
         <fieldset className="mb-3">
-          <legend className="small fw-semibold">Size</legend>
+          <legend className="small fw-semibold">{t('qv.size', 'Size')}</legend>
           <div className="d-flex flex-wrap gap-2">
             {SIZES.map((s) => (
               <label key={s.id} className="flav-chip">
                 <input type="radio" name="qv-size" className="visually-hidden" checked={size === s.id} onChange={() => setSize(s.id)} />
-                {s.label}{s.extra ? ` +₹${s.extra}` : ''}
+                {sizeName(s.id, t)}{s.extra ? ` +₹${s.extra}` : ''}
               </label>
             ))}
           </div>
@@ -62,8 +64,8 @@ function Body({ flavour, origin, onClose }) {
           <QuantityStepper value={qty} onChange={setQty} />
         </div>
         <div className="d-grid gap-2">
-          {isAdmin ? <Link to="/admin?tab=menu" className="btn btn-scoop" onClick={onClose}>Manage in admin</Link> : <button type="button" className="btn btn-scoop" onClick={add}><FaCartPlus aria-hidden="true" /> Add to Cart</button>}
-          <Link to={`/menu/${flavour.id}`} className="btn btn-outline-scoop" onClick={onClose}>Customise toppings &amp; details</Link>
+          {isAdmin ? <Link to="/admin?tab=menu" className="btn btn-scoop" onClick={onClose}>{t('card.manage', 'Manage in admin')}</Link> : <button type="button" className="btn btn-scoop" onClick={add}><FaCartPlus aria-hidden="true" /> {t('card.add', 'Add to Cart')}</button>}
+          <Link to={`/menu/${flavour.id}`} className="btn btn-outline-scoop" onClick={onClose}>{t('qv.more', 'Customise toppings & details')}</Link>
         </div>
       </div>
     </motion.div>
@@ -71,13 +73,14 @@ function Body({ flavour, origin, onClose }) {
 }
 
 export default function QuickViewModal() {
+  const { t } = useT()
   const { flavour, origin, show, closeQuickView } = useQuickView()
   const { pathname } = useLocation()
   useEffect(() => { closeQuickView() }, [pathname, closeQuickView])
 
   return (
     <Modal show={show} onHide={closeQuickView} centered size="lg" aria-labelledby="qv-title" contentClassName="qv-content" dialogClassName="qv-dialog">
-      <button type="button" className="qv-close" onClick={closeQuickView} aria-label="Close quick view">×</button>
+      <button type="button" className="qv-close" onClick={closeQuickView} aria-label={t('qv.close', 'Close quick view')}>×</button>
       {flavour && <Body key={flavour.id} flavour={flavour} origin={origin} onClose={closeQuickView} />}
     </Modal>
   )

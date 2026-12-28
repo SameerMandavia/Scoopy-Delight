@@ -18,7 +18,7 @@ public final class Pricing {
     public static final Map<String, Size> SIZES = Map.of(
             "small", new Size(0, 1), "medium", new Size(40, 2), "large", new Size(80, 3));
 
-    public record Totals(int subtotal, int discount, int delivery, int total) {
+    public record Totals(int subtotal, int discount, int pointsUsed, int delivery, int total) {
     }
 
     private Pricing() {
@@ -34,9 +34,17 @@ public final class Pricing {
     }
 
     public static Totals totals(int subtotal, int couponPercent) {
-        int discount = (int) Math.round(subtotal * couponPercent / 100.0);
+        return withPoints(subtotal, discount(subtotal, couponPercent), 0);
+    }
+
+    public static int discount(int subtotal, int couponPercent) {
+        return (int) Math.round(subtotal * couponPercent / 100.0);
+    }
+
+    /** Points do not change the delivery fee: using them never costs you your free delivery. */
+    public static Totals withPoints(int subtotal, int discount, int points) {
         int afterDiscount = subtotal - discount;
         int delivery = subtotal == 0 || afterDiscount > FREE_DELIVERY_ABOVE ? 0 : DELIVERY_FEE;
-        return new Totals(subtotal, discount, delivery, afterDiscount + delivery);
+        return new Totals(subtotal, discount, points, delivery, afterDiscount - points + delivery);
     }
 }

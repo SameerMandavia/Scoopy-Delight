@@ -1,7 +1,11 @@
+import { useT } from '../context/LanguageContext'
+
 /** Small brand illustrations for empty and error states. Decorative (aria-hidden); colours follow the theme tokens. */
-const wrap = (children, label) => (
-  <svg className="art" viewBox="0 0 200 160" width="200" height="160" role="img" aria-label={label} focusable="false">{children}</svg>
-)
+function Art({ label, children }) {
+  const { tr } = useT()
+  return <svg className="art" viewBox="0 0 200 160" width="200" height="160" role="img" aria-label={tr(label)} focusable="false">{children}</svg>
+}
+const wrap = (children, label) => <Art label={label}>{children}</Art>
 const Cone = ({ x = 100, y = 70, rot = 0, scale = 1 }) => (
   <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${scale})`}>
     <path d="M-22 0 L22 0 L0 62 Z" fill="#e8a24a" stroke="#c9803a" strokeWidth="3" strokeLinejoin="round" />
@@ -42,7 +46,7 @@ const ART = {
     <Cone x={64} y={92} rot={-55} scale={0.9} />
     <Scoop x={116} y={122} r={24} />
     <path d="M100 138 q4 14 9 0 M122 140 q3 10 8 0" fill="var(--sd-pink)" />
-    <text x="100" y="52" textAnchor="middle" fontFamily="Fredoka, sans-serif" fontSize="46" fontWeight="600" fill="var(--sd-purple-deep)">404</text>
+    <text x="100" y="52" textAnchor="middle" fontFamily="Poppins, sans-serif" fontSize="46" fontWeight="600" fill="var(--sd-purple-deep)">404</text>
     <Sparkle x={36} y={36} /><Sparkle x={168} y={34} s={0.8} />
   </>, 'A dropped, melting scoop next to the number 404'),
   notfoundxmas: () => wrap(<>
@@ -50,7 +54,7 @@ const ART = {
     <Cone x={64} y={92} rot={-55} scale={0.9} />
     <Scoop x={116} y={120} r={24} />
     <path d="M94 112 Q98 78 124 76 Q140 78 142 112 Z" fill="#c8283c" /><rect x="90" y="108" width="56" height="10" rx="5" fill="#fff" stroke="#e8e0f0" /><circle cx="136" cy="82" r="7" fill="#fff" stroke="#e8e0f0" />
-    <text x="100" y="52" textAnchor="middle" fontFamily="Fredoka, sans-serif" fontSize="46" fontWeight="600" fill="#1f6b4a">404</text>
+    <text x="100" y="52" textAnchor="middle" fontFamily="Poppins, sans-serif" fontSize="46" fontWeight="600" fill="#1f6b4a">404</text>
     <Sparkle x={36} y={36} /><Sparkle x={168} y={34} s={0.8} />
     <circle cx="40" cy="70" r="3" fill="#fff" stroke="#bcd" /><circle cx="170" cy="76" r="3" fill="#fff" stroke="#bcd" /><circle cx="24" cy="110" r="2.5" fill="#fff" stroke="#bcd" />
   </>, 'A scoop in a Santa hat next to the number 404'),
@@ -61,7 +65,7 @@ const ART = {
     <Scoop x={116} y={122} r={24} />
     <path d="M116 68 V104" stroke="#6b5a7a" strokeWidth="3" strokeLinecap="round" />
     <path d="M80 92 Q84 60 116 58 Q148 60 152 92 Q142 84 134 92 Q125 84 116 92 Q107 84 98 92 Q90 84 80 92 Z" fill="#2f9cc4" />
-    <text x="100" y="40" textAnchor="middle" fontFamily="Fredoka, sans-serif" fontSize="40" fontWeight="600" fill="#2d4f7c">404</text>
+    <text x="100" y="40" textAnchor="middle" fontFamily="Poppins, sans-serif" fontSize="40" fontWeight="600" fill="#2d4f7c">404</text>
     <path d="M44 50 l-3 9 M60 38 l-3 9 M156 50 l-3 9 M176 64 l-3 9 M30 90 l-3 9" stroke="#3f9bbd" strokeWidth="2.5" strokeLinecap="round" />
   </>, 'A scoop under an umbrella in the rain next to the number 404'),
   chef: () => wrap(<>
@@ -81,8 +85,8 @@ const ART = {
 }
 
 export default function Illustration({ name, className = '' }) {
-  const Art = ART[name]
-  return Art ? <div className={`art-wrap ${className}`}>{Art()}</div> : null
+  const draw = ART[name]
+  return draw ? <div className={`art-wrap ${className}`}>{draw()}</div> : null
 }
 // eslint-disable-next-line react-refresh/only-export-components
 export const hasArt = (name) => !!ART[name]

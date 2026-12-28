@@ -1,18 +1,23 @@
 package com.scoopydelight.auth;
 
-import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
-    /** Locks the row, so the same token cannot be rotated twice at once. */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t.familyId from RefreshToken t where t.tokenHash = :tokenHash")
+    Optional<UUID> familyOf(String tokenHash);
+
+    /** Refreshes and log-outs of one login wait for each other until the transaction ends. Take this lock before reading the token. */
+    @Query(value = "select 1 from pg_advisory_xact_lock(hashtextextended(cast(:familyId as text), 0))", nativeQuery = true)
+    int lockFamily(UUID familyId);
+
     Optional<RefreshToken> findByTokenHash(String tokenHash);
+
+    boolean existsByFamilyIdAndRevokedAtIsNull(UUID familyId);
 
     @Modifying
     @Query("delete from RefreshToken t where t.user = :user and t.expiresAt < :now")

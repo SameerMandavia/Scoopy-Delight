@@ -8,7 +8,7 @@ const MQ = '(prefers-reduced-motion: reduce)'
 
 export function EffectsProvider({ children }) {
   const [trail, setTrail] = useState(() => {
-    try { return localStorage.getItem(TRAIL_KEY) !== 'off' } catch { return true }
+    try { return localStorage.getItem(TRAIL_KEY) === 'on' } catch { return false }
   })
   const [chef, setChef] = useState(() => {
     try { return localStorage.getItem(CHEF_KEY) !== 'off' } catch { return true }

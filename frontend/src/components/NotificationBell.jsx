@@ -1,23 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FaBell } from 'react-icons/fa'
-import { STATUS_EMOJI, useNotifications } from '../context/NotificationContext'
+import { STATUS_EMOJI, notifText, useNotifications } from '../context/NotificationContext'
 import { useAuth } from '../context/AuthContext'
 import { useT } from '../context/LanguageContext'
 
-const ago = (t) => {
-  const s = Math.max(1, Math.round((Date.now() - t) / 1000))
-  return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : new Date(t).toLocaleDateString()
+const ago = (at, t, locale) => {
+  const s = Math.max(1, Math.round((Date.now() - at) / 1000))
+  if (s < 60) return t('ago.s', '{n}s ago', { n: s })
+  if (s < 3600) return t('ago.m', '{n} min ago', { n: Math.round(s / 60) })
+  return s < 86400 ? t('ago.h', '{n} h ago', { n: Math.round(s / 3600) }) : new Date(at).toLocaleDateString(locale)
 }
 
 /** Bell with an unread badge and a dropdown list of order updates. Hidden for admins. */
 export default function NotificationBell({ variant = 'icon' }) {
   const { list, unread, markAllRead, clearAll } = useNotifications()
   const { isAdmin } = useAuth()
-  const { t } = useT()
+  const { t, locale } = useT()
   const [open, setOpen] = useState(false)
   const root = useRef(null)
   const btn = useRef(null)
+  const panel = useRef(null)
+
+  useEffect(() => { if (open && variant === 'tile') panel.current?.scrollIntoView({ block: 'nearest' }) }, [open, variant])
 
   useEffect(() => {
     if (!open) return undefined
@@ -32,14 +37,14 @@ export default function NotificationBell({ variant = 'icon' }) {
   return (
     <div className={`notif ${variant === 'tile' ? 'notif-tile' : ''}`} ref={root}>
       <button ref={btn} type="button" className={variant === 'tile' ? 'nav-tile' : 'nav-icon'} aria-haspopup="true" aria-expanded={open}
-        aria-label={unread ? `${label}, ${unread} unread` : label} data-tip={label}
+        aria-label={unread ? `${label}, ${t('notif.unread', '{n} unread', { n: unread })}` : label} data-tip={label}
         onClick={() => { setOpen((o) => !o); if (!open) markAllRead() }}>
         <span className="swap-icon" aria-hidden="true"><FaBell /></span>
         {variant === 'tile' && <span className="nav-tile-label">{label}</span>}
         {unread > 0 && <span className="fav-count" aria-hidden="true">{unread}</span>}
       </button>
       {open && (
-        <div className="notif-panel" role="region" aria-label={label}>
+        <div ref={panel} className="notif-panel" role="region" aria-label={label}>
           <div className="d-flex justify-content-between align-items-center mb-2">
             <h2 className="h6 mb-0">{label}</h2>
             {list.length > 0 && <button type="button" className="btn btn-link btn-sm p-0" onClick={clearAll}>{t('notif.clear', 'Clear all')}</button>}
@@ -50,7 +55,7 @@ export default function NotificationBell({ variant = 'icon' }) {
                 <li key={n.id}>
                   <Link to={`/track/${n.orderId}`} className="notif-item" onClick={() => setOpen(false)}>
                     <span aria-hidden="true" className="notif-emoji">{STATUS_EMOJI[n.status]}</span>
-                    <span><span className="d-block">{n.text}</span><span className="small text-soft">{ago(n.at)}</span></span>
+                    <span><span className="d-block">{notifText(n, t)}</span><span className="small text-soft">{ago(n.at, t, locale)}</span></span>
                   </Link>
                 </li>
               ))}

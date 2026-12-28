@@ -1,5 +1,5 @@
 import { getFlavour } from '../data/flavours'
-import { SIZES, TOPPINGS, COUPONS, DELIVERY_FEE, FREE_DELIVERY_ABOVE } from '../data/config'
+import { SIZES, TOPPINGS, DELIVERY_FEE, FREE_DELIVERY_ABOVE } from '../data/config'
 
 export const CUSTOM_ID = 'custom-sundae'
 
@@ -11,6 +11,9 @@ export const formatINR = (n) => `₹${Number(n).toLocaleString('en-IN')}`
 
 export const getSize = (id) => SIZES.find((s) => s.id === id) ?? SIZES[0]
 
+/** "Small" in the app's language. */
+export const sizeName = (id, t) => t(`size.${getSize(id).id}`, getSize(id).label)
+
 /** Price of ONE unit of a flavour: base + size extra + toppings. */
 export const unitPrice = (basePrice, sizeId, toppingIds = []) => {
   const size = getSize(sizeId)
@@ -21,15 +24,21 @@ export const unitPrice = (basePrice, sizeId, toppingIds = []) => {
   return basePrice + size.extra + toppingTotal
 }
 
-/** Same flavour + size + toppings (in any order) => same key; anything else is a separate line. */
-export const makeKey = (flavourId, sizeId, toppingIds = [], scoopIds = []) =>
-  [flavourId, sizeId, [...toppingIds].sort().join('+'), [...scoopIds].sort().join('+')].join('|')
+/** Same flavour + size + toppings (in any order) + cone or cup => same key; anything else is a separate line. */
+export const makeKey = (flavourId, sizeId, toppingIds = [], scoopIds = [], vessel = 'cone') =>
+  [flavourId, sizeId, [...toppingIds].sort().join('+'), [...scoopIds].sort().join('+'), ...(vessel === 'cup' ? ['cup'] : [])].join('|')
 
-export const calcTotals = (lines, couponCode) => {
+/** coupon: { code, percent, minOrder } from the server, or null. `short` = rupees missing to the coupon's minimum order. */
+export const calcTotals = (lines, coupon) => {
   const subtotal = lines.reduce((s, l) => s + l.unit * l.qty, 0)
-  const coupon = couponCode ? COUPONS[couponCode] : null
-  const discount = coupon ? Math.round((subtotal * coupon.percent) / 100) : 0
+  const short = coupon ? Math.max(0, coupon.minOrder - subtotal) : 0
+  const discount = coupon && !short ? Math.round((subtotal * coupon.percent) / 100) : 0
   const afterDiscount = subtotal - discount
   const delivery = subtotal === 0 || afterDiscount > FREE_DELIVERY_ABOVE ? 0 : DELIVERY_FEE
-  return { subtotal, discount, afterDiscount, delivery, total: afterDiscount + delivery }
+  return { subtotal, discount, afterDiscount, delivery, short, total: afterDiscount + delivery }
 }
+
+/** Scoop points: at most half the items' price. Only a preview, the server decides. */
+export const usablePoints = (balance, totals) => Math.min(balance, Math.floor(totals.afterDiscount / 2))
+export const withPoints = (totals, points) => ({ ...totals, pointsUsed: points, total: totals.total - points })
+export const pointsEarned = (order) => Math.floor((order.subtotal - order.discount - order.pointsUsed) / 10)

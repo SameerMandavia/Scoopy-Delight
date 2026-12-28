@@ -1,6 +1,9 @@
 // Orders live on the server. This file maps them for the screens and remembers, on this device,
 // the order numbers placed here (so guests can find them again) and which flavours were reviewed.
 import { api } from './api'
+import { TOPPINGS, VESSELS } from '../data/config'
+import { getFlavour } from '../data/flavours'
+import { CUSTOM_ID } from './pricing'
 
 export const STAGES = [
   { id: 'placed', label: 'Order placed', text: 'We have your order.', emoji: '🧾' },
@@ -20,9 +23,11 @@ export const toOrder = (o) => ({
   pin: o.pin,
   subtotal: o.subtotal,
   discount: o.discount,
+  pointsUsed: o.pointsUsed ?? 0,
   delivery: o.delivery,
   total: o.total,
   coupon: o.coupon ?? null,
+  slotStart: o.slotStart ?? null, // null = deliver now
   sample: !!o.sample,
   userId: o.userId ?? null,
   items: o.items,
@@ -37,6 +42,40 @@ export const stageAt = (order) => {
   const idx = Math.max(0, STAGES.findIndex((s) => s.id === order.status))
   return { idx, progress: idx / (STAGES.length - 1), done: idx === STAGES.length - 1, cancelled: false }
 }
+
+const english = (text) => text
+/** What is in one item: "Paper cup · Vanilla Bean + Mint Chip · Crushed Nuts". Empty for a plain flavour. `tr` translates. */
+export const itemDetails = (it, tr = english) => [
+  it.scoops?.length ? tr(VESSELS.find((v) => v.id === it.vessel)?.label ?? VESSELS[0].label) : '',
+  (it.scoops ?? []).map((id) => tr(getFlavour(id)?.name ?? id)).join(' + '),
+  (it.toppings ?? []).map((id) => tr(TOPPINGS.find((x) => x.id === id)?.label ?? id)).join(', '),
+].filter(Boolean).join(' · ')
+
+/** Can this item of an old order be bought again? A sundae needs every one of its flavours. */
+export const canReorder = (it) => {
+  const ids = it.id === CUSTOM_ID ? it.scoops ?? [] : [it.id]
+  return ids.length > 0 && ids.every((id) => { const f = getFlavour(id); return !!f && !f.soldOut })
+}
+
+/**
+ * Cart lines the shop cannot make right now: line key -> { id, left, need } of the first flavour that is short.
+ * Counted like the server does (order/OrderService.java): every scoop of a sundae takes one, for all lines together.
+ */
+export const shortLines = (lines) => {
+  const idsOf = (l) => (l.scoops?.length ? l.scoops : [l.id])
+  const need = {}
+  lines.forEach((l) => idsOf(l).forEach((id) => { need[id] = (need[id] ?? 0) + l.qty }))
+  const left = (id) => { const f = getFlavour(id); return !f || f.soldOut ? 0 : f.stock ?? Infinity }
+  const result = {}
+  lines.forEach((l) => {
+    const id = idsOf(l).filter((x) => left(x) < need[x]).sort((a, b) => left(a) - left(b))[0]
+    if (id) result[l.key] = { id, left: left(id), need: need[id] }
+  })
+  return result
+}
+
+/** Opens the builder with this sundae filled in; adding it there replaces the old one. */
+export const changeLink = (l) => `/build?${new URLSearchParams({ scoops: l.scoops.join(','), size: l.size, vessel: l.vessel, toppings: l.toppings.join(','), qty: l.qty, change: l.key })}`
 
 const read = (key, empty) => { try { return JSON.parse(localStorage.getItem(key)) ?? empty } catch { return empty } }
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* storage blocked */ } }

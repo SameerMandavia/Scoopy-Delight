@@ -55,6 +55,19 @@ class ExtrasTest extends IntegrationTest {
     }
 
     @Test
+    void homePageShowsTheNewestReviewsOfAnyFlavour() throws Exception {
+        mvc.perform(get("/api/reviews/recent")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        String me = customer("a@x.com");
+        var flavours = List.of("vanilla-bean", "strawberry-swirl", "chocolate-fudge", "mint-chip", "mango-sorbet", "blueberry-bliss", "rose-kulfi");
+        for (String f : flavours) {
+            mvc.perform(send(post("/api/flavours/" + f + "/reviews"), me, Map.of("rating", 2, "text", "My words about " + f))).andExpect(status().isCreated());
+        }
+        mvc.perform(get("/api/reviews/recent")).andExpect(jsonPath("$.length()").value(6))
+                .andExpect(jsonPath("$[0].flavourId").value("rose-kulfi")).andExpect(jsonPath("$[0].rating").value(2))
+                .andExpect(jsonPath("$[0].userId").doesNotExist());
+    }
+
+    @Test
     void favouritesBelongToOneUser() throws Exception {
         String me = customer("a@x.com");
         for (int i = 0; i < 2; i++) {

@@ -6,4 +6,3 @@
 }
 [data-season='eid'] { --sd-btn-a: #0b6b49; --sd-btn-b: #08553a; }
 [data-season='eid'][data-theme='dark'] { --sd-pink-soft: #213c45; --sd-mint-soft: #2b3d4b; --sd-mango-soft: #4a3b36; --sd-purple-soft: #25364e; }
-[data-season='eid'] .hero { background: linear-gradient(160deg, var(--sd-pink-soft) 0%, var(--sd-cream) 45%, var(--sd-purple-soft) 100%); }

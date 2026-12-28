@@ -13,7 +13,15 @@ import org.springframework.stereotype.Repository;
 /** Reports are plain SQL: the database adds up, the app never loads every order. */
 @Repository
 class ReportRepository {
-    record Point(Instant at, long total) {
+    record Point(Instant at, long total, long orders) {
+    }
+
+    /** Money given away: by coupons and by points. */
+    record Savings(long coupons, long points) {
+    }
+
+    /** daysLeft: how long the stock lasts at the speed of the last 7 days; null when nothing was sold. */
+    record LowStock(String id, String name, int stock, Integer daysLeft) {
     }
 
     record TopFlavour(String name, long sold) {
@@ -31,13 +39,13 @@ class ReportRepository {
     /** Revenue per hour or day, cut in the shop's time zone. */
     List<Point> revenue(Instant from, String unit, String zone) {
         return db.sql("""
-                        SELECT date_trunc(:unit, placed_at, :zone) AS bucket, sum(total) AS total
+                        SELECT date_trunc(:unit, placed_at, :zone) AS bucket, sum(total) AS total, count(*) AS orders
                           FROM orders
                          WHERE placed_at >= :from AND status <> 'CANCELLED'
                          GROUP BY bucket
                          ORDER BY bucket""")
                 .param("unit", unit).param("zone", zone).param("from", Timestamp.from(from))
-                .query((rs, n) -> new Point(rs.getTimestamp("bucket").toInstant(), rs.getLong("total")))
+                .query((rs, n) -> new Point(rs.getTimestamp("bucket").toInstant(), rs.getLong("total"), rs.getLong("orders")))
                 .list();
     }
 
@@ -51,18 +59,55 @@ class ReportRepository {
         return counts;
     }
 
+    /**
+     * One row per flavour in every order. A sundae has no flavour_id but a list like "mint-chip,rose-kulfi":
+     * unnest turns that list into rows, so its scoops count for their flavours.
+     */
+    private static final String UNITS = """
+            WITH units AS (
+                SELECT coalesce(i.flavour_id, scoop.id) AS flavour_id, i.qty
+                  FROM order_items i
+                  JOIN orders o ON o.id = i.order_id
+                  LEFT JOIN LATERAL unnest(string_to_array(i.scoops, ',')) AS scoop(id) ON i.flavour_id IS NULL
+                 WHERE o.placed_at >= :from AND o.status <> 'CANCELLED' AND (:samples OR NOT o.sample))
+            """;
+
     List<TopFlavour> topFlavours(Instant from) {
-        return db.sql("""
-                        SELECT i.name, sum(i.qty) AS sold
-                          FROM order_items i
-                          JOIN orders o ON o.id = i.order_id
-                         WHERE o.placed_at >= :from AND o.status <> 'CANCELLED'
-                         GROUP BY i.name
-                         ORDER BY sold DESC, i.name
+        return db.sql(UNITS + """
+                        SELECT f.name, sum(u.qty) AS sold
+                          FROM units u
+                          JOIN flavours f ON f.id = u.flavour_id
+                         GROUP BY f.name
+                         ORDER BY sold DESC, f.name
                          LIMIT 5""")
+                .param("samples", true)
                 .param("from", Timestamp.from(from))
                 .query((rs, n) -> new TopFlavour(rs.getString("name"), rs.getLong("sold")))
                 .list();
+    }
+
+    /** Few left, or gone within two days at the speed of the last 7 days. Sample orders never touched stock, so they do not count. */
+    List<LowStock> lowStock(int few, Instant weekAgo) {
+        return db.sql(UNITS + """
+                        , week AS (SELECT flavour_id, sum(qty) AS sold FROM units GROUP BY flavour_id)
+                        SELECT f.id, f.name, f.stock, floor(f.stock * 7.0 / w.sold)::int AS days_left
+                          FROM flavours f
+                          LEFT JOIN week w ON w.flavour_id = f.id
+                         WHERE f.stock <= :few OR f.stock * 7.0 / w.sold < 2
+                         ORDER BY f.stock, days_left NULLS LAST, f.name""")
+                .param("samples", false).param("few", few).param("from", Timestamp.from(weekAgo))
+                .query((rs, n) -> new LowStock(rs.getString("id"), rs.getString("name"), rs.getInt("stock"),
+                        rs.getObject("days_left", Integer.class)))
+                .list();
+    }
+
+    Savings savings(Instant from) {
+        return db.sql("""
+                        SELECT coalesce(sum(discount), 0) AS coupons, coalesce(sum(points_used), 0) AS points
+                          FROM orders WHERE placed_at >= :from AND status <> 'CANCELLED'""")
+                .param("from", Timestamp.from(from))
+                .query((rs, n) -> new Savings(rs.getLong("coupons"), rs.getLong("points")))
+                .single();
     }
 
     Instant firstOrderAt() {

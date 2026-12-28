@@ -41,5 +41,6 @@ public class RefreshToken {
     UUID getFamilyId() { return familyId; }
     Instant getExpiresAt() { return expiresAt; }
     boolean isRevoked() { return revokedAt != null; }
+    boolean revokedAfter(Instant time) { return revokedAt != null && revokedAt.isAfter(time); }
     void revoke() { this.revokedAt = Instant.now(); }
 }

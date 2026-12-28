@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Container, Modal } from 'react-bootstrap'
 import { FLAVOURS, LOW_STOCK, defaultPrice } from '../data/flavours'
@@ -6,17 +6,18 @@ import { useCatalog } from '../context/CatalogContext'
 import { api } from '../utils/api'
 import useApi from '../hooks/useApi'
 import LoadError from '../components/LoadError'
-import { STAGES, statusId, toOrder } from '../utils/orders'
+import { itemDetails, STAGES, statusId, toOrder } from '../utils/orders'
 import { formatINR, getSize } from '../utils/pricing'
+import { slotLabel } from '../utils/slots'
 import { downloadInvoice } from '../utils/invoice'
 import { AdminSkeleton } from '../components/Skeleton'
-import useBriefLoading from '../hooks/useBriefLoading'
 import Receipt from '../components/Receipt'
 import ThemedSelect from '../components/ThemedSelect'
+import AdminCoupons from '../components/AdminCoupons'
 import ThemesAdmin from '../components/ThemesAdmin'
 import { useToast } from '../context/ToastContext'
 
-const TABS = [['overview', 'Overview'], ['orders', 'Orders'], ['menu', 'Menu'], ['customers', 'Customers'], ['themes', 'Themes'], ['activity', 'Activity']]
+const TABS = [['overview', 'Overview'], ['orders', 'Orders'], ['menu', 'Menu'], ['coupons', 'Coupons'], ['customers', 'Customers'], ['themes', 'Themes'], ['activity', 'Activity']]
 const STATUS = [...STAGES.map((s) => ({ id: s.id, label: s.label })), { id: 'cancelled', label: 'Cancelled' }]
 const statusOf = statusId
 const STATUS_OPTS = STATUS.map((s) => ({ id: s.id, label: s.label, pill: s.id }))
@@ -38,24 +39,29 @@ export default function Admin() {
     }
   }
   const log = (message) => { send('/admin/activity', { method: 'POST', body: { message } }) }
+  // phones: the tab row scrolls sideways, so bring the open tab into view
+  const tabsRef = useRef(null)
+  useEffect(() => {
+    const row = tabsRef.current, on = row?.querySelector('[aria-current]')
+    if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - 16
+  }, [tab])
   const lowCount = FLAVOURS.filter((f) => f.stock <= LOW_STOCK).length
-  const loading = useBriefLoading(tab)
 
   return (
     <Container className="py-4 py-lg-5">
-      <h1 className="display-6 mb-3">Admin dashboard</h1>
-      <nav aria-label="Admin sections" className="d-flex flex-wrap gap-2 mb-4">
+      <h1 className="display-6 mb-3 plain-title">Admin dashboard</h1>
+      <nav ref={tabsRef} aria-label="Admin sections" className="admin-tabs">
         {TABS.map(([id, label]) => (
           <Link key={id} to={`/admin?tab=${id}`} className="chip text-decoration-none" aria-current={tab === id ? 'page' : undefined} data-active={tab === id}>{label}{id === 'menu' && lowCount > 0 && <span className="tab-badge" aria-label={` (${lowCount} low on stock)`}>{lowCount}</span>}</Link>
         ))}
       </nav>
-      {loading && <AdminSkeleton tab={tab} />}
-      {!loading && tab === 'overview' && <Overview send={send} />}
-      {!loading && tab === 'orders' && <Orders send={send} />}
-      {!loading && tab === 'menu' && <MenuTab />}
-      {!loading && tab === 'customers' && <Customers />}
-      {!loading && tab === 'themes' && <ThemesAdmin log={log} />}
-      {!loading && tab === 'activity' && <Activity />}
+      {tab === 'overview' && <Overview send={send} />}
+      {tab === 'orders' && <Orders send={send} />}
+      {tab === 'menu' && <MenuTab />}
+      {tab === 'coupons' && <AdminCoupons />}
+      {tab === 'customers' && <Customers />}
+      {tab === 'themes' && <ThemesAdmin log={log} />}
+      {tab === 'activity' && <Activity />}
     </Container>
   )
 }
@@ -72,14 +78,14 @@ const rangeStart = (r) => (r === 'today' ? startOfToday() : r === 'all' ? 0 : Da
 /** Chart buckets for the selected range: 3-hour slots for today, days for 7/30, weeks for all time. */
 function buckets(range, firstAt) {
   const fmt = (t, o) => new Date(t).toLocaleDateString('en-IN', o)
-  if (range === 'today') { const s = startOfToday(); return Array.from({ length: 8 }, (_, i) => ({ from: s + i * 3 * 3600000, to: s + (i + 1) * 3 * 3600000, label: `${i * 3}h`, total: 0 })) }
+  if (range === 'today') { const s = startOfToday(); return Array.from({ length: 8 }, (_, i) => ({ from: s + i * 3 * 3600000, to: s + (i + 1) * 3 * 3600000, label: `${i * 3}h`, total: 0, orders: 0 })) }
   if (range === 'all') {
     const first = firstAt ? Date.parse(firstAt) : Date.now()
     const weeks = Math.min(12, Math.max(4, Math.ceil((Date.now() - first) / (7 * DAY))))
-    return Array.from({ length: weeks }, (_, i) => { const to = startOfToday() + DAY - (weeks - 1 - i) * 7 * DAY; return { from: to - 7 * DAY, to, label: fmt(to - 7 * DAY, { day: 'numeric', month: 'short' }), total: 0 } })
+    return Array.from({ length: weeks }, (_, i) => { const to = startOfToday() + DAY - (weeks - 1 - i) * 7 * DAY; return { from: to - 7 * DAY, to, label: fmt(to - 7 * DAY, { day: 'numeric', month: 'short' }), total: 0, orders: 0 } })
   }
   const n = Number(range), end = startOfToday() + DAY
-  return Array.from({ length: n }, (_, i) => { const from = end - (n - i) * DAY; return { from, to: from + DAY, label: n === 7 ? fmt(from, { weekday: 'short' }) : fmt(from, { day: 'numeric' }), total: 0 } })
+  return Array.from({ length: n }, (_, i) => { const from = end - (n - i) * DAY; return { from, to: from + DAY, label: n === 7 ? fmt(from, { weekday: 'short' }) : fmt(from, { day: 'numeric' }), total: 0, orders: 0 } })
 }
 
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -92,18 +98,20 @@ function Overview({ send }) {
   const change = async (method, done) => { if (await send('/admin/sample-orders', { method }, done)) reload() }
 
   if (error) return <LoadError error={error} onRetry={reload} />
-  const report = data ?? { points: [], statusCounts: {}, topFlavours: [], hasSamples: false, customers: 0 }
+  const report = data ?? { points: [], statusCounts: {}, topFlavours: [], hasSamples: false, customers: 0, savings: { coupons: 0, points: 0 }, lowStock: [] }
   const count = (id) => report.statusCounts[id.toUpperCase()] ?? 0
   const orderCount = Object.values(report.statusCounts).reduce((a, b) => a + b, 0)
   const liveCount = orderCount - count('cancelled')
   const revenue = report.points.reduce((s, x) => s + x.total, 0)
   const bars = buckets(range, report.firstOrderAt)
-  report.points.forEach((x) => { const at = Date.parse(x.at); const b = bars.find((k) => at >= k.from && at < k.to); if (b) b.total += x.total })
+  report.points.forEach((x) => { const at = Date.parse(x.at); const b = bars.find((k) => at >= k.from && at < k.to); if (b) { b.total += x.total; b.orders += x.orders } })
   const max = Math.max(1, ...bars.map((b) => b.total))
   const topList = report.topFlavours.map((x) => [x.name, x.sold])
   const counts = STATUS.map((s) => [s.label, s.id, count(s.id)])
   const hasSample = report.hasSamples
-  const low = FLAVOURS.filter((f) => f.stock <= LOW_STOCK).sort((a, b) => a.stock - b.stock)
+  const low = report.lowStock
+  const { coupons, points } = report.savings
+  const sold = bars.filter((b) => b.orders)
   const rangeLabel = RANGES.find((r) => r[0] === range)[1].toLowerCase()
   const dense = bars.length > 12
 
@@ -115,6 +123,16 @@ function Overview({ send }) {
         </div>
         <span className="small text-soft" role="status">{data ? `${orderCount} order${orderCount === 1 ? '' : 's'} in this range` : 'Loading…'}</span>
       </div>
+      {!data ? <AdminSkeleton /> : <>
+      {low.length > 0 && (
+        <section className="stock-alert mb-4" aria-labelledby="low-h">
+          <h2 id="low-h" className="h5">{low.length === 1 ? '1 flavour needs' : `${low.length} flavours need`} more stock</h2>
+          <ul className="list-unstyled mb-2">
+            {low.map((f) => <li key={f.id}><strong>{f.name}</strong> <span>{f.stock === 0 ? 'Out of stock' : `${f.stock} left${f.daysLeft === null ? '' : f.daysLeft < 1 ? ', less than a day at this speed' : `, about ${f.daysLeft} day${f.daysLeft === 1 ? '' : 's'}`}`}</span></li>)}
+          </ul>
+          <Link to="/admin?tab=menu" className="btn btn-outline-scoop btn-sm">Update stock</Link>
+        </section>
+      )}
       <div className="stat-grid mb-4">
         <Stat label="Orders" value={orderCount} />
         <Stat label="Revenue" value={formatINR(revenue)} />
@@ -134,20 +152,21 @@ function Overview({ send }) {
                 </div>
               ))}
             </div>
+            {coupons + points > 0 && <p className="small text-soft mt-3 mb-0">Discounts given: {formatINR(coupons)} with coupons, {formatINR(points)} with points.</p>}
+            {sold.length > 0 && (
+              <details className="mt-2">
+                <summary>Show as a table</summary>
+                <table className="table table-sm mb-0"><thead><tr><th scope="col">{range === 'today' ? 'Time' : range === 'all' ? 'Week from' : 'Day'}</th><th scope="col" className="text-end">Orders</th><th scope="col" className="text-end">Revenue</th></tr></thead>
+                  <tbody>{sold.map((b) => <tr key={b.from}><th scope="row" className="fw-normal">{range === 'today' ? b.label : new Date(b.from).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</th><td className="text-end">{b.orders}</td><td className="text-end">{formatINR(b.total)}</td></tr>)}</tbody></table>
+              </details>
+            )}
           </section>
         </div>
         <div className="col-lg-5">
           <section className="panel mb-4" aria-labelledby="top-h">
             <h2 id="top-h" className="h5">Top flavours</h2>
-            {topList.length ? <ol className="mb-0 ps-3">{topList.map(([n, q]) => <li key={n}>{n} <span className="text-soft">· {q} sold</span></li>)}</ol> : <p className="text-soft mb-0">No orders in this range.</p>}
+            {topList.length ? <ol className="mb-0 ps-3">{topList.map(([n, q]) => <li key={n}><span className="d-flex justify-content-between"><span>{n}</span><strong>{q} sold</strong></span></li>)}</ol> : <p className="text-soft mb-0">No orders in this range.</p>}
           </section>
-          {low.length > 0 && (
-            <section className="panel mb-4" aria-labelledby="low-h">
-              <h2 id="low-h" className="h5">Needs attention</h2>
-              <ul className="list-unstyled mb-2">{low.map((f) => <li key={f.id} className="d-flex justify-content-between align-items-center"><span>{f.name}</span><span className={`status-pill ${f.stock === 0 ? 's-cancelled' : 's-preparing'}`}>{f.stock === 0 ? 'Out of stock' : `Low: ${f.stock} left`}</span></li>)}</ul>
-              <Link to="/admin?tab=menu" className="small">Update stock</Link>
-            </section>
-          )}
           <section className="panel" aria-labelledby="st-h">
             <h2 id="st-h" className="h5">Order status</h2>
             <ul className="list-unstyled mb-0">{counts.map(([l, id, n]) => <li key={id} className="d-flex justify-content-between align-items-center"><span className={`status-pill s-${id}`}>{l}</span><strong>{n}</strong></li>)}</ul>
@@ -158,6 +177,7 @@ function Overview({ send }) {
         <button type="button" className="btn btn-outline-scoop" onClick={() => change('POST', 'Added 24 sample orders.')}>Add sample orders</button>
         {hasSample && <button type="button" className="btn btn-outline-scoop" onClick={() => change('DELETE', 'Removed sample orders.')}>Remove sample orders</button>}
       </div>
+      </>}
     </>
   )
 }
@@ -218,7 +238,7 @@ function Orders({ send }) {
           <button type="button" className="btn btn-scoop" disabled={!total} onClick={exportAll}>Export CSV</button>
         </div>
       </div>
-      {error ? <LoadError error={error} onRetry={reload} /> : loading && !data ? <div className="panel" role="status">Loading orders…</div> : total === 0 ? <div className="panel">No orders match. Place one from the shop, or add sample orders on the Overview tab.</div> : (
+      {error ? <LoadError error={error} onRetry={reload} /> : loading && !data ? <AdminSkeleton tab="orders" /> : total === 0 ? <div className="panel">No orders match. Place one from the shop, or add sample orders on the Overview tab.</div> : (
         <>
           {picked.length > 0 && (
             <div className="bulk-bar" role="region" aria-label="Bulk actions">
@@ -230,7 +250,7 @@ function Orders({ send }) {
             </div>
           )}
           <div className="table-responsive panel p-0">
-            <table className="table admin-table align-middle mb-0">
+            <table className="table admin-table at-orders align-middle mb-0">
               <caption className="visually-hidden">Orders, page {cur} of {pages}</caption>
               <thead><tr><th scope="col" style={{ width: 44 }}><input type="checkbox" className="form-check-input" checked={allOnPage} onChange={toggleAll} aria-label="Select all orders on this page" /></th><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Items</th><th scope="col">Total</th><th scope="col">Status</th></tr></thead>
               <tbody>
@@ -241,11 +261,12 @@ function Orders({ send }) {
                       <button type="button" className="btn btn-link p-0 fw-semibold" onClick={() => setOpenId(o.id)} aria-haspopup="dialog" aria-label={`View details for order ${o.id}`}>{o.id}</button>
                       {o.sample && <span className="tag ms-1">sample</span>}
                       <div className="small text-soft fw-normal">{new Date(o.placedAt).toLocaleString()}</div>
+                      {o.slotStart && <div className="small">Deliver {slotLabel(o.slotStart)}</div>}
                     </th>
-                    <td>{o.name}<div className="small text-soft">{o.phone ?? ''}</div></td>
-                    <td className="small">{o.items.map((i) => `${i.qty}× ${i.name}`).join(', ')}</td>
-                    <td>{formatINR(o.total)}</td>
-                    <td><span className={`status-pill s-${statusOf(o)}`}>{STATUS.find((s) => s.id === statusOf(o)).label}</span></td>
+                    <td data-label="Customer">{o.name}<div className="small text-soft">{o.phone ?? ''}</div></td>
+                    <td data-label="Items">{o.items.map((i) => `${i.qty}× ${i.name}`).join(', ')}</td>
+                    <td data-label="Total">{formatINR(o.total)}</td>
+                    <td data-label="Status"><span className={`status-pill s-${statusOf(o)}`}>{STATUS.find((s) => s.id === statusOf(o)).label}</span></td>
                   </tr>
                 ))}
               </tbody>
@@ -267,11 +288,12 @@ function Orders({ send }) {
               <dl className="mb-3 small">
                 <dt>Customer</dt><dd>{open.name} · {open.phone ?? 'no phone'}</dd>
                 <dt>Placed</dt><dd>{new Date(open.placedAt).toLocaleString()}</dd>
+                <dt>Delivery time</dt><dd>{open.slotStart ? slotLabel(open.slotStart) : 'As soon as possible'}</dd>
                 <dt>Delivery address</dt><dd className="mb-0">{open.address}, PIN {open.pin}</dd>
               </dl>
               <h3 className="h6">Items</h3>
               <ul className="list-unstyled small mb-2">
-                {open.items.map((it, i) => <li key={i} className="d-flex justify-content-between"><span>{it.qty} × {it.name} ({getSize(it.size).label})</span><span>{formatINR(it.unit * it.qty)}</span></li>)}
+                {open.items.map((it, i) => <li key={i} className="d-flex justify-content-between"><span>{it.qty} × {it.name} ({getSize(it.size).label}){itemDetails(it) && <small className="d-block text-soft">{itemDetails(it)}</small>}</span><span>{formatINR(it.unit * it.qty)}</span></li>)}
               </ul>
               <p className="d-flex justify-content-between border-top pt-2 fw-semibold"><span>Total</span><span className="price">{formatINR(open.total)}</span></p>
               <span id="od-status-l" className="form-label fw-semibold d-block">Status</span>
@@ -318,26 +340,26 @@ function MenuTab() {
   return (
     <>
       <div className="table-responsive panel p-0">
-        <table className="table admin-table align-middle mb-0">
+        <table className="table admin-table at-menu align-middle mb-0">
           <caption className="visually-hidden">Menu items</caption>
           <thead><tr><th scope="col">Flavour</th><th scope="col">Price (small)</th><th scope="col">Stock</th><th scope="col">Available</th></tr></thead>
           <tbody>
             {FLAVOURS.map((f) => (
               <tr key={f.id}>
                 <th scope="row"><Link to={`/menu/${f.id}`}>{f.name}</Link><div className="small text-soft fw-normal">{f.category}{f.price !== defaultPrice(f.id) && ` \u00B7 default \u20B9${defaultPrice(f.id)}`}</div></th>
-                <td style={{ maxWidth: 170 }}>
+                <td data-label="Price (small)">
                   <div className="input-group input-group-sm price-input">
                     <span className="input-group-text" aria-hidden="true">{'\u20B9'}</span>
                     <input type="number" min="1" className="form-control no-spin" aria-label={`Price for ${f.name}`} value={draft(f.id, 'price') ?? f.price} onChange={(e) => setDraft(f.id, 'price', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && commitPrice(f)} onBlur={() => commitPrice(f)} />
                   </div>
                 </td>
-                <td>
+                <td data-label="Stock">
                   <div className="d-flex align-items-center gap-2 flex-wrap">
                     <input type="number" min="0" className="form-control form-control-sm no-spin stock-input" aria-label={`Stock for ${f.name}`} value={draft(f.id, 'stock') ?? f.stock} onChange={(e) => setDraft(f.id, 'stock', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && commitStock(f)} onBlur={() => commitStock(f)} />
                     {f.stock === 0 ? <span className="status-pill s-cancelled">Out of stock</span> : f.stock <= LOW_STOCK ? <span className="status-pill s-preparing">Low stock</span> : null}
                   </div>
                 </td>
-                <td>
+                <td data-label="Available">
                   <div className="form-check form-switch mb-0">
                     <input id={`av-${f.id}`} type="checkbox" role="switch" className="form-check-input" checked={!f.soldOut} onChange={(e) => patch(f, { soldOut: !e.target.checked })} />
                     <label htmlFor={`av-${f.id}`} className="form-check-label small">{f.soldOut ? 'Sold out' : 'In stock'}<span className="visually-hidden"> {f.name}</span></label>
@@ -358,7 +380,7 @@ function Activity() {
   const [size, setSize] = useState(50)
   const { data, error, loading, reload } = useApi(`/admin/activity?size=${size}`)
   if (error) return <LoadError error={error} onRetry={reload} />
-  if (loading) return <div className="panel" role="status">Loading…</div>
+  if (loading) return <AdminSkeleton tab="list" />
   return (
     <>
       <p className="text-soft mb-3">{data.total} change{data.total === 1 ? '' : 's'} made in the admin area, newest first.</p>
@@ -378,17 +400,17 @@ function Customers() {
   const [page, setPage] = useState(0)
   const { data, error, loading, reload } = useApi(`/admin/customers?page=${page}&size=20`)
   if (error) return <LoadError error={error} onRetry={reload} />
-  if (loading) return <div className="panel" role="status">Loading…</div>
+  if (loading) return <AdminSkeleton tab="list" />
   const pages = Math.max(1, Math.ceil(data.total / data.size))
   return (
     <>
       <div className="table-responsive panel p-0">
-        <table className="table admin-table align-middle mb-0">
+        <table className="table admin-table at-people align-middle mb-0">
           <caption className="visually-hidden">Registered users</caption>
           <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Joined</th><th scope="col">Orders</th></tr></thead>
           <tbody>
             {data.items.map((u) => (
-              <tr key={u.id}><th scope="row">{u.name}</th><td>{u.email}</td><td><span className="tag">{u.role.toLowerCase()}</span></td><td>{new Date(u.createdAt).toLocaleDateString()}</td><td>{u.orders}</td></tr>
+              <tr key={u.id}><th scope="row">{u.name}</th><td data-label="Email">{u.email}</td><td data-label="Role"><span className="tag">{u.role.toLowerCase()}</span></td><td data-label="Joined">{new Date(u.createdAt).toLocaleDateString()}</td><td data-label="Orders">{u.orders}</td></tr>
             ))}
           </tbody>
         </table>

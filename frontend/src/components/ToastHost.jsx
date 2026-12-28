@@ -1,7 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion'
+import { useT } from '../context/LanguageContext'
 import { useToast } from '../context/ToastContext'
 
 export default function ToastHost() {
+  const { t: text, tr } = useT()
   const { toasts, dismiss, pause, resume } = useToast()
   return (
     <div className="toast-host" role="status" aria-live="polite" aria-atomic="false">
@@ -21,13 +23,13 @@ export default function ToastHost() {
             onBlur={() => resume(t.id)}
             onKeyDown={(e) => { if (e.key === 'Escape') dismiss(t.id) }}
           >
-            <span className="flex-grow-1">{t.message}</span>
+            <span className="flex-grow-1">{tr(t.message)}</span>
             {t.actions.map((a) => (
               <button key={a.label} type="button" className="sd-toast-btn" onClick={() => { a.onClick(); dismiss(t.id) }}>
                 {a.label}
               </button>
             ))}
-            <button type="button" className="sd-toast-close" aria-label="Dismiss notification" onClick={() => dismiss(t.id)}>×</button>
+            <button type="button" className="sd-toast-close" aria-label={text('toast.close', 'Dismiss notification')} onClick={() => dismiss(t.id)}>×</button>
           </motion.div>
         ))}
       </AnimatePresence>

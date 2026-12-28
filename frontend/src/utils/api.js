@@ -3,6 +3,9 @@ const HINT = 'scoopy-delight:signed-in:v1' // only says "try to restore a sessio
 
 let accessToken = null // kept in memory on purpose: nothing a script can read from storage
 
+/** What to show for a failed request: the problem of each field, or the one message. `tr` puts it in the app's language. */
+export const errorText = (e, tr) => (e.errors ? Object.values(e.errors).map(tr).join(' ') : tr(e.message))
+
 export class ApiError extends Error {
   constructor(status, message, errors) {
     super(message)

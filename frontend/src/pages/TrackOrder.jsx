@@ -4,12 +4,16 @@ import { Container } from 'react-bootstrap'
 import { motion } from 'framer-motion'
 import { FaCheck } from 'react-icons/fa'
 import { useSeason } from '../context/SeasonContext'
-import { stageAt, STAGES, toOrder } from '../utils/orders'
+import { itemDetails, stageAt, STAGES, toOrder } from '../utils/orders'
 import { useAuth } from '../context/AuthContext'
 import useApi from '../hooks/useApi'
 import LoadError from '../components/LoadError'
-import { formatINR, getSize } from '../utils/pricing'
+import { formatINR, getSize, sizeName } from '../utils/pricing'
 import { TrackSkeleton } from '../components/Skeleton'
+import { slotLabel } from '../utils/slots'
+import { sundaeImage } from '../utils/sundaeImage'
+import SundaeCone from '../components/SundaeCone'
+import { getFlavour } from '../data/flavours'
 import RateOrder from '../components/RateOrder'
 import { useT } from '../context/LanguageContext'
 import { useSound } from '../context/SoundContext'
@@ -23,13 +27,38 @@ function Lookup({ notFound }) {
       <h1 className="display-6 mb-3">{t('track.title', 'Track your order')}</h1>
       <form className="panel" onSubmit={(e) => { e.preventDefault(); if (code.trim()) navigate(`/track/${code.trim().toUpperCase()}`) }}>
         <label htmlFor="order-id" className="form-label fw-semibold">{t('track.number', 'Order number')}</label>
-        <input id="order-id" className="form-control mb-2" placeholder="e.g. SD7K3M9QPA" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" aria-describedby={notFound ? 'order-err' : undefined} aria-invalid={!!notFound} />
-        {notFound && <p id="order-err" className="invalid-msg" role="alert">We couldn’t find order {notFound}.</p>}
-        <p className="small text-soft">The order number is on your confirmation and receipt.</p>
+        <input id="order-id" className="form-control mb-2" placeholder={t('track.eg', 'e.g. {code}', { code: 'SD7K3M9QPA' })} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" aria-describedby={notFound ? 'order-err' : undefined} aria-invalid={!!notFound} />
+        {notFound && <p id="order-err" className="invalid-msg" role="alert">{t('track.none', 'We couldn’t find order {code}.', { code: notFound })}</p>}
+        <p className="small text-soft">{t('track.where', 'The order number is on your confirmation and receipt.')}</p>
         <button type="submit" className="btn btn-scoop w-100">{t('track.button', 'Track order')}</button>
       </form>
     </Container>
   )
+}
+
+const scoopsOf = (it) => (it.scoops?.length ? it.scoops : Array(getSize(it.size).scoops).fill(it.id)).slice(0, 3)
+
+/** One small picture per item; a tap shows that one big. One big cone at a time, because every 3D canvas costs the phone a lot. */
+function OrderPicks({ items, value, onChange }) {
+  const { t, tr } = useT()
+  if (items.length < 2) return null
+  return (
+    <div className="order-picks" role="group" aria-label={t('track.items', 'Items in this order')}>
+      {items.map((it, i) => (
+        <button key={i} type="button" aria-pressed={i === value} onClick={() => onChange(i)} aria-label={[`${it.qty} × ${tr(it.name)}`, sizeName(it.size, t), itemDetails(it, tr)].filter(Boolean).join(', ')}>
+          <img src={sundaeImage({ ...it, scoops: scoopsOf(it) })} alt="" width="60" height="60" />
+          {it.qty > 1 && <span aria-hidden="true">{it.qty}×</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** One item of the order, built up as the order moves on: empty cone, scoops, toppings and a sleeve (a spoon for a cup) for the road, confetti. Decoration: the text beside it says the same. */
+function OrderCone({ item: it, step }) {
+  if (!it) return null
+  const colors = scoopsOf(it).map((id) => getFlavour(id)?.color ?? '#f6dfa4')
+  return <div className="order-cone" aria-hidden="true"><SundaeCone vessel={it.vessel} scoops={colors.length} colors={step > 0 ? colors : []} toppings={step > 1 ? it.toppings ?? [] : []} wrapped={step > 1} party={step === STAGES.length - 1} /></div>
 }
 
 export default function TrackOrder() {
@@ -37,8 +66,10 @@ export default function TrackOrder() {
   const { ready } = useAuth() // wait, so your own order comes back with its address
   const { data, error, loading, reload } = useApi(id && ready ? `/orders/${encodeURIComponent(id)}` : null, { every: 5000 })
   const order = data ? toOrder(data) : null
+  const [pick, setPick] = useState(0) // which item is shown big
+  useEffect(() => setPick(0), [id])
   const { play } = useSound()
-  const { t } = useT()
+  const { t, tr, locale } = useT()
   const seasonId = useSeason().season
   const xmas = seasonId === 'christmas'
   const rainy = seasonId === 'rainy'
@@ -68,9 +99,9 @@ export default function TrackOrder() {
   if (state.cancelled) {
     return (
       <Container className="py-5" style={{ maxWidth: 560 }}>
-        <h1 className="display-6">Order {order.id}</h1>
-        <p className="panel" role="status">❌ This order was cancelled by the shop. Please contact us if you have questions.</p>
-        <Link to="/contact" className="btn btn-scoop">Contact us</Link>
+        <h1 className="display-6">{t('track.order', 'Order {code}', { code: order.id })}</h1>
+        <p className="panel" role="status">{t('track.cancelled', 'This order was cancelled by the shop. Please contact us if you have questions.')}</p>
+        <Link to="/contact" className="btn btn-scoop">{t('contact.title', 'Contact us')}</Link>
       </Container>
     )
   }
@@ -78,39 +109,44 @@ export default function TrackOrder() {
   const road = state.done ? 1 : (state.idx + 0.85 * (1 - Math.exp(-secs / 20))) / (STAGES.length - 1)
   return (
     <Container className="py-4 py-lg-5" style={{ maxWidth: 720 }}>
-      <h1 className="display-6 mb-1">Order {order.id}</h1>
-      <p className="text-soft">Placed for {order.name} · {formatINR(order.total)}</p>
-
-      <div className="panel mb-4">
+      <section className="track-now">
+        <div className="track-text">
+        <h1>{t(`st.${stage.id}`, stage.label)}</h1>
+        <p className="fs-5 mb-0">{t(`st.${stage.id}.t`, stage.text)}</p>
+        {!state.done && <p className="mb-0"><strong>{t('track.next', 'Next:')}</strong> {t(`st.${STAGES[state.idx + 1].id}`, STAGES[state.idx + 1].label)}. {t('track.auto', 'This page updates by itself.')}</p>}
+        {!state.done && order.slotStart && <p className="mb-0"><strong>{t('slot.arrives', 'Delivery time:')}</strong> {slotLabel(order.slotStart, locale)}</p>}
+        <p className="visually-hidden" role="status">{t(`st.${stage.id}`, stage.label)}</p>
+        <OrderPicks items={order.items} value={pick} onChange={setPick} />
+        </div>
+        <OrderCone key={`${order.id}-${pick}`} item={order.items[pick]} step={state.idx} />
         <div className={`track-road${xmas ? ' xmas' : rainy ? ' rainy' : ''}`} aria-hidden="true">
           <div className="track-fill" style={{ width: `${road * 100}%` }} />
           <motion.span className="track-rider" animate={{ left: `${road * 100}%` }} transition={{ type: 'spring', stiffness: 60, damping: 18 }}>
             <span className={state.done ? undefined : 'track-bob'}>{state.done ? (xmas ? '🎄' : '🏠') : (xmas ? '🛷' : rainy ? '☔🛵' : '🛵')}</span>
           </motion.span>
         </div>
-        <p className="h5 mt-4 mb-1" role="status" aria-live="polite">{stage.emoji} {t(`st.${stage.id}`, stage.label)}</p>
-        <p className="text-soft mb-0">{t(`st.${stage.id}.t`, stage.text)} {!state.done && <span>This page updates by itself.</span>}</p>
-      </div>
+        <ol className="track-steps list-unstyled" aria-label={t('track.progress', 'Order progress')}>
+          {STAGES.map((s, i) => (
+            <li key={s.id} className={i < state.idx ? 'done' : i === state.idx ? 'current' : ''} aria-current={i === state.idx ? 'step' : undefined}>
+              <span className="dot" aria-hidden="true">{i <= state.idx ? <FaCheck /> : i + 1}</span>
+              <span>{t(`st.${s.id}`, s.label)}<span className="visually-hidden">{i < state.idx ? t('steps.isDone', ' (complete)') : i === state.idx ? t('steps.isNow', ' (current)') : t('steps.isNext', ' (upcoming)')}</span></span>
+            </li>
+          ))}
+        </ol>
+      </section>
 
       {state.done && !state.cancelled && <RateOrder order={order} />}
 
-      <ol className="track-steps list-unstyled panel" aria-label="Order progress">
-        {STAGES.map((s, i) => (
-          <li key={s.id} className={i < state.idx ? 'done' : i === state.idx ? 'current' : ''} aria-current={i === state.idx ? 'step' : undefined}>
-            <span className="dot" aria-hidden="true">{i <= state.idx ? <FaCheck /> : i + 1}</span>
-            <span><strong>{t(`st.${s.id}`, s.label)}</strong><span className="visually-hidden">{i < state.idx ? ' (complete)' : i === state.idx ? ' (current)' : ' (upcoming)'}</span></span>
-          </li>
-        ))}
-      </ol>
-
       <div className="panel">
-        <h2 className="h5">Items</h2>
-        <ul className="list-unstyled small mb-2">
-          {order.items.map((it, i) => <li key={i} className="d-flex justify-content-between"><span>{it.qty} × {it.name} ({getSize(it.size).label})</span><span>{formatINR(it.unit * it.qty)}</span></li>)}
+        <h2 className="h5">{t('track.order', 'Order {code}', { code: order.id })}</h2>
+        <p className="text-soft mb-3">{t('track.for', 'For {name}', { name: order.name })}</p>
+        <ul className="list-unstyled mb-2">
+          {order.items.map((it, i) => <li key={i} className="d-flex justify-content-between"><span>{it.qty} × {tr(it.name)} ({sizeName(it.size, t)}){itemDetails(it, tr) && <small className="d-block text-soft">{itemDetails(it, tr)}</small>}</span><span>{formatINR(it.unit * it.qty)}</span></li>)}
+          <li className="d-flex justify-content-between border-top mt-2 pt-2 fw-bold"><span>{t('cart.total', 'Total')}</span><span>{formatINR(order.total)}</span></li>
         </ul>
-        <p className="small text-soft mb-0">{order.address ? `Delivering to ${order.address} (${order.pin}).` : `Delivering to PIN ${order.pin}. Log in to the account that ordered to see the full address.`}</p>
+        <p className="text-soft mb-0">{order.address ? t('track.to', 'Delivering to {address} ({pin}).', order) : t('track.toPin', 'Delivering to PIN {pin}. Log in to the account that ordered to see the full address.', order)}</p>
       </div>
-      <div className="mt-4 d-flex gap-2 flex-wrap"><Link to="/menu" className="btn btn-scoop">Order more</Link><Link to="/track" className="btn btn-outline-scoop">Track another order</Link></div>
+      <div className="mt-4 d-flex gap-2 flex-wrap"><Link to="/menu" className="btn btn-outline-scoop">{t('co.more', 'Order more')}</Link><Link to="/track" className="btn btn-outline-scoop">{t('track.other', 'Track another order')}</Link></div>
     </Container>
   )
 }

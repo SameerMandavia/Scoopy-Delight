@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
 import { useAuth } from './AuthContext'
+import { useT } from './LanguageContext'
 import { useCart } from './CartContext'
 import { useToast } from './ToastContext'
 import { useUI } from './UIContext'
@@ -36,6 +37,7 @@ function buildFrames(from, to, steps = 24) {
 export function FlyProvider({ children }) {
   const { addItem, removeQty, count } = useCart()
   const { show } = useToast()
+  const { t, tr } = useT()
   const { openCart } = useUI()
   const { play } = useSound()
   const { reduceMotion } = useEffects()
@@ -53,16 +55,16 @@ export function FlyProvider({ children }) {
    * of the image from `sourceEl` to the cart icon. Positions are read at call time.
    */
   const addToCart = useCallback(
-    ({ id, size = 'small', toppings = [], qty = 1, scoops = [], name, sourceEl, imageSrc }) => {
+    ({ id, size = 'small', toppings = [], qty = 1, scoops = [], vessel, name, sourceEl, imageSrc }) => {
       if (isAdmin) { show({ message: 'Admin accounts can’t place orders. Log out to shop as a customer.' }); return }
-      if (getFlavour(id)?.soldOut) { show({ message: `${getFlavour(id).name} is sold out right now.` }); return }
-      addItem(id, size, toppings, qty, scoops) // never waits for the animation
+      if (getFlavour(id)?.soldOut) { show({ message: t('card.soldNow', '{name} is sold out right now.', { name: tr(getFlavour(id).name) }) }); return }
+      addItem(id, size, toppings, qty, scoops, vessel) // never waits for the animation
       play('pop')
       show({
-        message: `${qty} × ${name ?? getFlavour(id)?.name ?? 'Item'} added to cart`,
+        message: t('cart.addedToast', '{n} × {name} added to cart', { n: qty, name: tr(name ?? getFlavour(id)?.name ?? 'Item') }),
         actions: [
-          { label: 'Undo', onClick: () => removeQty(id, size, toppings, qty, scoops) },
-          { label: 'View cart', onClick: openCart },
+          { label: t('adr.undo', 'Undo'), onClick: () => removeQty(id, size, toppings, qty, scoops, vessel) },
+          { label: t('cart.view', 'View cart'), onClick: openCart },
         ],
       })
 
@@ -121,7 +123,7 @@ export function FlyProvider({ children }) {
         land()
       }
     },
-    [addItem, removeQty, show, openCart, play, reduceMotion, isAdmin],
+    [addItem, removeQty, show, openCart, play, reduceMotion, isAdmin, t, tr],
   )
 
   const value = useMemo(

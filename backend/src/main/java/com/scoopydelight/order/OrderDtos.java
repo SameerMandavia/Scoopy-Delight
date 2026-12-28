@@ -21,6 +21,7 @@ public final class OrderDtos {
             @NotBlank @Size(max = 10) String size,
             @Size(max = 6) List<@NotBlank @Size(max = 20) String> toppings,
             @Size(max = 3) List<@NotBlank @Size(max = 40) String> scoops,
+            @Pattern(regexp = "cone|cup", message = "Choose a cone or a cup.") String vessel, // null = cone
             @Min(1) @Max(10) int qty) {
     }
 
@@ -32,30 +33,32 @@ public final class OrderDtos {
             @NotNull @Pattern(regexp = "[1-9]\\d{5}", message = "Enter a valid 6-digit PIN code.") String pin,
             @Size(max = 20) String coupon,
             Integer expectedTotal,
+            Instant slotStart, // null = deliver now
+            boolean usePoints, // yes or no: the server decides how many
             @NotEmpty(message = "Your cart is empty.") @Size(max = 30) List<@Valid @NotNull ItemRequest> items) {
     }
 
-    public record ItemResponse(String id, String name, int qty, String size, int unit, List<String> toppings, List<String> scoops) {
+    public record ItemResponse(String id, String name, int qty, String size, int unit, List<String> toppings, List<String> scoops, String vessel) {
         static ItemResponse of(OrderItem i) {
             return new ItemResponse(i.getFlavourId() == null ? Pricing.CUSTOM_SUNDAE : i.getFlavourId(), i.getName(),
-                    i.getQty(), i.getSize(), i.getUnitPrice(), i.getToppings(), i.getScoops());
+                    i.getQty(), i.getSize(), i.getUnitPrice(), i.getToppings(), i.getScoops(), i.getVessel());
         }
     }
 
     public record OrderResponse(String code, OrderStatus status, Instant placedAt, String customerName, String phone,
-            String address, String pin, int subtotal, int discount, int delivery, int total, String coupon,
-            boolean sample, UUID userId, List<ItemResponse> items) {
+            String address, String pin, int subtotal, int discount, int pointsUsed, int delivery, int total, String coupon,
+            boolean sample, UUID userId, Instant slotStart, List<ItemResponse> items) {
         static OrderResponse of(CustomerOrder o) {
             return new OrderResponse(o.getCode(), o.getStatus(), o.getPlacedAt(), o.getCustomerName(), o.getPhone(),
-                    o.getAddress(), o.getPin(), o.getSubtotal(), o.getDiscount(), o.getDelivery(), o.getTotal(),
-                    o.getCouponCode(), o.isSample(), o.getUserId(), o.getItems().stream().map(ItemResponse::of).toList());
+                    o.getAddress(), o.getPin(), o.getSubtotal(), o.getDiscount(), o.getPointsUsed(), o.getDelivery(), o.getTotal(),
+                    o.getCouponCode(), o.isSample(), o.getUserId(), o.getSlotStart(), o.getItems().stream().map(ItemResponse::of).toList());
         }
 
         /** For someone who only knows the order number: no phone, no address, first name only. */
         static OrderResponse limited(CustomerOrder o) {
             return new OrderResponse(o.getCode(), o.getStatus(), o.getPlacedAt(), o.getCustomerName().split("\\s+")[0], null,
-                    null, o.getPin(), o.getSubtotal(), o.getDiscount(), o.getDelivery(), o.getTotal(),
-                    o.getCouponCode(), o.isSample(), null, o.getItems().stream().map(ItemResponse::of).toList());
+                    null, o.getPin(), o.getSubtotal(), o.getDiscount(), o.getPointsUsed(), o.getDelivery(), o.getTotal(),
+                    o.getCouponCode(), o.isSample(), null, o.getSlotStart(), o.getItems().stream().map(ItemResponse::of).toList());
         }
     }
 

@@ -1,14 +1,12 @@
 package com.scoopydelight.order;
 
-import com.scoopydelight.common.ApiException;
 import com.scoopydelight.common.CurrentUser;
 import com.scoopydelight.common.PageResponse;
+import com.scoopydelight.common.Zones;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
 import com.scoopydelight.order.OrderDtos.StatusUpdate;
 import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
-import java.time.DateTimeException;
-import java.time.ZoneId;
 import java.util.Map;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
@@ -50,16 +48,10 @@ class AdminOrderController {
     @GetMapping("/orders/export")
     ResponseEntity<byte[]> export(@RequestParam(required = false) String q,
             @RequestParam(required = false) OrderStatus status, @RequestParam(defaultValue = "Asia/Kolkata") String zone) {
-        ZoneId zoneId;
-        try {
-            zoneId = ZoneId.of(zone);
-        } catch (DateTimeException e) {
-            throw ApiException.badRequest("Unknown time zone.");
-        }
         return ResponseEntity.ok()
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"scoopy-orders.csv\"")
-                .body(service.csv(q, status, zoneId).getBytes(StandardCharsets.UTF_8));
+                .body(service.csv(q, status, Zones.named(zone)).getBytes(StandardCharsets.UTF_8));
     }
 
     @PostMapping("/sample-orders")

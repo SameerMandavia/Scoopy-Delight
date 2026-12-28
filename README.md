@@ -20,6 +20,8 @@ cd backend && mvn spring-boot:run     # http://localhost:8080
 cd frontend && npm run dev            # http://localhost:5173  <- open this
 ```
 
+**Showing the shop to someone?** Follow [DEMO.md](DEMO.md) (5 minutes).
+
 **Demo admin:** `admin@scoopy.demo`, password = `ADMIN_PASSWORD` in `backend/.env`.
 The admin is created on the first start. Changing the variable later does not change the password.
 
@@ -36,14 +38,18 @@ CI (`.github/workflows/ci.yml`) runs the same on GitHub.
 
 ## Shop rules (enforced by the server: `order/Pricing.java`)
 Small +0, Medium +40, Large +80, toppings +20 each (rupees). Delivery 49, free when items after discount are above 499.
-Coupons SCOOP10, RAIN10, XMAS10: 10% off items. Admin accounts cannot shop. Each order takes stock.
+Coupons SCOOP10, RAIN10, XMAS10: 10% off items (change them in Admin > Coupons). Admin accounts cannot shop. Each order takes stock.
+Delivery slots: one hour each, today and tomorrow, inside opening hours. Each takes `SLOT_CAPACITY` orders (`backend/.env`, 8 if missing).
+"Deliver now" works only while the shop is open. Hours are in `slot/SlotService.java` and `frontend/src/data/config.js`; change both.
+Scoop points: 1 point per 10 rupees paid for items, given when the order is delivered. 1 point = 1 rupee off, up to half the items' price.
+A cancelled order gives back its stock, slot, coupon use and points.
 Guests can order; with only an order number you see status and items, not the address or phone.
 
 The frontend has a copy of the prices only to show totals. If they differ, the server refuses the order and says why.
 
 ## How it is secured
 - BCrypt passwords. Access token (JWT, 15 min) kept in memory.
-- Refresh token in an HttpOnly, SameSite=Strict cookie, stored hashed, replaced on every use. Reuse ends the session.
+- Refresh token in an HttpOnly, SameSite=Strict cookie, stored hashed, replaced on every use. Reuse ends the session, except within 30 seconds, when the browser most likely missed the answer.
 - CSRF token on `/api/auth/**` (the only place a cookie is used).
 - Login limit: 5 tries a minute per email, 30 per address. Kept in memory (one server only).
 - Before putting it online: use https, set `COOKIE_SECURE=true`, `CORS_ORIGINS`, `API_DOCS=false`.
@@ -64,7 +70,7 @@ Where things live (under `frontend/`): `src/data/seasons.js` (registry: names, p
 The setting is stored on the server (`/api/theme`), so every visitor sees it within a minute.
 
 ## Reviews, favourites, notifications
-Only signed-in customers can write reviews, one per flavour; the admin can delete any. Favourites and order notifications follow the account to any device.
+Only signed-in customers can write reviews, one per flavour; the admin can delete any. The reviews marked "Sample review" come from `frontend/src/data/sampleReviews.js`; take them out before a real opening. Favourites and order notifications follow the account to any device.
 
 ## Deploy (Neon + Render + Vercel)
 1. **Neon:** create a PostgreSQL database.

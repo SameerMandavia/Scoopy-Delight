@@ -10,10 +10,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -32,6 +34,7 @@ public class AuthService {
     public record Session(AuthResponse body, String refreshToken) {
     }
 
+    private static final Duration GRACE = Duration.ofSeconds(30);
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final UserRepository users;
@@ -86,34 +89,50 @@ public class AuthService {
         return open(user, UUID.randomUUID());
     }
 
-    /** One use per refresh token. A used token coming back means it was copied: end that whole login. */
+    /**
+     * One use per refresh token. A used token that comes back later was probably copied: end that whole login.
+     * Within {@link #GRACE} it is far more likely that the browser never got our answer (page reloaded, connection lost),
+     * so it gets a new token, and the one that went missing stops working.
+     */
     @Transactional(noRollbackFor = ApiException.class)
     public Session refresh(String raw) {
-        RefreshToken token = raw == null ? null : tokens.findByTokenHash(sha256(raw)).orElse(null);
+        RefreshToken token = raw == null ? null : findLocked(sha256(raw)).orElse(null);
+        Instant now = Instant.now();
         if (token == null) {
             throw expired();
         }
         if (token.isRevoked()) {
-            tokens.revokeFamily(token.getFamilyId(), Instant.now());
+            // no live token left means this login was logged out or ended: then there is no second chance
+            boolean lostAnswer = token.revokedAfter(now.minus(GRACE)) && tokens.existsByFamilyIdAndRevokedAtIsNull(token.getFamilyId());
+            tokens.revokeFamily(token.getFamilyId(), now);
+            if (!lostAnswer) {
+                throw expired();
+            }
+        }
+        if (token.getExpiresAt().isBefore(now)) {
             throw expired();
         }
-        if (token.getExpiresAt().isBefore(Instant.now())) {
-            throw expired();
+        if (!token.isRevoked()) {
+            token.revoke();
         }
-        token.revoke();
         return open(token.getUser(), token.getFamilyId());
     }
 
     @Transactional
     public void logout(String raw) {
         if (raw != null) {
-            tokens.findByTokenHash(sha256(raw)).ifPresent(t -> tokens.revokeFamily(t.getFamilyId(), Instant.now()));
+            findLocked(sha256(raw)).ifPresent(t -> tokens.revokeFamily(t.getFamilyId(), Instant.now()));
         }
     }
 
     @Transactional(readOnly = true)
     public UserResponse me(UUID id) {
         return users.findById(id).map(UserResponse::of).orElseThrow(AuthService::expired);
+    }
+
+    private Optional<RefreshToken> findLocked(String hash) {
+        tokens.familyOf(hash).ifPresent(tokens::lockFamily);
+        return tokens.findByTokenHash(hash);
     }
 
     private Session open(User user, UUID familyId) {

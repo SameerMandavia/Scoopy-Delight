@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Container, Row, Col } from 'react-bootstrap'
 import { FaTrash, FaTag } from 'react-icons/fa'
@@ -7,17 +7,21 @@ import QuantityStepper from '../components/QuantityStepper'
 import EmptyState from '../components/EmptyState'
 import CheckoutSteps from '../components/CheckoutSteps'
 import Recommendations from '../components/Recommendations'
+import StockNote, { StockStop } from '../components/StockNote'
+import StickyBar from '../components/StickyBar'
+import useStickyBuy from '../hooks/useStickyBuy'
 import DeliveryProgress from '../components/DeliveryProgress'
 import { useT } from '../context/LanguageContext'
 import { useCart } from '../context/CartContext'
-import { TOPPINGS } from '../data/config'
-import { formatINR, getSize } from '../utils/pricing'
+import { formatINR, sizeName } from '../utils/pricing'
+import { itemDetails } from '../utils/orders'
 
 export function OrderSummary({ totals, coupon }) {
   const { t } = useT()
   const rows = [
     [t('cart.items', 'Items total'), formatINR(totals.subtotal)],
-    ...(coupon ? [[`${t('cart.discount', 'Discount')} (${coupon})`, `-${formatINR(totals.discount)}`]] : []),
+    ...(totals.discount ? [[`${t('cart.discount', 'Discount')} (${coupon.code})`, `-${formatINR(totals.discount)}`]] : []),
+    ...(totals.pointsUsed ? [[t('pts.title', 'Scoop points'), `-${formatINR(totals.pointsUsed)}`]] : []),
     [t('cart.delivery', 'Delivery'), totals.delivery === 0 ? t('cart.free', 'FREE') : formatINR(totals.delivery)],
   ]
   return (
@@ -37,11 +41,13 @@ export function OrderSummary({ totals, coupon }) {
 }
 
 export default function Cart() {
-  const { lines, totals, coupon, setQty, removeItem, applyCoupon, removeCoupon } = useCart()
+  const { lines, totals, coupon, blocked, setQty, removeItem, applyCoupon, removeCoupon } = useCart()
   const [code, setCode] = useState('')
   const [msg, setMsg] = useState(null) // {ok, text}
+  const payRef = useRef(null)
+  const stickyOn = useStickyBuy(payRef, lines.length > 0)
   const navigate = useNavigate()
-  const { t } = useT()
+  const { t, tr } = useT()
 
   if (lines.length === 0) {
     return (
@@ -51,11 +57,14 @@ export default function Cart() {
     )
   }
 
-  const submitCoupon = (e) => {
+  const submitCoupon = async (e) => {
     e.preventDefault()
-    if (!code.trim()) return setMsg({ ok: false, text: 'Enter a coupon code first.' })
-    if (applyCoupon(code)) { setMsg({ ok: true, text: 'Coupon applied - 10% off your items!' }); setCode('') }
-    else setMsg({ ok: false, text: 'That coupon code is not valid.' })
+    if (!code.trim()) return setMsg({ ok: false, text: t('cart.codeFirst', 'Enter a coupon code first.') })
+    try {
+      const { percent } = await applyCoupon(code)
+      setMsg({ ok: true, text: t('cart.applied', '{p}% off your items.', { p: percent }) })
+      setCode('')
+    } catch (err) { setMsg({ ok: false, text: err.message }) }
   }
 
 
@@ -65,31 +74,31 @@ export default function Cart() {
       <h1 className="display-6 mb-4">{t('cart.title', 'Your Cart')}</h1>
       <Row className="g-4">
         <Col lg={8}>
-          <ul className="list-unstyled d-grid gap-3 mb-0">
+          <ul className="list-unstyled line-list mb-0">
             {lines.map((l) => (
-              <li key={l.key} className="panel p-3">
+              <li key={l.key}>
                 <div className="d-flex gap-3">
                   <Link to={l.href} className="flex-shrink-0" style={{ width: 96 }} tabIndex={-1} aria-hidden="true">
                     <SafeImage src={l.flavour.image} alt="" className="rounded-4 w-100 h-auto" style={{ aspectRatio: '1', objectFit: 'cover' }} />
                   </Link>
                   <div className="flex-grow-1 min-w-0">
                     <div className="d-flex justify-content-between gap-2">
-                      <h2 className="h5 mb-1"><Link to={l.href} className="text-reset text-decoration-none">{l.flavour.name}</Link></h2>
-                      <button type="button" className="btn btn-sm text-danger p-1" onClick={() => removeItem(l.key)} aria-label={`Remove ${l.flavour.name} (${getSize(l.size).label}) from cart`}>
+                      <h2 className="h5 mb-1"><Link to={l.href} className="text-reset text-decoration-none">{tr(l.flavour.name)}</Link></h2>
+                      <button type="button" className="btn icon-btn" onClick={() => removeItem(l.key)} aria-label={t('cart.dropFrom', 'Remove {name} ({size}) from cart', { name: tr(l.flavour.name), size: sizeName(l.size, t) })}>
                         <FaTrash aria-hidden="true" />
                       </button>
                     </div>
                     <p className="small text-soft mb-2">
-                      {l.scoopLabel && <>{l.scoopLabel} · </>}{getSize(l.size).label}
-                      {l.toppings.length > 0 && ` · ${l.toppings.map((t) => TOPPINGS.find((x) => x.id === t)?.label).join(', ')}`}
+                      {[sizeName(l.size, t), itemDetails(l, tr)].filter(Boolean).join(' · ')}
                     </p>
                     <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                      <QuantityStepper value={l.qty} onChange={(q) => setQty(l.key, q)} label={`${l.flavour.name} quantity`} />
+                      <QuantityStepper value={l.qty} onChange={(q) => setQty(l.key, q)} label={t('cart.qtyOf', '{name} quantity', { name: tr(l.flavour.name) })} />
                       <div className="text-end">
                         <div className="price">{formatINR(l.unit * l.qty)}</div>
-                        {l.qty > 1 && <div className="small text-soft">{formatINR(l.unit)} each</div>}
+                        {l.qty > 1 && <div className="small text-soft">{t('cart.each', '{p} each', { p: formatINR(l.unit) })}</div>}
                       </div>
                     </div>
+                    <StockNote line={l} />
                   </div>
                 </div>
               </li>
@@ -98,32 +107,36 @@ export default function Cart() {
         </Col>
 
         <Col lg={4}>
-          <div className="panel position-sticky" style={{ top: 96 }}>
-            <h2 className="h5 mb-3">Order summary</h2>
+          <div className="panel stick-lg">
+            <h2 className="h5 mb-3">{t('cart.summary', 'Order summary')}</h2>
 
             <form onSubmit={submitCoupon} className="mb-3" noValidate>
-              <label htmlFor="coupon" className="form-label small fw-semibold"><FaTag aria-hidden="true" /> Coupon code</label>
+              <label htmlFor="coupon" className="form-label small fw-semibold"><FaTag aria-hidden="true" /> {t('cart.coupon', 'Coupon code')}</label>
               {coupon ? (
                 <div className="d-flex justify-content-between align-items-center bg-success-subtle rounded-4 p-2 ps-3">
-                  <span><strong>{coupon}</strong> applied</span>
-                  <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => { removeCoupon(); setMsg(null) }}>Remove</button>
+                  <span><strong>{coupon.code}</strong> {t('cart.added', 'added')}</span>
+                  <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => { removeCoupon(); setMsg(null) }}>{t('cart.remove', 'Remove')}</button>
                 </div>
               ) : (
                 <div className="input-group">
-                  <input id="coupon" className="form-control" style={{ borderRadius: '1rem 0 0 1rem' }} value={code} onChange={(e) => setCode(e.target.value)} placeholder="SCOOP10" autoComplete="off" aria-describedby="coupon-msg" />
-                  <button className="btn btn-scoop" style={{ borderRadius: '0 1rem 1rem 0' }} type="submit">Apply</button>
+                  <input id="coupon" className="form-control" style={{ borderRadius: '1rem 0 0 1rem' }} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" aria-describedby="coupon-msg" />
+                  <button className="btn btn-scoop" style={{ borderRadius: '0 1rem 1rem 0' }} type="submit">{t('cart.apply', 'Apply')}</button>
                 </div>
               )}
-              <span id="coupon-msg" role="status" className={`small d-block mt-1 ${msg?.ok ? 'text-success' : 'invalid-msg'}`}>{msg?.text}</span>
+              <span id="coupon-msg" role="status" className={`small d-block mt-1 ${msg?.ok && !totals.short ? 'text-success' : 'invalid-msg'}`}>{totals.short ? t('cart.short', 'Add items worth {n} more to use this coupon.', { n: formatINR(totals.short) }) : tr(msg?.text)}</span>
             </form>
 
             <OrderSummary totals={totals} coupon={coupon} />
             <div className="mt-3"><DeliveryProgress afterDiscount={totals.afterDiscount} /></div>
-            <button type="button" className="btn btn-scoop w-100 mt-3" onClick={() => navigate('/checkout')}>{t('cart.checkout', 'Proceed to Checkout')}</button>
+            <StockStop blocked={blocked} />
+            <button ref={payRef} type="button" className="btn btn-scoop btn-lg w-100 mt-3" disabled={blocked} onClick={() => navigate('/checkout')}>{t('cart.checkout', 'Proceed to Checkout')}</button>
           </div>
         </Col>
       </Row>
-      <Recommendations exclude={lines.map((l) => l.id)} seeds={lines.map((l) => l.id)} title="Add something more?" />
+      <Recommendations exclude={lines.map((l) => l.id)} seeds={lines.map((l) => l.id)} title={t('cart.moreTitle', 'Add something more?')} />
+      <StickyBar show={stickyOn} label={t('cart.total', 'Total')} amount={totals.total}>
+        <button type="button" className="btn btn-scoop" disabled={blocked} onClick={() => navigate('/checkout')}>{t('cart.go', 'Checkout')}</button>
+      </StickyBar>
     </Container>
   )
 }
