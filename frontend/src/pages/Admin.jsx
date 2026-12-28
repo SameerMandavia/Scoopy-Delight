@@ -78,14 +78,14 @@ const rangeStart = (r) => (r === 'today' ? startOfToday() : r === 'all' ? 0 : Da
 /** Chart buckets for the selected range: 3-hour slots for today, days for 7/30, weeks for all time. */
 function buckets(range, firstAt) {
   const fmt = (t, o) => new Date(t).toLocaleDateString('en-IN', o)
-  if (range === 'today') { const s = startOfToday(); return Array.from({ length: 8 }, (_, i) => ({ from: s + i * 3 * 3600000, to: s + (i + 1) * 3 * 3600000, label: `${i * 3}h`, total: 0 })) }
+  if (range === 'today') { const s = startOfToday(); return Array.from({ length: 8 }, (_, i) => ({ from: s + i * 3 * 3600000, to: s + (i + 1) * 3 * 3600000, label: `${i * 3}h`, total: 0, orders: 0 })) }
   if (range === 'all') {
     const first = firstAt ? Date.parse(firstAt) : Date.now()
     const weeks = Math.min(12, Math.max(4, Math.ceil((Date.now() - first) / (7 * DAY))))
-    return Array.from({ length: weeks }, (_, i) => { const to = startOfToday() + DAY - (weeks - 1 - i) * 7 * DAY; return { from: to - 7 * DAY, to, label: fmt(to - 7 * DAY, { day: 'numeric', month: 'short' }), total: 0 } })
+    return Array.from({ length: weeks }, (_, i) => { const to = startOfToday() + DAY - (weeks - 1 - i) * 7 * DAY; return { from: to - 7 * DAY, to, label: fmt(to - 7 * DAY, { day: 'numeric', month: 'short' }), total: 0, orders: 0 } })
   }
   const n = Number(range), end = startOfToday() + DAY
-  return Array.from({ length: n }, (_, i) => { const from = end - (n - i) * DAY; return { from, to: from + DAY, label: n === 7 ? fmt(from, { weekday: 'short' }) : fmt(from, { day: 'numeric' }), total: 0 } })
+  return Array.from({ length: n }, (_, i) => { const from = end - (n - i) * DAY; return { from, to: from + DAY, label: n === 7 ? fmt(from, { weekday: 'short' }) : fmt(from, { day: 'numeric' }), total: 0, orders: 0 } })
 }
 
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -98,18 +98,20 @@ function Overview({ send }) {
   const change = async (method, done) => { if (await send('/admin/sample-orders', { method }, done)) reload() }
 
   if (error) return <LoadError error={error} onRetry={reload} />
-  const report = data ?? { points: [], statusCounts: {}, topFlavours: [], hasSamples: false, customers: 0 }
+  const report = data ?? { points: [], statusCounts: {}, topFlavours: [], hasSamples: false, customers: 0, savings: { coupons: 0, points: 0 }, lowStock: [] }
   const count = (id) => report.statusCounts[id.toUpperCase()] ?? 0
   const orderCount = Object.values(report.statusCounts).reduce((a, b) => a + b, 0)
   const liveCount = orderCount - count('cancelled')
   const revenue = report.points.reduce((s, x) => s + x.total, 0)
   const bars = buckets(range, report.firstOrderAt)
-  report.points.forEach((x) => { const at = Date.parse(x.at); const b = bars.find((k) => at >= k.from && at < k.to); if (b) b.total += x.total })
+  report.points.forEach((x) => { const at = Date.parse(x.at); const b = bars.find((k) => at >= k.from && at < k.to); if (b) { b.total += x.total; b.orders += x.orders } })
   const max = Math.max(1, ...bars.map((b) => b.total))
   const topList = report.topFlavours.map((x) => [x.name, x.sold])
   const counts = STATUS.map((s) => [s.label, s.id, count(s.id)])
   const hasSample = report.hasSamples
-  const low = FLAVOURS.filter((f) => f.stock <= LOW_STOCK).sort((a, b) => a.stock - b.stock)
+  const low = report.lowStock
+  const { coupons, points } = report.savings
+  const sold = bars.filter((b) => b.orders)
   const rangeLabel = RANGES.find((r) => r[0] === range)[1].toLowerCase()
   const dense = bars.length > 12
 
@@ -122,6 +124,15 @@ function Overview({ send }) {
         <span className="small text-soft" role="status">{data ? `${orderCount} order${orderCount === 1 ? '' : 's'} in this range` : 'Loading…'}</span>
       </div>
       {!data ? <AdminSkeleton /> : <>
+      {low.length > 0 && (
+        <section className="stock-alert mb-4" aria-labelledby="low-h">
+          <h2 id="low-h" className="h5">{low.length === 1 ? '1 flavour needs' : `${low.length} flavours need`} more stock</h2>
+          <ul className="list-unstyled mb-2">
+            {low.map((f) => <li key={f.id}><strong>{f.name}</strong> <span>{f.stock === 0 ? 'Out of stock' : `${f.stock} left${f.daysLeft === null ? '' : f.daysLeft < 1 ? ', less than a day at this speed' : `, about ${f.daysLeft} day${f.daysLeft === 1 ? '' : 's'}`}`}</span></li>)}
+          </ul>
+          <Link to="/admin?tab=menu" className="btn btn-outline-scoop btn-sm">Update stock</Link>
+        </section>
+      )}
       <div className="stat-grid mb-4">
         <Stat label="Orders" value={orderCount} />
         <Stat label="Revenue" value={formatINR(revenue)} />
@@ -141,6 +152,14 @@ function Overview({ send }) {
                 </div>
               ))}
             </div>
+            {coupons + points > 0 && <p className="small text-soft mt-3 mb-0">Discounts given: {formatINR(coupons)} with coupons, {formatINR(points)} with points.</p>}
+            {sold.length > 0 && (
+              <details className="mt-2">
+                <summary>Show as a table</summary>
+                <table className="table table-sm mb-0"><thead><tr><th scope="col">{range === 'today' ? 'Time' : range === 'all' ? 'Week from' : 'Day'}</th><th scope="col" className="text-end">Orders</th><th scope="col" className="text-end">Revenue</th></tr></thead>
+                  <tbody>{sold.map((b) => <tr key={b.from}><th scope="row" className="fw-normal">{range === 'today' ? b.label : new Date(b.from).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</th><td className="text-end">{b.orders}</td><td className="text-end">{formatINR(b.total)}</td></tr>)}</tbody></table>
+              </details>
+            )}
           </section>
         </div>
         <div className="col-lg-5">
@@ -148,13 +167,6 @@ function Overview({ send }) {
             <h2 id="top-h" className="h5">Top flavours</h2>
             {topList.length ? <ol className="mb-0 ps-3">{topList.map(([n, q]) => <li key={n}><span className="d-flex justify-content-between"><span>{n}</span><strong>{q} sold</strong></span></li>)}</ol> : <p className="text-soft mb-0">No orders in this range.</p>}
           </section>
-          {low.length > 0 && (
-            <section className="panel mb-4" aria-labelledby="low-h">
-              <h2 id="low-h" className="h5">Needs attention</h2>
-              <ul className="list-unstyled mb-2">{low.map((f) => <li key={f.id} className="d-flex justify-content-between align-items-center"><span>{f.name}</span><span className={`status-pill ${f.stock === 0 ? 's-cancelled' : 's-preparing'}`}>{f.stock === 0 ? 'Out of stock' : `Low: ${f.stock} left`}</span></li>)}</ul>
-              <Link to="/admin?tab=menu" className="small">Update stock</Link>
-            </section>
-          )}
           <section className="panel" aria-labelledby="st-h">
             <h2 id="st-h" className="h5">Order status</h2>
             <ul className="list-unstyled mb-0">{counts.map(([l, id, n]) => <li key={id} className="d-flex justify-content-between align-items-center"><span className={`status-pill s-${id}`}>{l}</span><strong>{n}</strong></li>)}</ul>

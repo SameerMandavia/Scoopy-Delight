@@ -366,4 +366,32 @@ class OrderTest extends IntegrationTest {
         setStatus(admin, jdbc.queryForObject("select code from orders", String.class), "CANCELLED", 200);
         order(null, cart);
     }
+
+    @Test
+    void theDashboardCountsSundaeScoopsAndWarnsBeforeStockRunsOut() throws Exception {
+        String admin = admin();
+        var sundae = Map.<String, Object>of("flavourId", "custom-sundae", "size", "medium", "qty", 3,
+                "scoops", List.of("mint-chip", "rose-kulfi"));
+        var cart = cart(sundae, item("mint-chip", "small", 10), item("mint-chip", "medium", 10));
+        cart.put("coupon", "SCOOP10");
+        int discount = order(null, cart).get("discount").asInt();
+        jdbc.update("update flavours set stock = 3 where id = 'mango-sorbet'"); // few left, never sold
+
+        // mint chip: 23 sold, 17 left = 5 days, so no warning yet
+        var report = read(mvc.perform(get("/api/admin/reports/overview").header("Authorization", admin)).andReturn());
+        assertThat(report.at("/topFlavours/0/name").asText()).isEqualTo("Mint Chip");
+        assertThat(report.at("/topFlavours/0/sold").asInt()).isEqualTo(23);
+        assertThat(report.at("/topFlavours/1/name").asText()).isEqualTo("Rose Kulfi");
+        assertThat(report.at("/points/0/orders").asInt()).isEqualTo(1);
+        assertThat(report.at("/savings/coupons").asInt()).isEqualTo(discount);
+        assertThat(report.get("lowStock").findValuesAsText("id")).containsExactly("mango-sorbet");
+        assertThat(report.at("/lowStock/0/daysLeft").isNull()).isTrue();
+
+        jdbc.update("update order_items set qty = 10");
+        jdbc.update("insert into order_items (order_id, flavour_id, name, unit_price, size, qty) select order_id, 'mint-chip', 'Mint Chip', 1, 'small', 10 from order_items, generate_series(1, 2)");
+        jdbc.update("update flavours set stock = 20 where id = 'mint-chip'"); // 90 sold in a week, 20 left = 1 day
+        report = read(mvc.perform(get("/api/admin/reports/overview").header("Authorization", admin)).andReturn());
+        assertThat(report.at("/lowStock/1/id").asText()).isEqualTo("mint-chip");
+        assertThat(report.at("/lowStock/1/daysLeft").asInt()).isEqualTo(1);
+    }
 }

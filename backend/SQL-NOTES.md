@@ -101,3 +101,8 @@ UPDATE coupons SET used = used + 1 WHERE code = :code AND active AND (usage_limi
 - Watch out for `NULL`: `used < NULL` is neither true nor false, so `usage_limit IS NULL OR ...` must be written out.
 - The migration fills `used` for old orders with a **correlated subquery**: for each coupon, count its orders.
 - An order takes its locks always in the same order: points, slot, coupon, stock. Cancelling does the same. Different orders could make two transactions wait for each other forever (a deadlock).
+
+## Dashboard queries (`ReportRepository`)
+- **Scoops inside sundaes**: a sundae stores `mint-chip,rose-kulfi` as text. `unnest(string_to_array(scoops, ','))` turns that into one row per scoop.
+  `LEFT JOIN LATERAL` runs it for each order item and keeps the items that are not sundaes.
+- **Low stock**: `stock * 7.0 / sold_in_7_days` = days left. With `7.0` instead of `7` the division keeps its decimals.

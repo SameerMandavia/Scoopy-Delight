@@ -5,6 +5,7 @@ import com.scoopydelight.common.PageResponse;
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import org.springframework.data.domain.Pageable;
@@ -17,8 +18,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/admin")
 class AdminReportController {
     record Overview(List<ReportRepository.Point> points, Map<String, Long> statusCounts,
-            List<ReportRepository.TopFlavour> topFlavours, Instant firstOrderAt, boolean hasSamples, long customers) {
+            List<ReportRepository.TopFlavour> topFlavours, Instant firstOrderAt, boolean hasSamples, long customers,
+            ReportRepository.Savings savings, List<ReportRepository.LowStock> lowStock) {
     }
+
+    private static final int FEW = 10; // same as LOW_STOCK in the frontend
 
     private final ReportRepository reports;
 
@@ -39,7 +43,8 @@ class AdminReportController {
         }
         Instant since = from == null || from.isBefore(Instant.EPOCH) ? Instant.EPOCH : from;
         return new Overview(reports.revenue(since, unit, zone), reports.statusCounts(since), reports.topFlavours(since),
-                reports.firstOrderAt(), reports.hasSamples(), reports.customerCount());
+                reports.firstOrderAt(), reports.hasSamples(), reports.customerCount(),
+                reports.savings(since), reports.lowStock(FEW, Instant.now().minus(7, ChronoUnit.DAYS)));
     }
 
     @GetMapping("/customers")

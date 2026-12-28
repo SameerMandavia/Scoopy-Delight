@@ -37,6 +37,9 @@ CI (`.github/workflows/ci.yml`) runs the same on GitHub.
 ## Shop rules (enforced by the server: `order/Pricing.java`)
 Small +0, Medium +40, Large +80, toppings +20 each (rupees). Delivery 49, free when items after discount are above 499.
 Coupons SCOOP10, RAIN10, XMAS10: 10% off items (change them in Admin > Coupons). Admin accounts cannot shop. Each order takes stock.
+Delivery slots: one hour each, today and tomorrow, inside opening hours. Each takes `SLOT_CAPACITY` orders (`backend/.env`, 8 if missing).
+Scoop points: 1 point per 10 rupees paid for items, given when the order is delivered. 1 point = 1 rupee off, up to half the items' price.
+A cancelled order gives back its stock, slot, coupon use and points.
 Guests can order; with only an order number you see status and items, not the address or phone.
 
 The frontend has a copy of the prices only to show totals. If they differ, the server refuses the order and says why.
