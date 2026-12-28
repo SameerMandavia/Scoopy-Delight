@@ -2,6 +2,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { newCustomer, order, place } from './client.js'
 import { addFromMenu, asAdmin, asCustomer, expect, test } from './ui.js'
 
+test.describe.configure({ mode: 'parallel' }) // every test makes its own customer, so they can run side by side
 const scan = async (page, where) => {
   await page.waitForLoadState('networkidle'); await page.waitForTimeout(500)
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()

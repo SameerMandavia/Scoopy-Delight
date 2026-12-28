@@ -8,8 +8,8 @@
   --sd-ink: #35152c; --sd-ink-soft: #67435a;
   --sd-surface: #fff; --sd-border: #ecdbd6; --sd-control: #8f7282; --sd-accent: #b01e52; --sd-tag-ink: #5a2455;
   --sd-star: #8a5a00; --sd-focus: #5a2455; --sd-error: #b3002f; --sd-nav-bg: rgba(255, 253, 250, .97);
-  --sd-font-display: 'Modak', 'Mukta', system-ui, sans-serif; /* one weight, big sizes only */
-  --sd-font-head: 'Mukta', system-ui, sans-serif; --sd-font-body: 'Mukta', system-ui, sans-serif;
+  --sd-font-display: 'Baloo 2', 'Poppins', system-ui, sans-serif; /* page titles, one weight (700) */
+  --sd-font-head: 'Poppins', system-ui, sans-serif; --sd-font-body: 'Poppins', system-ui, sans-serif;
   --sd-skel-a: #f3e6df; --sd-skel-b: #fdf8f4;
   /* design tokens: radius, spacing, state colours, gradients, focus */
   --sd-radius: 1.5rem; --sd-r-lg: var(--sd-radius); --sd-r-md: 1rem; --sd-r-sm: .6rem; --sd-r-pill: 999px;
@@ -20,7 +20,7 @@
   --sd-warn-bg: #fff0bd; --sd-warn-ink: #6b4400; --sd-bad-bg: #ffd9e0; --sd-bad-ink: #8c1d3f;
   --sd-shadow: 0 1px 3px rgba(53, 21, 44, .14);
   --sd-shadow-lg: 0 12px 32px rgba(53, 21, 44, .2);
-  --bs-body-font-family: var(--sd-font-body); --bs-body-font-size: 1.0625rem;
+  --bs-body-font-family: var(--sd-font-body); --bs-body-font-size: 1rem;
   --bs-body-color: var(--sd-ink);
   --bs-body-bg: var(--sd-cream);
   --bs-link-color: var(--sd-accent);
@@ -295,7 +295,7 @@ body, .sd-card, .panel, .sd-nav, .opt, .chip { transition: background-color .3s,
 .sd-toast-btn { min-height: 44px; }
 .skip-link.motion-skip { border: 0; font: inherit; } /* shares the left edge: only one skip link is focused at a time */
 .skip-link.motion-skip:focus { top: 1rem; }
-.state-pill { display: inline-block; min-width: 2.2em; padding: 0 .45em; margin-left: .25rem; border-radius: var(--sd-r-pill); background: rgba(255, 255, 255, .2); font-size: .75em; text-align: center; }
+.state-pill { display: inline-block; min-width: 2.2em; padding: 0 .45em; margin-left: .25rem; border-radius: var(--sd-r-pill); background: rgba(0, 0, 0, .25); font-size: .75em; text-align: center; }
 .btn-outline-scoop .state-pill { background: var(--sd-purple-soft); }
 .btn[aria-pressed='true'] .state-pill { background: var(--sd-mint); color: #0b3d2c; }
 .btn:disabled { opacity: .6; }

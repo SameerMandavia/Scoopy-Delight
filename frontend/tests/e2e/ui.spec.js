@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import { PASSWORD, adminToken, auth, call, code, email, newCustomer, order, place, rules } from './client.js'
 import { addFromMenu, asAdmin, asCustomer, expect, fillDelivery, flavour, isPhone, payButton, placed, test } from './ui.js'
 
+test.describe.configure({ mode: 'parallel' }) // every test makes its own customer, so they can run side by side
 const setStatus = async (c, status) => call('PATCH', '/api/admin/orders/status', { token: await adminToken(), body: { codes: [c], status } })
 const h1 = (page) => page.locator('main h1, #main h1, h1').first()
 
