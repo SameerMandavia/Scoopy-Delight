@@ -20,7 +20,8 @@
 .snow-edge { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
 .xmas-banner { background: linear-gradient(135deg, var(--sd-btn-a), var(--sd-btn-b)); color: #fff; padding: .65rem 0; font-size: .95rem; }
 .xmas-head { font-family: var(--sd-font-head); font-size: 1.05rem; }
-.xmas-code { border: 2px dashed #fff; background: transparent; color: #fff; border-radius: var(--sd-r-pill); padding: .1rem .9rem; font-family: var(--sd-font-head); letter-spacing: 2px; cursor: pointer; }
+.xmas-code { border: 2px dashed #fff; background: transparent; color: #fff; border-radius: var(--sd-r-pill); padding: .1rem .9rem; font-family: var(--sd-font-head); letter-spacing: 2px; cursor: pointer; position: relative; }
+.xmas-code::after { content: ''; position: absolute; inset: -9px 0; } /* a bigger place to tap */
 .xmas-code:hover { background: rgba(255, 255, 255, .18); }
 .xmas-code:focus-visible, .xmas-link:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .xmas-link { color: #fff; font-weight: 600; text-decoration: underline; }

@@ -88,18 +88,18 @@ export default function ThemesAdmin({ log }) {
           <h2 className="h5">Calendar schedule</h2>
           <p className="small text-soft">Use Preview on a row to see that theme on the whole site first. Each row is a window that repeats every year (MM-DD). Windows can run over New Year (12-20 to 01-05) and must not overlap. Festival dates move each year, so adjust them when needed.</p>
           <div className="table-responsive">
-            <table className="table admin-table align-middle mb-2">
+            <table className="table admin-table at-dates align-middle mb-2">
               <caption className="visually-hidden">Theme schedule</caption>
               <thead><tr><th scope="col" style={{ minWidth: 190 }}>Theme</th><th scope="col">From (MM-DD)</th><th scope="col">To (MM-DD)</th><th scope="col"><span className="visually-hidden">Preview or remove</span></th></tr></thead>
               <tbody>
                 {rows.map((r, i) => (
                   <tr key={i}>
                     <td data-label="Theme"><ThemedSelect id={`${uid}-t${i}`} labelledBy={`${uid}-tl${i}`} value={r.season} options={OPTIONS} onChange={(v) => setRow(i, { season: v })} /><span className="visually-hidden" id={`${uid}-tl${i}`}>Theme for row {i + 1}</span></td>
-                    <td>
+                    <td data-label="From (MM-DD)">
                       <input id={`${uid}-s${i}`} className={`form-control ${errs[i]?.start ? 'is-invalid' : ''}`} value={r.start} onChange={(e) => setRow(i, { start: e.target.value })} placeholder="10-30" maxLength={5} aria-label={`Row ${i + 1} start date, MM-DD`} aria-invalid={!!errs[i]?.start} aria-describedby={errs[i]?.start ? `${uid}-se${i}` : undefined} />
                       {errs[i]?.start && <span id={`${uid}-se${i}`} className="invalid-msg" role="alert">{errs[i].start}</span>}
                     </td>
-                    <td>
+                    <td data-label="To (MM-DD)">
                       <input id={`${uid}-e${i}`} className={`form-control ${errs[i]?.end || errs[i]?.row ? 'is-invalid' : ''}`} value={r.end} onChange={(e) => setRow(i, { end: e.target.value })} placeholder="11-12" maxLength={5} aria-label={`Row ${i + 1} end date, MM-DD`} aria-invalid={!!(errs[i]?.end || errs[i]?.row)} aria-describedby={errs[i]?.end || errs[i]?.row ? `${uid}-ee${i}` : undefined} />
                       {(errs[i]?.end || errs[i]?.row) && <span id={`${uid}-ee${i}`} className="invalid-msg" role="alert">{errs[i].end || errs[i].row}</span>}
                     </td>

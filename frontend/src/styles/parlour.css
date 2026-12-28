@@ -285,6 +285,9 @@ details[open] summary::before { content: '−'; }
   .at-people tbody tr { grid-template-columns: auto auto 1fr; }
   .at-people tbody th, .at-people td[data-label='Email'] { grid-column: 1 / -1; }
   .at-people td[data-label='Orders']::before { content: 'Orders: '; }
+  .at-dates tbody tr { grid-template-columns: 1fr 1fr; }
+  .at-dates td:first-child, .at-dates td:last-child { grid-column: 1 / -1; }
+  .at-dates td:nth-child(2)::before, .at-dates td:nth-child(3)::before { content: attr(data-label); display: block; font-size: .9rem; color: var(--sd-ink-soft); }
   .price-input { min-width: 0; }
 }
 
@@ -379,3 +382,13 @@ html[lang='hi'] :is(.front-title, .block-head h2, .menu-head h1, .offer h2, h1.d
 .stock-note p { margin: 0; color: var(--sd-error); font-size: .9rem; font-weight: 600; }
 .stock-note .btn { min-height: 44px; margin-top: .5rem; display: inline-flex; align-items: center; }
 .form-problem a { color: inherit; }
+
+/* ---- phones ---- */
+@media (max-width: 767.98px) {
+  .fl-top { flex-direction: column; gap: .1rem; } /* the stars go under the name: long names have no room beside them */
+  .footer .btn { max-width: 100%; padding-inline: .8rem; white-space: normal; }
+  .season-fx { opacity: .5; } /* fewer and paler decorations: on a small screen they cover the words */
+  .season-fx span:nth-child(n + 8) { display: none; }
+  html[data-season='christmas'] .cart-badge { top: auto; bottom: -4px; } /* the lights hang over the top corner */
+}
+@media (max-width: 349.98px) { .cone-pick { gap: .35rem; padding: 0; font-size: 1rem; } .cone-list .cone-go { right: 0; white-space: normal; } }

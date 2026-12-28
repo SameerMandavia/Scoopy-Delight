@@ -4,7 +4,7 @@ export const HI = {
   'nav.search': 'खोजें', 'nav.cart': 'कार्ट', 'nav.login': 'लॉग इन', 'nav.account': 'खाता', 'nav.dashboard': 'डैशबोर्ड', 'nav.favourites': 'पसंदीदा',
   'nav.notifications': 'सूचनाएँ', 'nav.language': 'भाषा बदलें',
   'footer.explore': 'देखें', 'footer.follow': 'हमें फ़ॉलो करें', 'footer.tagline': 'हाथ से बनी छोटे बैच की आइसक्रीम, हर सुबह ताज़ा बनी और मुस्कान के साथ घर तक।', 'footer.track': 'ऑर्डर ट्रैक करें',
-  'menu.title': 'हमारा मेन्यू', 'menu.search': 'फ्लेवर खोजें', 'menu.sort': 'क्रमबद्ध करें', 'menu.diet': 'आहार:', 'menu.maxPrice': 'अधिकतम कीमत (स्मॉल)',
+  'menu.title': 'हमारा मेन्यू', 'menu.find': 'खोजें', 'menu.search': 'फ्लेवर खोजें', 'menu.sort': 'क्रमबद्ध करें', 'menu.diet': 'आहार:', 'menu.maxPrice': 'अधिकतम कीमत (स्मॉल)',
   'menu.found': '{n} फ्लेवर मिले', 'menu.none': 'कोई फ्लेवर नहीं मिला', 'menu.noneText': 'कोई दूसरा शब्द खोजें या फ़िल्टर हटाएँ।', 'menu.clear': 'फ़िल्टर हटाएँ',
   'sort.featured': 'चुनिंदा', 'sort.priceAsc': 'कीमत: कम से ज़्यादा', 'sort.priceDesc': 'कीमत: ज़्यादा से कम', 'sort.rating': 'सबसे अच्छी रेटिंग',
   'diet.vegan': 'वीगन', 'diet.eggless': 'बिना अंडे', 'diet.nutFree': 'नट-फ्री', 'cat.All': 'सभी',

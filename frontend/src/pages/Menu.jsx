@@ -78,7 +78,7 @@ export default function Menu() {
             <div className="menu-search">
               <FaSearch aria-hidden="true" />
               <label htmlFor="search" className="visually-hidden">{t('menu.search', 'Search flavours')}</label>
-              <input id="search" type="search" className="form-control" placeholder={t('menu.search', 'Search flavours')} value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input id="search" type="search" className="form-control" placeholder={t('menu.find', 'Search')} value={query} onChange={(e) => setQuery(e.target.value)} />
             </div>
             <button type="button" className="chip menu-more" aria-expanded={open} aria-controls="menu-extra" onClick={() => setOpen((o) => !o)}>
               <FaSlidersH aria-hidden="true" /> {t('menu.more', 'Sort and price')}{extras > 0 && ` (${extras})`}
