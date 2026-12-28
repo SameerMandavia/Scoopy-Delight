@@ -51,12 +51,12 @@ test('auth: sign up, me, refresh, log out', async () => {
   const first = set.split(';')[0]
   const second = await auth('refresh', undefined, first)
   expect(second.status).toBe(200)
-  refused(await auth('refresh', undefined, first), 401) // used twice = stolen: the whole login ends
-  refused(await auth('refresh', undefined, second.cookies.find((c) => c.startsWith('sd_refresh=')).split(';')[0]), 401)
+  expect((await auth('refresh', undefined, first)).status).toBe(200) // again at once: the answer got lost (later is refused: see AuthTest.java)
   const again = await auth('login', { email: mail, password: PASSWORD })
   const cookie = again.cookies.find((c) => c.startsWith('sd_refresh=')).split(';')[0]
-  expect((await auth('logout', undefined, cookie)).status).toBe(204)
-  refused(await auth('refresh', undefined, cookie), 401)
+  const newer = (await auth('refresh', undefined, cookie)).cookies.find((c) => c.startsWith('sd_refresh=')).split(';')[0]
+  expect((await auth('logout', undefined, newer)).status).toBe(204)
+  for (const old of [cookie, newer]) refused(await auth('refresh', undefined, old), 401) // logged out means logged out
 })
 test('auth: nobody can sign up as admin', async () => {
   const r = await auth('signup', { name: 'Sneaky', email: email(), password: PASSWORD, role: 'ADMIN' })

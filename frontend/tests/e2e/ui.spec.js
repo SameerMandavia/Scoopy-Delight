@@ -215,6 +215,7 @@ test('after delivery: rate the order; the bell shows the news', async ({ page })
   await page.goto(`/track/${o.code}`); await page.locator('.star').nth(4).click(); await page.locator('textarea').first().fill('Very fresh mint, thank you!'); await page.getByRole('button', { name: 'Submit review' }).first().click(); await expect(page.getByText('Thanks for reviewing').first()).toBeVisible()
   if (isPhone(page)) await page.getByRole('button', { name: 'Open menu' }).click()
   await page.getByRole('button', { name: /^Notifications/ }).locator('visible=true').first().click(); const panel = page.locator('.notif-panel'); await expect(panel.getByRole('link')).toHaveCount(2)
+  for (const link of await panel.getByRole('link').all()) await link.click({ trial: true }) // really reachable, not behind something
   await panel.getByRole('button', { name: 'Clear all' }).click(); await expect.poll(async () => (await call('GET', '/api/me/notifications', { token: c.token })).json.length).toBe(0)
 })
 test('contact form: errors, then thanks', async ({ page }) => {

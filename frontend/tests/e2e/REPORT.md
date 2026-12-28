@@ -2,6 +2,23 @@
 
 Commit `377ad3d`, branch `ui-redesign`. Tested on a fresh clone with an empty temporary database. No application code was changed.
 
+## Update: all 13 problems are fixed
+
+Tested again the same day after the fixes:
+
+| Layer | Total | Passed | Failed |
+|---|---|---|---|
+| Backend tests (6 new) | 57 | 57 | 0 |
+| Frontend tests (1 new) | 121 | 121 | 0 |
+| API, browser and accessibility tests | 299 | 299 | 0 |
+
+- No 500 answers in 604 saved requests. Before: 6 in 697.
+- 84 quick double reloads: nobody was logged out. Before: 3.
+- Problem 1: a replaced login cookie works for 30 more seconds, but never after a log out.
+- Problem 12: unknown ids now give 404.
+
+Everything below describes the state **before** the fixes.
+
 ## Summary
 
 | Layer | Total | Passed | Failed | Skipped |
@@ -85,4 +102,4 @@ Browser and servers ran on the same computer, so real visitors will see slower p
 
 ## Evidence
 
-In `results/` next to this file (not in git; the next run replaces it): `api-log.jsonl` (requests and answers), `output.txt` (full error text), `failures/` (screenshots), `report.json`. To run again, see [README.md](README.md).
+In `results/` next to this file (not in git; each run replaces it, so it now shows the run after the fixes): `api-log.jsonl` (requests and answers), `output.txt` (full error text), `failures/` (screenshots), `report.json`. To run again, see [README.md](README.md).
