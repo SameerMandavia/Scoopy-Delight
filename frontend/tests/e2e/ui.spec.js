@@ -127,6 +127,15 @@ test('reviews that are not from customers are marked as samples', async ({ page 
   await page.goto('/'); await expect(page.locator('.quote')).toHaveCount(3); await expect(page.locator('.quote', { hasText: 'Sample review' })).toHaveCount(2); await expect(page.locator('.quote', { hasText: 'A real review' })).not.toContainText('Sample')
   await page.goto('/menu/mint-chip'); await expect(page.locator('.review-card', { hasText: 'Sample review' })).toHaveCount(4)
 })
+for (const width of [320, 360, 412]) test(`phone ${width} wide: nothing sticks out, the price above the bottom bar is not covered`, async ({ page }) => {
+  test.skip(!isPhone(page)); await page.setViewportSize({ width, height: 700 }); await addFromMenu(page, 'Butterscotch Crunch')
+  const o = (await place(order({ items: [{ flavourId: 'mint-chip', size: 'small', qty: 2 }, { flavourId: 'rose-kulfi', size: 'large', qty: 1 }] }))).json
+  const outside = (w) => { const found = [...document.querySelectorAll('header *, main *, footer *, nav *')].filter((e) => { if (e.closest('svg, canvas, .visually-hidden, [aria-hidden=true]') || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return false; const r = e.getBoundingClientRect(); if (!r.width || (r.right <= w - 8 && r.left >= -1) || (r.right <= w + 1 && !e.matches('.btn, .rating, .cone-pick'))) return false; for (let p = e.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX) || p.matches('.fixed-top, .bottom-nav')) return false; return r.right > w + 1 || (r.right > w - 8 && e.matches('.btn:not(.icon-btn), .rating, .cone-pick')) }); return found.map((e) => `${e.tagName}.${e.className}`).slice(0, 5) }
+  for (const p of ['/', '/menu', '/menu/mango-sorbet', '/build', '/cart', '/checkout', `/track/${o.code}`, '/about', '/contact', '/login', '/signup']) {
+    await page.goto(p); expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), p).toBeLessThanOrEqual(width); expect.soft(await page.evaluate(outside, width), p).toEqual([])
+    const bar = page.locator('.sticky-add'); if (await bar.count() && await page.locator('.bottom-nav').count()) expect.soft((await bar.boundingBox()).y + (await bar.boundingBox()).height, `${p}: bar`).toBeLessThanOrEqual((await page.locator('.bottom-nav').boundingBox()).y + 1)
+  }
+})
 test('fonts come with the app: nothing is asked from another site, English and Hindi', async ({ page }) => {
   const outside = []; page.on('request', (r) => { if (/^https?:/.test(r.url()) && new URL(r.url()).origin !== new URL(process.env.E2E_URL).origin) outside.push(r.url()) })
   const loaded = () => page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family.replaceAll('"', '')} ${f.weight} ${f.unicodeRange.startsWith('U+900') ? 'hindi' : 'latin'}`) })
