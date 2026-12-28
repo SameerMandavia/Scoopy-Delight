@@ -1,0 +1,270 @@
+import fs from 'node:fs'
+import { PASSWORD, adminToken, auth, call, code, email, newCustomer, order, place, rules } from './client.js'
+import { addFromMenu, asAdmin, asCustomer, expect, fillDelivery, flavour, isPhone, payButton, placed, test } from './ui.js'
+
+const setStatus = async (c, status) => call('PATCH', '/api/admin/orders/status', { token: await adminToken(), body: { codes: [c], status } })
+const h1 = (page) => page.locator('main h1, #main h1, h1').first()
+
+// ---------- accounts ----------
+test('sign up, stay logged in after a reload, log out, log in', async ({ page, watch }) => {
+  watch.allow(/HTTP 401 POST .*\/auth\/login/)
+  const mail = email()
+  await page.goto('/signup')
+  await page.locator('#name').fill('Meera Shah'); await page.locator('#email').fill(mail); await page.locator('#password').fill(PASSWORD); await page.locator('#confirm').fill(PASSWORD)
+  await page.locator('form button[type=submit]').last().click()
+  await expect(page).not.toHaveURL(/signup/)
+  await page.goto('/account'); await expect(h1(page)).toHaveText('Hi, Meera!')
+  await page.reload(); await expect(h1(page)).toHaveText('Hi, Meera!')
+  await page.getByRole('button', { name: 'Log out' }).click()
+  await expect(page.getByRole('button', { name: 'Log out' })).toHaveCount(0)
+  await page.waitForTimeout(500)
+  await page.goto('/account'); await expect(page).toHaveURL(/\/login/)
+  await page.locator('#email').fill(mail); await page.locator('#password').fill('Wrong1234'); await page.locator('form button[type=submit]').last().click()
+  await expect(page.getByRole('alert').first()).toContainText(/password/i)
+  await page.locator('#password').fill(PASSWORD); await page.locator('form button[type=submit]').last().click()
+  await expect(page).toHaveURL(/\/account/) // back to the page they wanted
+})
+for (const reducedMotion of ['reduce', 'no-preference']) test(`log out goes to the home page (motion: ${reducedMotion})`, async ({ page }) => {
+  await asCustomer(page); await page.emulateMedia({ reducedMotion }); await page.goto('/account'); await page.getByRole('button', { name: 'Log out' }).click()
+  await expect(page.getByRole('button', { name: 'Log out' })).toHaveCount(0); await page.waitForTimeout(1500)
+  await expect(page).toHaveURL(/\/$/)
+})
+test('leaving a page while the login is being renewed does not log you out', async ({ page, watch }) => {
+  watch.allow(/\/auth\/refresh/) // the last line below reports it more clearly
+  await asCustomer(page)
+  // The server swaps the login cookie, but the page is reloaded before the answer (with the new cookie) arrives.
+  // This happens with a quick double reload or a lost mobile connection. The request is made outside the browser, so the browser misses the answer.
+  let swapped; const done = new Promise((ok) => { swapped = ok })
+  await page.route('**/api/auth/refresh', async (route) => { const old = (await page.context().cookies(`${process.env.E2E_URL}/api/auth/refresh`)).find((c) => c.name === 'sd_refresh'); swapped((await auth('refresh', undefined, `sd_refresh=${old.value}`)).status) }, { times: 1 })
+  await page.reload({ waitUntil: 'commit' }); expect(await done).toBe(200)
+  await page.reload(); await expect(page.getByRole('heading', { name: 'Hi, Asha!' })).toBeVisible()
+})
+test('sign up: errors next to the fields, email already used', async ({ page, watch }) => {
+  watch.allow(/HTTP 409 POST .*\/auth\/signup/)
+  const c = await newCustomer()
+  await page.goto('/signup'); await page.locator('form button[type=submit]').last().click()
+  await expect(page.locator('.is-invalid').first()).toBeFocused(); expect(await page.locator('.is-invalid').count()).toBeGreaterThanOrEqual(3)
+  await page.locator('#name').fill('Meera Shah'); await page.locator('#email').fill(c.email); await page.locator('#password').fill(PASSWORD); await page.locator('#confirm').fill('Other1234')
+  await page.locator('form button[type=submit]').last().click(); await expect(page.locator('#confirm')).toHaveClass(/is-invalid/)
+  await page.locator('#confirm').fill(PASSWORD); await page.locator('form button[type=submit]').last().click()
+  await expect(page.getByRole('alert').filter({ hasText: 'already exists' })).toBeVisible()
+})
+test('sign up: the password rule is shown before you type', async ({ page }) => {
+  await page.goto('/signup'); await expect(page.getByText('At least 8 characters, with a letter and a number.')).toBeVisible()
+})
+test('admin page: guest goes to login, customer is refused', async ({ page }) => {
+  await page.goto('/admin'); await expect(page).toHaveURL(/\/login/)
+  await asCustomer(page); await page.goto('/admin'); await expect(h1(page)).toHaveText('Admins only')
+})
+
+// ---------- moving around ----------
+test('every link in the header, menu and footer opens a page', async ({ page }) => {
+  await page.goto('/'); if (isPhone(page)) await page.getByRole('button', { name: 'Open menu' }).click()
+  const links = [...new Set(await page.locator('a[href^="/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href').split('#')[0])))]
+  expect(links.length).toBeGreaterThan(6)
+  for (const href of links) { await page.goto(href); await expect(h1(page), href).toBeVisible(); await expect(h1(page), href).not.toContainText('404') }
+})
+test('clicking to another page; unknown pages; unknown flavour', async ({ page }) => {
+  await page.goto('/')
+  if (isPhone(page)) await page.getByRole('navigation', { name: 'Quick navigation' }).getByRole('link', { name: 'Menu' }).click()
+  else await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Menu', exact: true }).click()
+  await expect(page).toHaveURL(/\/menu$/); await page.goBack(); await expect(page).toHaveURL(/\/$/)
+  for (const p of ['/nope', '/menu/nope']) { await page.goto(p); await expect(h1(page)).toContainText('404') }
+})
+test('no page is wider than the screen', async ({ page }) => {
+  for (const p of ['/', '/menu', '/menu/mint-chip', '/cart', '/build', '/login', '/signup', '/track', '/wishlist', '/about', '/contact']) {
+    await page.goto(p); await expect(h1(page)).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), p).toBeLessThanOrEqual(0)
+  }
+})
+test('language and dark mode stay after a reload', async ({ page }) => {
+  await page.goto('/'); if (isPhone(page)) await page.getByRole('button', { name: 'Open menu' }).click()
+  await page.getByRole('button', { name: /Change language/ }).first().click(); await expect(page.locator('html')).toHaveAttribute('lang', 'hi')
+  const theme = () => page.evaluate(() => document.documentElement.getAttribute('data-bs-theme') ?? document.documentElement.dataset.theme)
+  const before = await theme(); await page.locator('button[data-tip="Dark mode"], button[data-tip="Light mode"]').locator('visible=true').first().click()
+  await expect.poll(theme).not.toBe(before); const after = await theme()
+  await page.reload(); await expect(page.locator('html')).toHaveAttribute('lang', 'hi'); expect(await theme()).toBe(after)
+})
+
+// ---------- menu ----------
+test('menu: search, filter, sort, nothing found', async ({ page }) => {
+  await page.goto('/menu'); const cards = page.locator('.fl-card'); await expect(cards).toHaveCount(14)
+  await page.locator('#search').fill('kulfi'); await expect(cards).toHaveCount(2)
+  await page.locator('#search').fill('zzzz'); await expect(page.getByText('No flavours found')).toBeVisible()
+  await page.getByRole('button', { name: 'Clear filters' }).first().click(); await expect(cards).toHaveCount(14)
+  await page.getByRole('group', { name: 'Filter by category' }).getByRole('button').nth(1).click()
+  await expect.poll(() => cards.count()).toBeLessThan(14)
+  await page.getByRole('group', { name: 'Filter by category' }).getByRole('button').first().click()
+  await page.getByRole('button', { name: /Sort and price/ }).click(); await page.locator('#sort').selectOption('price-asc')
+  await expect.poll(async () => { const p = (await page.locator('.fl-card .price').allTextContents()).map((s) => +s.replace(/\D/g, '')); return p.every((x, i) => !i || p[i - 1] <= x) }).toBe(true)
+  await page.locator('#price').fill('100'); await expect.poll(async () => (await page.locator('.fl-card .price').allTextContents()).every((s) => +s.replace(/\D/g, '') <= 100)).toBe(true)
+})
+test('search window: find a flavour and open it', async ({ page }) => {
+  await page.goto('/'); if (isPhone(page)) await page.getByRole('button', { name: 'Open menu' }).click()
+  await page.getByRole('button', { name: 'Search' }).locator('visible=true').first().click()
+  await page.getByRole('combobox').fill('mint'); await page.getByRole('option').first().click(); await expect(page).toHaveURL(/\/menu\/mint-chip/)
+})
+test('flavour page: size and toppings change the price, add to cart', async ({ page }) => {
+  await page.goto('/menu/mint-chip'); const price = page.getByTestId('live-price'); const before = await price.textContent()
+  await page.locator('.opt', { hasText: 'Large' }).click(); await expect(price).not.toHaveText(before)
+  await page.locator('.buy-row .btn').click(); await page.goto('/cart'); await expect(page.locator('h2', { hasText: 'Mint Chip' })).toBeVisible()
+})
+test('server down: the known menu stays, other pages offer Try again', async ({ page, watch }) => {
+  watch.allow(/503/); await asCustomer(page)
+  await page.route('**/api/{flavours,orders/mine*}', (r) => r.fulfill({ status: 503, body: '{}' }))
+  await page.goto('/menu'); await expect(page.locator('.fl-card')).toHaveCount(14)
+  await page.goto('/account'); const again = page.getByRole('button', { name: 'Try again' }).first(); await expect(again).toBeVisible()
+  await page.unroute('**/api/{flavours,orders/mine*}'); await again.click(); await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+})
+test('the code advertised in the banner works', async ({ page }) => {
+  await page.goto('/menu'); await expect(page.locator('.fl-card')).toHaveCount(14); let found; await expect.poll(async () => (found = (await page.locator('body').innerText()).match(/code\s+([A-Z]+\d+)/)), { timeout: 4000 }).toBeTruthy().catch(() => {})
+  test.skip(!found, 'no offer banner today'); expect((await call('GET', `/api/coupons/${found[1]}`)).status, found[1]).toBe(200)
+})
+test.describe('offline', () => {
+  test.use({ serviceWorkers: 'allow' })
+  test('the menu still opens without internet', async ({ page, context, watch }) => {
+    watch.allow(/.*/)
+    await page.goto('/menu'); await expect(page.locator('.fl-card')).toHaveCount(14)
+    await page.evaluate(() => navigator.serviceWorker.ready); await page.reload(); await expect(page.locator('.fl-card')).toHaveCount(14); await page.waitForLoadState('networkidle')
+    await context.setOffline(true); await page.reload(); await expect(page.locator('.fl-card')).toHaveCount(14)
+  })
+})
+
+// ---------- cart and orders ----------
+test('cart: empty, add, change, remove, coupon, still there after a reload', async ({ page, watch }) => {
+  watch.allow(/HTTP 4\d\d GET .*\/coupons\/NOPE/)
+  await page.goto('/cart'); await expect(page.locator('main, #main').getByRole('link', { name: /menu/i }).first()).toBeVisible()
+  await addFromMenu(page, 'Mint Chip', 'Vanilla Bean'); await page.goto('/cart')
+  await page.getByRole('button', { name: /Increase Mint Chip/i }).first().click()
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('scoopy-delight:cart:v1')).items.map((i) => i.qty))
+  await expect.poll(saved).toEqual([2, 1])
+  await page.locator('#coupon').fill('NOPE'); await page.getByRole('button', { name: 'Apply' }).click(); await expect(page.locator('#coupon-msg')).toHaveClass(/invalid-msg/)
+  await page.locator('#coupon').fill('scoop10'); await page.getByRole('button', { name: 'Apply' }).click(); await expect(page.getByText('SCOOP10').first()).toBeVisible()
+  await page.reload(); await expect(page.getByText('SCOOP10').first()).toBeVisible()
+  await page.getByRole('button', { name: /Remove Vanilla Bean/ }).first().click(); await expect.poll(saved).toEqual([2])
+})
+test('guest: checkout errors, order, track by number', async ({ page }) => {
+  await addFromMenu(page, 'Mint Chip'); await page.goto('/checkout')
+  await payButton(page).click(); await expect(page.locator('#name')).toBeFocused(); expect(await page.locator('.is-invalid').count()).toBe(4)
+  await fillDelivery(page); await payButton(page).click(); const id = await placed(page)
+  expect((await call('GET', `/api/orders/${id}`)).json).toMatchObject({ status: 'PLACED', items: [{ name: 'Mint Chip', qty: 1 }] })
+  await page.goto('/cart'); expect(await page.evaluate(() => JSON.parse(localStorage.getItem('scoopy-delight:cart:v1')).items)).toEqual([])
+  await page.goto('/track'); await page.locator('#order-id').fill(id.toLowerCase()); await page.getByRole('button', { name: 'Track order' }).click()
+  await expect(page).toHaveURL(new RegExp(`/track/${id}`, 'i')); await expect(page.getByText(id).first()).toBeVisible()
+})
+test('tracking: unknown number, live status changes', async ({ page, watch }) => {
+  watch.allow(/HTTP 404 GET .*\/orders\/SDNOTHERE/)
+  await page.goto('/track/SDNOTHERE'); await expect(page.getByRole('alert')).toContainText('SDNOTHERE')
+  const o = (await place(order())).json; await page.goto(`/track/${o.code}`); const first = await page.locator('h1').textContent()
+  await setStatus(o.code, 'PREPARING'); await expect(page.locator('h1')).not.toHaveText(first, { timeout: 10000 })
+  await setStatus(o.code, 'CANCELLED'); await expect(page.getByText('This order was cancelled by the shop')).toBeVisible({ timeout: 10000 })
+})
+test('customer: saved address, delivery time, points, then order again', async ({ page }) => {
+  const c = await asCustomer(page)
+  const old = (await place(order({ items: [{ flavourId: 'mint-chip', size: 'large', qty: 2 }] }), { token: c.token })).json; await setStatus(old.code, 'DELIVERED')
+  await page.goto('/account'); await expect(page.getByText('37', { exact: false }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Add an address' }).click(); await page.locator('#label').fill('Home'); await fillDelivery(page); await page.getByRole('button', { name: 'Save address' }).click()
+  await expect(page.getByRole('button', { name: 'Edit Home' })).toBeVisible()
+  await page.getByRole('button', { name: 'Order again' }).click(); await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('scoopy-delight:cart:v1')).items.length)).toBe(1)
+  await page.goto('/checkout'); await expect(page.locator('[name=saved-address]').first()).toBeChecked()
+  await page.locator('[name=when]').last().check({ force: true }); await payButton(page).click(); await expect(page.locator('#slot-err')).toBeVisible()
+  await page.locator('.slot:has(input:enabled)').first().click(); await page.getByLabel(/Use 37 scoop points/).check(); await payButton(page).click()
+  const o = (await call('GET', `/api/orders/${await placed(page)}`, { token: c.token })).json
+  expect(o).toMatchObject({ pointsUsed: 37, subtotal: 378, delivery: 49, total: 390, address: '12 Rose Lane, Indiranagar' }); expect(o.slotStart).toBeTruthy()
+})
+test('addresses: edit, delete, undo; saved on the server', async ({ page }) => {
+  const c = await asCustomer(page), labels = async () => (await call('GET', '/api/me/addresses', { token: c.token })).json.map((a) => a.label)
+  await page.goto('/account'); await page.getByRole('button', { name: 'Add an address' }).click()
+  await page.getByRole('button', { name: 'Save address' }).click(); await expect(page.locator('.is-invalid').first()).toBeVisible()
+  await page.locator('#label').fill('Home'); await fillDelivery(page); await page.getByRole('button', { name: 'Save address' }).click()
+  await page.getByRole('button', { name: 'Edit Home' }).click(); await page.locator('#label').fill('Flat'); await page.getByRole('button', { name: 'Save address' }).click()
+  await expect(page.getByRole('button', { name: 'Delete Flat' })).toBeVisible(); expect(await labels()).toEqual(['Flat'])
+  await page.getByRole('button', { name: 'Delete Flat' }).click(); await expect.poll(labels).toEqual([]); await page.getByRole('button', { name: 'Undo' }).click(); await expect.poll(labels).toEqual(['Flat'])
+  await page.reload(); await expect(page.getByRole('button', { name: 'Edit Flat' })).toBeVisible()
+})
+test('sundae builder: build, price, order', async ({ page }) => {
+  await page.goto('/build'); const price = page.getByTestId('live-price'); const before = await price.textContent()
+  await page.locator('.flav-chip').nth(1).click(); await page.locator('.flav-chip').filter({ has: page.locator('input[type=checkbox]') }).first().click(); await expect(price).not.toHaveText(before)
+  const shown = +(await price.textContent()).replace(/\D/g, ''); await page.locator('.buy-row .btn, .btn-lg').filter({ hasText: 'Add to Cart' }).first().click(); await expect(page.getByText('Added!')).toBeVisible()
+  await page.goto('/checkout'); await fillDelivery(page); await payButton(page).click()
+  expect((await call('GET', `/api/orders/${await placed(page)}`)).json.subtotal).toBe(shown)
+})
+test('invoice opens the print dialog with the receipt', async ({ page }) => {
+  await page.addInitScript(() => { window.print = () => { window.printed = document.title } })
+  await addFromMenu(page, 'Vanilla Bean'); await page.goto('/checkout'); await fillDelivery(page); await payButton(page).click(); const id = await placed(page)
+  await page.getByRole('button', { name: 'Download invoice' }).click(); expect(await page.evaluate(() => window.printed)).toBe(`Scoopy-Delight-Invoice-${id}`)
+})
+
+// ---------- favourites, reviews, notifications ----------
+test('favourites: saved, still there after a reload, removed', async ({ page }) => {
+  const c = await asCustomer(page), mine = async () => (await call('GET', '/api/me/favourites', { token: c.token })).json
+  await page.goto('/wishlist'); await expect(page.locator('.fl-card')).toHaveCount(0)
+  await page.goto('/menu'); await page.getByRole('button', { name: 'Favourite: Mint Chip' }).click(); await expect.poll(mine).toEqual(['mint-chip'])
+  await page.goto('/wishlist'); await page.reload(); await expect(page.locator('.fl-card')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Favourite: Mint Chip' }).click(); await expect.poll(mine).toEqual([])
+})
+test('reviews: write one, see it after a reload, delete it', async ({ page }) => {
+  await asCustomer(page, 'Nila Iyer'); const text = `Creamy and light, ${Date.now()}`
+  await page.goto('/menu/vanilla-bean'); await page.getByRole('button', { name: 'Submit review' }).click(); await expect(page.locator('#rating-err')).toBeVisible()
+  await page.locator('.star').nth(3).click(); await page.locator('#rv-text').fill(text); await page.getByRole('button', { name: 'Submit review' }).click(); await expect(page.getByText(text).first()).toBeVisible()
+  await page.reload(); await expect(page.getByText(text).first()).toBeVisible(); expect((await call('GET', '/api/flavours/vanilla-bean/reviews')).text).toContain(text)
+  await page.getByRole('button', { name: /Delete your review/ }).click(); await expect(page.getByText(text)).toHaveCount(0); expect((await call('GET', '/api/flavours/vanilla-bean/reviews')).text).not.toContain(text)
+})
+test('after delivery: rate the order; the bell shows the news', async ({ page }) => {
+  const c = await asCustomer(page); const o = (await place(order(), { token: c.token })).json; await setStatus(o.code, 'DELIVERED')
+  await page.goto(`/track/${o.code}`); await page.locator('.star').nth(4).click(); await page.locator('textarea').first().fill('Very fresh mint, thank you!'); await page.getByRole('button', { name: 'Submit review' }).first().click(); await expect(page.getByText('Thanks for reviewing').first()).toBeVisible()
+  if (isPhone(page)) await page.getByRole('button', { name: 'Open menu' }).click()
+  await page.getByRole('button', { name: /^Notifications/ }).locator('visible=true').first().click(); const panel = page.locator('.notif-panel'); await expect(panel.getByRole('link')).toHaveCount(2)
+  await panel.getByRole('button', { name: 'Clear all' }).click(); await expect.poll(async () => (await call('GET', '/api/me/notifications', { token: c.token })).json.length).toBe(0)
+})
+test('contact form: errors, then thanks', async ({ page }) => {
+  await page.goto('/contact'); await page.getByRole('button', { name: 'Send message' }).click(); await expect(page.getByRole('alert').first()).toBeVisible()
+  await page.locator('#name').fill('Asha Rao'); await page.locator('#email').fill('asha@example.com'); await page.locator('#message').fill('Do you cater for birthdays?'); await page.getByRole('button', { name: 'Send message' }).click(); await expect(page.getByText('Thanks! This is a demo')).toBeVisible()
+})
+
+// ---------- shop staff ----------
+test('admin: price, stock and sold out reach the customer', async ({ page, browser }, info) => {
+  const [id, name] = info.project.name === 'mobile' ? ['rose-kulfi', 'Rose Kulfi'] : ['kesar-pista-kulfi', 'Kesar Pista Kulfi']
+  const token = await asAdmin(page), old = await flavour(id)
+  try {
+    await page.goto('/admin?tab=menu'); const price = page.getByLabel(`Price for ${name}`), stock = page.getByLabel(`Stock for ${name}`)
+    await price.fill('151'); await price.press('Enter'); await stock.fill('4'); await stock.press('Enter')
+    await expect.poll(() => flavour(id)).toMatchObject({ price: 151, stock: 4 })
+    await page.reload(); await expect(price).toHaveValue('151')
+    await page.locator(`#av-${id}`).click(); await expect.poll(async () => (await flavour(id)).soldOut).toBe(true)
+    const guest = await (await browser.newContext({ baseURL: process.env.E2E_URL, viewport: page.viewportSize() })).newPage()
+    await guest.goto('/menu'); const card = guest.locator('.fl-card', { hasText: name }); await expect(card.locator('.price')).toContainText('151'); await expect(card.getByRole('button', { name: /Sold out/ })).toBeDisabled(); await guest.context().close()
+  } finally { await call('PATCH', `/api/admin/flavours/${id}`, { token, body: { price: old.price, stock: old.stock, soldOut: old.soldOut } }) }
+})
+test('admin: find an order, change its status, export', async ({ page }) => {
+  await asAdmin(page); const name = `Find${Date.now()}`, o = (await place(order({ customerName: name }))).json
+  await page.goto('/admin?tab=orders'); await page.locator('#oq').fill('nobody-like-this'); await expect(page.getByRole('button', { name: /^View details for order/ })).toHaveCount(0)
+  await page.locator('#oq').fill(name); const row = page.getByRole('button', { name: `View details for order ${o.code}` }); await expect(row).toBeVisible(); await expect(page.getByRole('button', { name: /^View details for order/ })).toHaveCount(1)
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV' }).click()]); expect(fs.readFileSync(await file.path(), 'utf8')).toContain(name)
+  await row.click(); await page.locator('#od-status').click(); await page.getByRole('option', { name: 'Delivered' }).click()
+  await expect.poll(async () => (await call('GET', `/api/orders/${o.code}`)).json.status).toBe('DELIVERED')
+  await page.goto('/admin?tab=activity'); await expect(page.getByText(o.code).first()).toBeVisible()
+})
+test('admin: make a coupon, use it, switch it off', async ({ page }) => {
+  await asAdmin(page); const c = code(); await page.goto('/admin?tab=coupons'); await page.getByRole('button', { name: 'New coupon' }).click()
+  await page.getByRole('button', { name: 'Save coupon' }).click(); await expect(page.locator('.is-invalid').first()).toBeVisible()
+  await page.locator('#code').fill(c.toLowerCase()); await page.locator('#percent').fill('25'); await page.getByRole('button', { name: 'Save coupon' }).click(); await expect(page.getByRole('button', { name: `Edit ${c}` })).toBeVisible()
+  expect((await place(order({ coupon: c }))).json.discount).toBe(27)
+  await page.reload(); await page.getByRole('row', { name: new RegExp(c) }).getByRole('switch').click(); await expect.poll(async () => (await call('GET', `/api/coupons/${c}`)).status).toBe(400)
+})
+test('admin: overview and customers show real numbers', async ({ page }) => {
+  const token = await asAdmin(page), c = await newCustomer(`Cust ${Date.now()}`); await page.goto('/admin'); const today = page.getByRole('group', { name: 'Date range' }).getByRole('button', { name: 'Today' }); await today.click(); await expect(today).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText(/\d+ orders? in this range/)).toBeVisible(); expect((await call('GET', '/api/admin/customers', { token })).text).toContain(c.email)
+  await page.goto('/admin?tab=customers'); await expect(page.getByText(c.email).first()).toBeVisible()
+})
+test('admin: shopping pages are closed for staff', async ({ page }) => { await asAdmin(page); await page.goto('/checkout'); await expect(h1(page)).toContainText('Admin accounts') })
+test('admin: a theme reaches every visitor, reset brings the calendar back', async ({ page, browser }) => {
+  while (true) { try { fs.mkdirSync('results/theme.lock'); break } catch { await page.waitForTimeout(500) } } // the other screen size changes the same setting
+  const token = await asAdmin(page)
+  try {
+    await page.goto('/admin?tab=themes'); await page.getByRole('radio', { name: 'Manual', exact: false }).first().click()
+    await page.getByRole('radiogroup', { name: 'Themes' }).getByRole('radio', { name: /diwali/i }).click(); await page.getByRole('button', { name: /^Apply .*to the site$/ }).last().click()
+    await expect.poll(async () => (await call('GET', '/api/theme')).json).toMatchObject({ mode: 'manual', manual: 'diwali' })
+    const guest = await (await browser.newContext({ baseURL: process.env.E2E_URL })).newPage(); await guest.goto('/'); await expect.poll(() => guest.evaluate(() => document.documentElement.outerHTML.slice(0, 400))).toContain('diwali'); await guest.context().close()
+  } finally { await call('DELETE', '/api/admin/theme', { token }); fs.rmdirSync('results/theme.lock') }
+})
