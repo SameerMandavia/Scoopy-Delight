@@ -1,5 +1,6 @@
 package com.scoopydelight.config;
 
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -19,5 +20,13 @@ public record AppProperties(
         List<String> corsOrigins,
         String adminEmail,
         String adminPassword,
-        @Min(value = 1, message = "SLOT_CAPACITY must be 1 or more.") int slotCapacity) {
+        @Min(value = 1, message = "SLOT_CAPACITY must be 1 or more.") int slotCapacity,
+        @Min(value = 1, message = "BIRTHDAY_PERCENT must be 1 to 90.") @Max(value = 90, message = "BIRTHDAY_PERCENT must be 1 to 90.") int birthdayPercent,
+        String mailApiKey,
+        String mailFrom) {
+
+    /** Where the shop's pages are, for links in emails: the first allowed origin. */
+    public String siteUrl() {
+        return corsOrigins.getFirst();
+    }
 }

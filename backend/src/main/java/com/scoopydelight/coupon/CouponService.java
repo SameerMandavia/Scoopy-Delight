@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.TreeMap;
+import java.util.UUID;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,9 @@ public class CouponService {
     private static final RowMapper<Coupon> ROW = (rs, n) -> new Coupon(rs.getString("code"), rs.getInt("percent"),
             rs.getBoolean("active"), rs.getInt("min_order"), rs.getObject("expires_on", LocalDate.class),
             rs.getObject("usage_limit", Integer.class), rs.getInt("used"));
+
+    /** Birthday coupons belong to one customer. */
+    private static final String PUBLIC = "NOT EXISTS (SELECT 1 FROM birthday_treats b WHERE b.coupon_code = coupons.code)";
 
     private final JdbcClient db;
     private final Clock clock;
@@ -40,10 +44,11 @@ public class CouponService {
         return code.trim().toUpperCase(Locale.ROOT);
     }
 
-    /** The coupon if it is switched on and not expired. The usage limit is checked for real in {@link #use}. */
-    public Coupon valid(String code) {
-        Coupon coupon = db.sql("SELECT " + COLUMNS + " FROM coupons WHERE code = :code AND active")
-                .param("code", normal(code)).query(ROW).optional()
+    /** The coupon if it is switched on, not expired and not somebody else's birthday coupon (user is null for guests). The usage limit is checked for real in {@link #use}. */
+    public Coupon valid(String code, UUID user) {
+        Coupon coupon = db.sql("SELECT " + COLUMNS + " FROM coupons WHERE code = :code AND active AND (" + PUBLIC
+                        + " OR EXISTS (SELECT 1 FROM birthday_treats b WHERE b.coupon_code = coupons.code AND b.user_id = :user))")
+                .param("code", normal(code)).param("user", user, java.sql.Types.OTHER).query(ROW).optional()
                 .orElseThrow(() -> ApiException.badRequest("That coupon code is not valid."));
         if (coupon.expiresOn() != null && coupon.expiresOn().isBefore(today())) {
             throw ApiException.badRequest("That coupon has expired.");
@@ -79,7 +84,7 @@ public class CouponService {
     }
 
     List<Coupon> all() {
-        return db.sql("SELECT " + COLUMNS + " FROM coupons ORDER BY active DESC, created_at DESC, code").query(ROW).list();
+        return db.sql("SELECT " + COLUMNS + " FROM coupons WHERE " + PUBLIC + " ORDER BY active DESC, created_at DESC, code").query(ROW).list();
     }
 
     boolean create(Coupon c) {
@@ -94,7 +99,7 @@ public class CouponService {
     boolean edit(Coupon c) {
         return db.sql("""
                         UPDATE coupons SET percent = :percent, active = :active, min_order = :min, expires_on = :expires, usage_limit = :limit
-                         WHERE code = :code""")
+                         WHERE code = :code AND\s""" + PUBLIC)
                 .param("code", c.code()).param("percent", c.percent()).param("active", c.active()).param("min", c.minOrder())
                 .param("expires", c.expiresOn(), java.sql.Types.DATE).param("limit", c.usageLimit(), java.sql.Types.INTEGER).update() == 1;
     }

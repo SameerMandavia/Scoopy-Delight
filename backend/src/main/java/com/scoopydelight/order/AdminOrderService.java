@@ -76,6 +76,11 @@ public class AdminOrderService {
         return PageResponse.of(orders.findAll(matching(q, status), sorted), OrderResponse::of);
     }
 
+    @Transactional(readOnly = true)
+    public List<OrderResponse> kitchen() {
+        return orders.findByDueTime(List.of(OrderStatus.PLACED, OrderStatus.PREPARING), PageRequest.of(0, 100)).stream().map(OrderResponse::of).toList();
+    }
+
     @Transactional
     public int changeStatus(List<String> codes, OrderStatus next, UUID actor) {
         List<CustomerOrder> found = orders.lockByCodes(codes);
@@ -155,6 +160,7 @@ public class AdminOrderService {
     private record Pick(int qty, String size, String vessel, List<String> flavours, List<String> toppings) {
     }
 
+    private static final OrderDtos.Gift SAMPLE_GIFT = new OrderDtos.Gift("Nisha", "9876543211", "Happy birthday! Eat it before it melts.");
     private static final String[] SAMPLE_NAMES = {"Aarav", "Diya", "Kabir", "Meera", "Rohan", "Isha", "Vihaan", "Anaya", "Zoya", "Arjun"};
     private static final List<List<Pick>> SAMPLE_BASKETS = List.of(
             List.of(new Pick(1, "large", "cup", List.of("vanilla-bean", "rose-kulfi", "mint-chip"), List.of("cherry", "cream")),
@@ -183,7 +189,7 @@ public class AdminOrderService {
             int subtotal = items.stream().mapToInt(item -> item.getUnitPrice() * item.getQty()).sum();
             orders.save(new CustomerOrder(OrderService.newCode(), null, UUID.randomUUID(), "sample", SAMPLE_NAMES[i % SAMPLE_NAMES.length],
                     "9876543210", "12 Sample Street, Demo Town", "560001", Pricing.totals(subtotal, 0), null,
-                    status, true, placedAt, null, items));
+                    status, true, placedAt, null, i == 1 ? SAMPLE_GIFT : null, items));
         }
         activity.log(actor, "Added 24 sample orders");
     }

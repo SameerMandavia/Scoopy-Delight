@@ -15,6 +15,10 @@ public class TestClock extends Clock {
         now = LocalDate.now(INDIA).atTime(hour, 0).atZone(INDIA).toInstant();
     }
 
+    void setDate(LocalDate day) {
+        now = day.atTime(12, 0).atZone(INDIA).toInstant();
+    }
+
     @Override
     public Instant instant() {
         return now;

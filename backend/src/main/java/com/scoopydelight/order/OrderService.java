@@ -148,7 +148,7 @@ public class OrderService {
         String couponCode = null;
         int percent = 0;
         if (request.coupon() != null && !request.coupon().isBlank()) {
-            var coupon = coupons.valid(request.coupon());
+            var coupon = coupons.valid(request.coupon(), userId);
             couponCode = coupon.code();
             percent = coupons.percentFor(coupon, subtotal);
         }
@@ -162,7 +162,7 @@ public class OrderService {
         // save first: a duplicate request stops here on the unique key, before it can touch stock
         CustomerOrder order = orders.saveAndFlush(new CustomerOrder(newCode(), userId, key, hash,
                 request.customerName().trim(), request.phone(), request.address().trim(), request.pin(), totals,
-                couponCode, OrderStatus.PLACED, false, Instant.now(), request.slotStart(), items));
+                couponCode, OrderStatus.PLACED, false, Instant.now(), request.slotStart(), request.gift(), items));
         // always in this order (points, slot, coupon, stock), here and when cancelling, so transactions cannot deadlock
         points.use(userId, order.getId(), pointsUsed);
         if (request.slotStart() != null) {
