@@ -122,6 +122,11 @@ test('the code advertised in the banner works', async ({ page }) => {
   await page.goto('/menu'); await expect(page.locator('.fl-card')).toHaveCount(14); let found; await expect.poll(async () => (found = (await page.locator('body').innerText()).match(/code\s+([A-Z]+\d+)/)), { timeout: 4000 }).toBeTruthy().catch(() => {})
   test.skip(!found, 'no offer banner today'); expect((await call('GET', `/api/coupons/${found[1]}`)).status, found[1]).toBe(200)
 })
+test('reviews that are not from customers are marked as samples', async ({ page }) => {
+  await page.route('**/api/reviews/recent', (r) => r.fulfill({ json: [{ id: 'a', flavourId: 'mint-chip', name: 'Meera Shah', rating: 5, text: 'A real review from a customer.', createdAt: new Date().toISOString() }] }))
+  await page.goto('/'); await expect(page.locator('.quote')).toHaveCount(3); await expect(page.locator('.quote', { hasText: 'Sample review' })).toHaveCount(2); await expect(page.locator('.quote', { hasText: 'A real review' })).not.toContainText('Sample')
+  await page.goto('/menu/mint-chip'); await expect(page.locator('.review-card', { hasText: 'Sample review' })).toHaveCount(4)
+})
 test('fonts come with the app: nothing is asked from another site, English and Hindi', async ({ page }) => {
   const outside = []; page.on('request', (r) => { if (/^https?:/.test(r.url()) && new URL(r.url()).origin !== new URL(process.env.E2E_URL).origin) outside.push(r.url()) })
   const loaded = () => page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family.replaceAll('"', '')} ${f.weight} ${f.unicodeRange.startsWith('U+900') ? 'hindi' : 'latin'}`) })

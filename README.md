@@ -20,6 +20,8 @@ cd backend && mvn spring-boot:run     # http://localhost:8080
 cd frontend && npm run dev            # http://localhost:5173  <- open this
 ```
 
+**Showing the shop to someone?** Follow [DEMO.md](DEMO.md) (5 minutes).
+
 **Demo admin:** `admin@scoopy.demo`, password = `ADMIN_PASSWORD` in `backend/.env`.
 The admin is created on the first start. Changing the variable later does not change the password.
 
@@ -68,7 +70,7 @@ Where things live (under `frontend/`): `src/data/seasons.js` (registry: names, p
 The setting is stored on the server (`/api/theme`), so every visitor sees it within a minute.
 
 ## Reviews, favourites, notifications
-Only signed-in customers can write reviews, one per flavour; the admin can delete any. Favourites and order notifications follow the account to any device.
+Only signed-in customers can write reviews, one per flavour; the admin can delete any. The reviews marked "Sample review" come from `frontend/src/data/sampleReviews.js`; take them out before a real opening. Favourites and order notifications follow the account to any device.
 
 ## Deploy (Neon + Render + Vercel)
 1. **Neon:** create a PostgreSQL database.

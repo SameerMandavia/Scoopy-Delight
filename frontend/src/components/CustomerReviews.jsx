@@ -4,8 +4,13 @@ import Rating from './Rating'
 import SafeImage from './SafeImage'
 import useApi from '../hooks/useApi'
 import { getFlavour } from '../data/flavours'
+import { getSampleReviews } from '../data/sampleReviews'
 import { useT } from '../context/LanguageContext'
 import { shortName } from '../utils/reviews'
+
+const SAMPLES = ['mango-sorbet', 'chocolate-fudge', 'kesar-pista-kulfi']
+/** Until three customers have written, demo reviews fill the row. They are always marked as samples. */
+const samples = () => SAMPLES.map((id) => ({ ...getSampleReviews(getFlavour(id))[0], flavourId: id }))
 
 /** The newest reviews written by customers, each linked to the flavour it is about. */
 export default function CustomerReviews() {
@@ -19,10 +24,9 @@ export default function CustomerReviews() {
       </div>
     )
   }
-  if (!data.length) return <p className="mb-0">{t('home.revNone', 'No reviews yet. Try a flavour and write the first one.')} <Link to="/menu">{t('hero.menu', 'See the menu')}</Link></p>
   return (
     <ul className="quotes list-unstyled mb-0">
-      {data.map((r) => {
+      {[...data, ...samples().slice(0, Math.max(0, 3 - data.length))].map((r) => {
         const flavour = getFlavour(r.flavourId)
         return (
           <li key={r.id}>
@@ -33,6 +37,7 @@ export default function CustomerReviews() {
                 {flavour && <SafeImage src={flavour.image} alt="" />}
                 <span>
                   <strong>{shortName(r.name)}</strong>
+                  {r.sample && <span className="tag">{t('rev.sample', 'Sample review')}</span>}
                   {flavour && <Link to={`/menu/${flavour.id}`}>{tr(flavour.name)}</Link>}
                 </span>
               </figcaption>

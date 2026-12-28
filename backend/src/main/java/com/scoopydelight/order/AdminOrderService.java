@@ -11,12 +11,13 @@ import com.scoopydelight.points.PointsService;
 import com.scoopydelight.slot.SlotService;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -30,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AdminOrderService {
     private static final int EXPORT_LIMIT = 5000;
+    private static final ZoneId SHOP_ZONE = ZoneId.of("Asia/Kolkata");
     private static final Sort NEWEST = Sort.by(Sort.Direction.DESC, "placedAt", "id");
 
     private final OrderRepository orders;
@@ -149,24 +151,50 @@ public class AdminOrderService {
         return "\"" + safe.replace("\"", "\"\"") + "\"";
     }
 
-    /** Demo data for the dashboard: does not touch stock. */
+    /** One line of a sample order. One flavour is a plain item, several are a custom sundae. */
+    private record Pick(int qty, String size, String vessel, List<String> flavours, List<String> toppings) {
+    }
+
+    private static final String[] SAMPLE_NAMES = {"Aarav", "Diya", "Kabir", "Meera", "Rohan", "Isha", "Vihaan", "Anaya", "Zoya", "Arjun"};
+    private static final List<List<Pick>> SAMPLE_BASKETS = List.of(
+            List.of(new Pick(1, "large", "cup", List.of("vanilla-bean", "rose-kulfi", "mint-chip"), List.of("cherry", "cream")),
+                    new Pick(2, "small", "cone", List.of("mango-sorbet"), List.of())),
+            List.of(new Pick(2, "medium", "cone", List.of("chocolate-fudge", "salted-caramel"), List.of("nuts"))),
+            List.of(new Pick(1, "large", "cone", List.of("kesar-pista-kulfi"), List.of("nuts")),
+                    new Pick(1, "medium", "cone", List.of("rose-kulfi"), List.of())),
+            List.of(new Pick(3, "small", "cone", List.of("mango-sorbet"), List.of("sprinkles"))),
+            List.of(new Pick(1, "medium", "cup", List.of("blueberry-bliss", "strawberry-swirl"), List.of("cream", "sprinkles")),
+                    new Pick(1, "small", "cone", List.of("cookies-and-cream"), List.of("choco-chips"))),
+            List.of(new Pick(2, "small", "cone", List.of("chocolate-fudge"), List.of("caramel"))),
+            List.of(new Pick(1, "large", "cone", List.of("mango-sorbet", "strawberry-swirl", "pistachio-dream"), List.of("cherry"))));
+
+    /** Demo data: three orders on their way now, the rest over the last six days. Does not touch stock, slots, coupons or points. */
     @Transactional
     public void addSamples(UUID actor) {
-        String[] names = {"Aarav", "Diya", "Kabir", "Meera", "Rohan", "Isha", "Vihaan", "Anaya"};
-        String[][] picks = {{"vanilla-bean", "Vanilla Bean", "99"}, {"mango-sorbet", "Mango Sorbet", "99"},
-                {"chocolate-fudge", "Chocolate Fudge", "119"}, {"salted-caramel", "Salted Caramel", "129"},
-                {"rose-kulfi", "Rose Kulfi", "129"}};
+        var menu = stock.prices(SAMPLE_BASKETS.stream().flatMap(List::stream).flatMap(p -> p.flavours().stream()).distinct().toList());
+        ZonedDateTime now = ZonedDateTime.now(SHOP_ZONE);
+        OrderStatus[] live = {OrderStatus.PLACED, OrderStatus.PREPARING, OrderStatus.OUT};
         for (int i = 0; i < 24; i++) {
-            String[] pick = picks[i % picks.length];
-            int qty = 1 + i % 3;
-            int unit = Integer.parseInt(pick[2]);
-            var item = new OrderItem(pick[0], pick[1], unit, "small", List.of(), List.of(), OrderItem.CONE, qty);
-            orders.save(new CustomerOrder(OrderService.newCode(), null, UUID.randomUUID(), "sample", names[i % names.length],
-                    "9876543210", "12 Sample Street, Demo Town", "560001", Pricing.totals(unit * qty, 0), null,
-                    i % 11 == 5 ? OrderStatus.CANCELLED : OrderStatus.DELIVERED, true,
-                    Instant.now().minus(i % 7, ChronoUnit.DAYS).minus(i, ChronoUnit.HOURS), null, List.of(item)));
+            boolean today = i < live.length;
+            Instant placedAt = today ? now.minusMinutes(4 + 11L * i).toInstant()
+                    : now.toLocalDate().minusDays(1 + i % 6).atTime(12 + i * 5 % 10, i * 7 % 60).atZone(SHOP_ZONE).toInstant();
+            OrderStatus status = today ? live[i] : i % 11 == 5 ? OrderStatus.CANCELLED : OrderStatus.DELIVERED;
+            List<OrderItem> items = SAMPLE_BASKETS.get(i % SAMPLE_BASKETS.size()).stream().map(p -> sampleItem(p, menu)).toList();
+            int subtotal = items.stream().mapToInt(item -> item.getUnitPrice() * item.getQty()).sum();
+            orders.save(new CustomerOrder(OrderService.newCode(), null, UUID.randomUUID(), "sample", SAMPLE_NAMES[i % SAMPLE_NAMES.length],
+                    "9876543210", "12 Sample Street, Demo Town", "560001", Pricing.totals(subtotal, 0), null,
+                    status, true, placedAt, null, items));
         }
         activity.log(actor, "Added 24 sample orders");
+    }
+
+    private static OrderItem sampleItem(Pick p, Map<String, StockService.Sellable> menu) {
+        boolean sundae = p.flavours().size() > 1;
+        var first = menu.get(p.flavours().getFirst());
+        int base = sundae ? Pricing.sundaeBase(p.flavours().stream().map(id -> menu.get(id).price()).toList()) : first.price();
+        return new OrderItem(sundae ? null : first.id(), sundae ? "Custom Sundae" : first.name(),
+                Pricing.unitPrice(base, Pricing.SIZES.get(p.size()), p.toppings().size()), p.size(), p.toppings(),
+                sundae ? p.flavours() : List.of(), p.vessel(), p.qty());
     }
 
     @Transactional

@@ -230,6 +230,19 @@ class OrderTest extends IntegrationTest {
         mvc.perform(post("/api/admin/sample-orders").header("Authorization", admin)).andExpect(status().isCreated());
         assertThat(orderCount()).isEqualTo(24);
         assertThat(stockOf("vanilla-bean")).isEqualTo(40);
+        JsonNode list = read(mvc.perform(get("/api/admin/orders?size=50").header("Authorization", admin)).andReturn()).get("items");
+        assertThat(list.findValuesAsText("status")).contains("PLACED", "PREPARING", "OUT", "DELIVERED", "CANCELLED");
+        assertThat(list.findValuesAsText("vessel")).contains("cone", "cup");
+        for (JsonNode o : list) { // the same sums as a real order
+            int sum = 0;
+            for (JsonNode item : o.get("items")) {
+                sum += item.get("unit").asInt() * item.get("qty").asInt();
+            }
+            assertThat(o.get("subtotal").asInt()).isEqualTo(sum);
+            assertThat(java.time.Instant.parse(o.get("placedAt").asText())).isBefore(java.time.Instant.now());
+        }
+        // vanilla 99, rose 129, mint 109: average 112, large +80, two toppings +40
+        assertThat(list.get(0).get("items").get(0).get("unit").asInt()).isEqualTo(232);
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/admin/sample-orders")
                 .header("Authorization", admin)).andExpect(status().isNoContent());
         assertThat(orderCount()).isZero();

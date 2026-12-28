@@ -49,7 +49,7 @@ test('Hindi: search, quick view, menu, cart, coupon and a placed order', async (
   if (!isPhone(page)) { await page.locator('.fl-card').nth(1).hover(); await page.locator('.qv-btn').nth(1).click(); await expect(page.locator('.qv-card')).toBeVisible(); await none(page, 'quick view'); await page.locator('.qv-close').click(); await expect(page.locator('.qv-card')).toHaveCount(0) }
   await page.keyboard.press('Control+k'); await expect(page.locator('#search-list')).toBeAttached(); await page.locator('[role=combobox]').fill('आम'); await expect(page.locator('.search-row').first()).toContainText('मैंगो'); await none(page, 'search'); await page.keyboard.press('Escape'); await expect(page.locator('.search-dialog')).toHaveCount(0)
   await page.locator('.cart-btn').click(); await expect(page.locator('.cart-drawer')).toBeVisible(); await none(page, 'cart drawer')
-  await page.goto('/build'); await page.locator('.flav-chip:has([type=checkbox])').first().click(); await page.locator('.buy-row .btn-scoop').click(); await expect(page.locator('main [role=status]')).toBeVisible(); await none(page, 'sundae added')
+  await page.goto('/build'); await page.locator('.flav-chip:has([type=checkbox])').first().click(); await page.locator('.buy-row .btn-scoop').click(); await expect(page.locator('main p[role=status]')).toBeVisible(); await none(page, 'sundae added')
   await page.goto('/cart'); await page.locator('.qty button').nth(1).click(); await page.locator('#coupon').fill('NOPE99'); await submit(page); await expect(page.locator('#coupon-msg')).not.toBeEmpty(); await none(page, 'cart, wrong coupon')
   await page.goto('/checkout'); await submit(page); await none(page, 'checkout empty')
   const a = address(); for (const [k, v] of [['name', a.customerName], ['phone', a.phone], ['address', a.address], ['pin', a.pin]]) await page.locator(`#${k}`).fill(v)
@@ -73,8 +73,15 @@ test('Hindi: account, saved address, points, reviews, notifications and a cancel
   await page.goto('/checkout'); await page.goto(`/track/${two}`); await expect(page.locator('p.panel')).toBeVisible(); await none(page, 'cancelled')
   await page.goto(`/track/${one}`); await submit(page); await none(page, 'rate, empty')
   await page.goto('/menu/rose-kulfi'); await page.locator('form .star').nth(4).click(); await submit(page); await none(page, 'review, too short')
-  await page.locator('#rv-text').fill('बहुत बढ़िया कुल्फ़ी है'); await submit(page); await expect(page.locator('.review-card .tag')).toBeVisible(); await none(page, 'reviewed')
+  await page.locator('#rv-text').fill('बहुत बढ़िया कुल्फ़ी है'); await submit(page); await expect(page.locator('.review-card .tag', { hasText: 'आपका रिव्यू' })).toBeVisible(); await none(page, 'reviewed')
   await page.goto('/admin'); await none(page, 'not an admin')
+})
+test('Hindi: something in the cart has sold out', async ({ page }) => {
+  await hindi(page); let gone = false
+  await page.route('**/api/flavours', async (r) => { const res = await r.fetch(), json = await res.json(); if (gone) json.items.forEach((f) => { if (f.id === 'mint-chip') f.soldOut = true; if (f.id === 'rose-kulfi') f.stock = 1 }); await r.fulfill({ response: res, json }) })
+  for (const q of ['scoops=mint-chip,mango-sorbet', 'scoops=rose-kulfi&qty=2']) { await page.goto(`/build?${q}`); await page.locator('.buy-row .btn-scoop').click() }
+  gone = true; for (const p of ['/cart', '/checkout']) { await page.goto(p); await expect(page.locator('.stock-note')).toHaveCount(2); await none(page, p) }
+  await page.goto('/cart'); await page.locator('.stock-note a').first().click(); await expect(page.locator('.sold-note')).toBeVisible(); await none(page, 'change the sundae')
 })
 test('Hindi: the shop cannot be reached', async ({ page, watch }) => {
   watch.allow(/request failed|HTTP 5|ERR_/); await hindi(page); await page.route('**/api/reviews/recent*', (r) => r.abort())

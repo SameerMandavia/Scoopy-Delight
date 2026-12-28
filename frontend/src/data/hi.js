@@ -40,7 +40,7 @@ export const HI = {
   'hero.cone': 'आपका कोन: फ्लेवर बदलने के लिए दबाएँ', 'hero.tap': 'बदलने के लिए फ्लेवर दबाएँ।', 'hero.turn': 'खींचकर घुमाएँ, दबाकर बदलें।', 'hero.buildThis': 'यह सन्डे बनाएँ',
   'home.best': 'सबसे पसंदीदा', 'home.all': 'सभी {n} फ्लेवर देखें', 'home.tubs': 'आज फ्रीज़र में', 'home.tub': '{n} फ्लेवर, {price} से शुरू',
   'home.offer': 'कोड {code} से {p}% की छूट', 'home.offerHow': 'चेकआउट से पहले इसे कार्ट में लिखें।',
-  'home.rev': 'ग्राहकों ने क्या लिखा', 'home.revNone': 'अभी कोई रिव्यू नहीं है। कोई फ्लेवर चखें और पहला रिव्यू लिखें।', 'home.revLoading': 'रिव्यू लोड हो रहे हैं',
+  'home.rev': 'ग्राहकों ने क्या लिखा', 'rev.sample': 'नमूना रिव्यू', 'home.revLoading': 'रिव्यू लोड हो रहे हैं',
   'cat.Classic': 'क्लासिक', 'cat.Fruity': 'फलों वाले', 'cat.Chocolate': 'चॉकलेट', 'cat.Nutty': 'मेवे वाले', 'cat.Kulfi': 'कुल्फ़ी', 'card.addShort': 'डालें',
   'menu.cant': 'एक चुनना मुश्किल है?', 'menu.more': 'क्रम और कीमत', 'menu.byCat': 'श्रेणी से चुनें', 'menu.byDiet': 'आहार से चुनें', 'footer.sound': 'आवाज़', 'diet.nuts': 'मेवे हैं',
   'size.small': 'स्मॉल', 'size.medium': 'मीडियम', 'size.large': 'लार्ज', 'size.base': 'मूल कीमत', 'vol.1': '1 स्कूप', 'vol.2': '2 स्कूप', 'vol.3': '3 स्कूप', 'pd.each': '₹{n} प्रति टॉपिंग',

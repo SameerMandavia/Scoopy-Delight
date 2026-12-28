@@ -124,7 +124,7 @@ export default function ReviewsSection({ flavour }) {
                   <div className="d-flex align-items-center gap-3 mb-2">
                     <span className="avatar" aria-hidden="true">{r.name[0]}</span>
                     <div className="flex-grow-1">
-                      <strong>{r.name}</strong> {r.mine && <span className="tag ms-1">{t('rev.yours', 'Your review')}</span>}
+                      <strong>{r.name}</strong> {r.mine && <span className="tag ms-1">{t('rev.yours', 'Your review')}</span>}{r.sample && <span className="tag ms-1">{t('rev.sample', 'Sample review')}</span>}
                       <div className="small text-soft">{r.createdAt ? new Date(r.createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : tr(r.when)}</div>
                     </div>
                     <StarRow value={r.rating} />
