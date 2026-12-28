@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import { useT } from '../context/LanguageContext'
 import { getFlavour } from '../data/flavours'
 
 const TITLES = {
@@ -49,17 +50,18 @@ function titleFor(pathname) {
  */
 export default function RouteAnnouncer() {
   const { pathname } = useLocation()
+  const { t, tr } = useT()
   const [message, setMessage] = useState('')
   const first = useRef(true)
 
   useEffect(() => {
     const title = titleFor(pathname)
-    document.title = `${title} | Scoopy Delight`
     updateMeta(pathname, title)
     if (first.current) { first.current = false; return }
-    setMessage(`${title} page loaded`)
+    setMessage(t('nav.loaded', '{page} page loaded', { page: tr(title) }))
     document.getElementById('main')?.focus({ preventScroll: true })
-  }, [pathname])
+  }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { document.title = `${tr(titleFor(pathname))} | Scoopy Delight` }, [pathname, tr])
 
   return <div className="visually-hidden" role="status" aria-live="polite">{message}</div>
 }

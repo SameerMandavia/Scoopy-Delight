@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { getSeason } from '../data/seasons'
+import { useT } from '../context/LanguageContext'
 import { useSeason } from '../context/SeasonContext'
 import { useEffects } from '../context/EffectsContext'
 import { useSound } from '../context/SoundContext'
@@ -27,6 +28,7 @@ const TIPS = [
 export default function ScoopChef() {
   const { chef, reduceMotion } = useEffects()
   const { play } = useSound()
+  const { t, tr } = useT()
   const { season } = useSeason()
   const xmas = season === 'christmas'
   const rainy = season === 'rainy'
@@ -128,11 +130,11 @@ export default function ScoopChef() {
       <AnimatePresence>
         {bubble && (
           <motion.div className="chef-bubble" aria-hidden="true" initial={{ opacity: 0, scale: 0.7, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.8 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }}>
-            {bubble}
+            {tr(bubble)}
           </motion.div>
         )}
       </AnimatePresence>
-      <button type="button" ref={rootRef} className="chef" data-mood={mood} onClick={poke} aria-label="Scoop, our chef mascot. Press for a tip">
+      <button type="button" ref={rootRef} className="chef" data-mood={mood} onClick={poke} aria-label={t('chef.label', 'Scoop, our chef mascot. Press for a tip')}>
         <svg viewBox="0 0 100 130" width="100%" height="100%" aria-hidden="true">
           <g className="chef-body">
             <path d="M32 78 L68 78 L50 122 Z" fill="#e8a24a" stroke="#c9803a" strokeWidth="2.5" strokeLinejoin="round" />
@@ -180,7 +182,7 @@ export default function ScoopChef() {
         </svg>
         {asleep && <span className="chef-zzz" aria-hidden="true">z<small>z</small></span>}
       </button>
-      <span className="visually-hidden" role="status">{announce}</span>
+      <span className="visually-hidden" role="status">{tr(announce)}</span>
     </div>
   )
 }

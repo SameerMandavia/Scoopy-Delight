@@ -1,9 +1,12 @@
+import { useT } from '../context/LanguageContext'
 import { useSeason } from '../context/SeasonContext'
 
 const FLAKES = Array.from({ length: 12 }, (_, i) => ({ x: 22 + ((i * 29) % 56), d: -(i * 0.45), s: 1.6 + (i % 3) * 0.6 }))
 
 /** Small melting-scoop spinner used while a page chunk loads (a snow globe in the Christmas theme). */
-export default function ScoopLoader({ label = 'Loading' }) {
+export default function ScoopLoader() {
+  const { t } = useT()
+  const label = t('load.any', 'Loading')
   const { season } = useSeason()
   if (season === 'holi') {
     return (

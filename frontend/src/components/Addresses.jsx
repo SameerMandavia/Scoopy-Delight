@@ -3,7 +3,7 @@ import Field, { fieldProps } from './Field'
 import DeliveryFields from './DeliveryFields'
 import LoadError from './LoadError'
 import useApi from '../hooks/useApi'
-import { api } from '../utils/api'
+import { api, errorText } from '../utils/api'
 import { cleanField, toAddress, toValues } from '../utils/addresses'
 import { validateCheckout } from '../utils/validation'
 import { useAuth } from '../context/AuthContext'
@@ -11,7 +11,7 @@ import { useT } from '../context/LanguageContext'
 import { useToast } from '../context/ToastContext'
 
 function AddressForm({ address, onSave, onCancel }) {
-  const { t } = useT()
+  const { t, tr } = useT()
   const { user } = useAuth()
   const [values, setValues] = useState(address ? { ...toValues(address), label: address.label } : { name: user.name, phone: '', address: '', pin: '', label: '' })
   const [isDefault, setDefault] = useState(address?.isDefault ?? false)
@@ -34,7 +34,7 @@ function AddressForm({ address, onSave, onCancel }) {
     setBusy(true)
     setProblem('')
     try { await onSave(toAddress(values, values.label, isDefault)) } catch (err) {
-      setProblem(err.errors ? Object.values(err.errors).join(' ') : err.message)
+      setProblem(errorText(err, tr))
       setBusy(false)
     }
   }
@@ -83,7 +83,7 @@ export default function Addresses() {
   return (
     <section className="mt-5" aria-labelledby="adr-h">
       <h2 id="adr-h" className="section-title mb-3">{t('adr.title', 'Saved addresses')}</h2>
-      {error && !list ? <LoadError error={error} onRetry={reload} /> : !list ? <div className="skeleton" style={{ height: 110 }} role="status" aria-label="Loading your addresses" /> : (
+      {error && !list ? <LoadError error={error} onRetry={reload} /> : !list ? <div className="skeleton" style={{ height: 110 }} role="status" aria-label={t('adr.loading', 'Loading your addresses')} /> : (
         <>
           {list.length === 0 && editing !== 'new' && <p className="text-soft">{t('adr.none', 'Save an address to check out faster next time.')}</p>}
           <ul className="list-unstyled line-list mb-3">

@@ -11,6 +11,9 @@ export const formatINR = (n) => `₹${Number(n).toLocaleString('en-IN')}`
 
 export const getSize = (id) => SIZES.find((s) => s.id === id) ?? SIZES[0]
 
+/** "Small" in the app's language. */
+export const sizeName = (id, t) => t(`size.${getSize(id).id}`, getSize(id).label)
+
 /** Price of ONE unit of a flavour: base + size extra + toppings. */
 export const unitPrice = (basePrice, sizeId, toppingIds = []) => {
   const size = getSize(sizeId)

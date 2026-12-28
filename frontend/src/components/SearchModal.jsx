@@ -4,6 +4,7 @@ import { Modal } from 'react-bootstrap'
 import { FaSearch, FaHistory } from 'react-icons/fa'
 import SafeImage from './SafeImage'
 import { FLAVOURS } from '../data/flavours'
+import { matches } from '../utils/search'
 import { formatINR } from '../utils/pricing'
 import { useUI } from '../context/UIContext'
 import { useT } from '../context/LanguageContext'
@@ -14,7 +15,7 @@ const readRecent = () => { try { const v = JSON.parse(localStorage.getItem(KEY))
 /** Global search: live flavour results, recent searches, arrow-key navigation. Opens from the navbar, "/" or Ctrl/Cmd+K. */
 export default function SearchModal() {
   const { searchOpen, closeSearch, openSearch } = useUI()
-  const { t } = useT()
+  const { t, tr } = useT()
   const navigate = useNavigate()
   const [q, setQ] = useState('')
   const [active, setActive] = useState(0)
@@ -32,7 +33,7 @@ export default function SearchModal() {
 
   const query = q.trim().toLowerCase()
   const results = useMemo(() => (query
-    ? FLAVOURS.filter((f) => `${f.name} ${f.category} ${f.description}`.toLowerCase().includes(query)).slice(0, 6)
+    ? FLAVOURS.filter((f) => matches(f, query)).slice(0, 6)
     : []), [query])
   const rows = query ? [...results.map((f) => ({ type: 'flavour', f })), { type: 'all' }] : recent.map((r) => ({ type: 'recent', r }))
 
@@ -42,7 +43,7 @@ export default function SearchModal() {
   }
   const go = (row) => {
     if (!row) return
-    if (row.type === 'flavour') { remember(row.f.name); navigate(`/menu/${row.f.id}`) }
+    if (row.type === 'flavour') { remember(tr(row.f.name)); navigate(`/menu/${row.f.id}`) }
     else if (row.type === 'all') { remember(q.trim()); navigate(`/menu?q=${encodeURIComponent(q.trim())}`) }
     else navigate(`/menu?q=${encodeURIComponent(row.r)}`)
     closeSearch()
@@ -56,7 +57,7 @@ export default function SearchModal() {
 
   return (
     <Modal show={searchOpen} onHide={closeSearch} onEntered={() => input.current?.focus()} onExited={() => { setQ(''); setActive(0) }} aria-labelledby="search-title" dialogClassName="search-dialog">
-      <Modal.Header closeButton><Modal.Title as="h2" id="search-title" className="h5">{t('search.title', 'Search flavours')}</Modal.Title></Modal.Header>
+      <Modal.Header closeButton closeLabel={t('nav.close', 'Close')}><Modal.Title as="h2" id="search-title" className="h5">{t('search.title', 'Search flavours')}</Modal.Title></Modal.Header>
       <Modal.Body>
         <div className="position-relative mb-3">
           <FaSearch aria-hidden="true" className="position-absolute text-soft" style={{ left: 16, top: '50%', transform: 'translateY(-50%)' }} />
@@ -70,12 +71,12 @@ export default function SearchModal() {
             <button type="button" className="btn btn-link btn-sm p-0" onClick={clearRecent}>{t('search.clear', 'Clear')}</button>
           </div>
         )}
-        <ul id="search-list" role="listbox" aria-label="Suggestions" className="list-unstyled mb-0 search-list">
+        <ul id="search-list" role="listbox" aria-label={t('search.list', 'Suggestions')} className="list-unstyled mb-0 search-list">
           {rows.map((row, i) => (
             <li key={i} id={`sr-${i}`} role="option" aria-selected={i === active} className={`search-row ${i === active ? 'is-active' : ''}`} onPointerEnter={() => setActive(i)} onClick={() => go(row)}>
               {row.type === 'flavour' && (<>
                 <SafeImage src={row.f.image} alt="" className="search-thumb" />
-                <span className="flex-grow-1"><strong>{row.f.name}</strong><span className="d-block small text-soft">{row.f.category}</span></span>
+                <span className="flex-grow-1"><strong>{tr(row.f.name)}</strong><span className="d-block small text-soft">{t(`cat.${row.f.category}`, row.f.category)}</span></span>
                 <span className="price">{formatINR(row.f.price)}</span>
               </>)}
               {row.type === 'all' && <span><FaSearch aria-hidden="true" className="me-2" />{t('search.all', 'See all results for “{q}”', { q: q.trim() })}</span>}

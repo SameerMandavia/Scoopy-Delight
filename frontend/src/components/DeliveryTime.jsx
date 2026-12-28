@@ -4,7 +4,7 @@ import { useT } from '../context/LanguageContext'
 
 /** "Now" or a one-hour slot. value: null = now, '' = later but not picked yet, otherwise the slot's start. */
 export default function DeliveryTime({ slots, openNow, value, onChange, error }) {
-  const { t } = useT()
+  const { t, locale } = useT()
   const days = byDay(slots)
   const names = { today: t('slot.today', 'Today'), tomorrow: t('slot.tomorrow', 'Tomorrow') }
   const later = value !== null
@@ -26,7 +26,7 @@ export default function DeliveryTime({ slots, openNow, value, onChange, error })
           <div className="slot-grid" role="radiogroup" aria-label={names[shown]} aria-describedby={error ? 'slot-err' : undefined}>
             {days[shown].map((s) => (
               <label key={s.start} className="opt slot"><input type="radio" className="visually-hidden" name="slot" checked={value === s.start} disabled={s.left === 0} onChange={() => onChange(s.start)} />
-                <span>{slotTime(s.start)}{s.left <= 2 && <small>{s.left === 0 ? t('slot.full', 'Full') : t('slot.left', '{n} left', { n: s.left })}</small>}</span></label>
+                <span>{slotTime(s.start, locale)}{s.left <= 2 && <small>{s.left === 0 ? t('slot.full', 'Full') : t('slot.left', '{n} left', { n: s.left })}</small>}</span></label>
             ))}
           </div>
           {error && <span id="slot-err" className="invalid-msg" role="alert">{error}</span>}

@@ -13,11 +13,13 @@ export function CardSkeleton() {
 }
 
 import ScoopLoader from './ScoopLoader'
+import { useT } from '../context/LanguageContext'
 
 export function PageSkeleton() {
+  const { t } = useT()
   return (
-    <div className="container py-5" role="status" aria-label="Loading page" style={{ minHeight: '100vh' }}>
-      <ScoopLoader label="Loading" />
+    <div className="container py-5" role="status" aria-label={t('load.page', 'Loading page')} style={{ minHeight: '100vh' }}>
+      <ScoopLoader />
       <div className="skeleton mb-4" style={{ height: 48, width: '40%' }} />
       <div className="row g-4">
         {[0, 1, 2].map((i) => (
@@ -51,8 +53,9 @@ export function AdminSkeleton({ tab = 'overview' }) {
 
 /** Placeholder shaped like the order-tracking page. */
 export function TrackSkeleton() {
+  const { t } = useT()
   return (
-    <div className="container py-4 py-lg-5" style={{ maxWidth: 720 }} role="status" aria-busy="true" aria-label="Loading your order">
+    <div className="container py-4 py-lg-5" style={{ maxWidth: 720 }} role="status" aria-busy="true" aria-label={t('load.order', 'Loading your order')}>
       <Bar w="45%" h={40} className="mb-2" /><Bar w="30%" className="mb-4" />
       <div className="panel mb-4"><Bar h={10} className="mb-4" /><Bar w="35%" h={22} className="mb-2" /><Bar w="60%" /></div>
       <div className="panel mb-4 d-grid gap-3">{[0, 1, 2, 3].map((i) => <div key={i} className="d-flex gap-3 align-items-center"><div className="skeleton" style={{ width: 32, height: 32, borderRadius: '50%' }} /><Bar w="30%" /></div>)}</div>

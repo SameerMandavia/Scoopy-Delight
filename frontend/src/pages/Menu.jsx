@@ -12,6 +12,7 @@ import { CATEGORIES } from '../data/categories'
 import { useAuth } from '../context/AuthContext'
 import { useT } from '../context/LanguageContext'
 import { useReviews } from '../context/ReviewsContext'
+import { matches } from '../utils/search'
 import { formatINR } from '../utils/pricing'
 
 const SORTS = [
@@ -43,13 +44,12 @@ export default function Menu() {
   }
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase()
     const list = FLAVOURS.filter(
       (f) =>
         (category === 'All' || f.category === category) &&
         (limit === null || f.price <= limit) &&
         diets.every((d) => DIETS.find((x) => x.id === d).test(f)) &&
-        (!q || f.name.toLowerCase().includes(q) || f.description.toLowerCase().includes(q)),
+        matches(f, query),
     )
     if (sort === 'price-asc') list.sort((a, b) => a.price - b.price)
     else if (sort === 'price-desc') list.sort((a, b) => b.price - a.price)
@@ -109,7 +109,7 @@ export default function Menu() {
                   <span>{t('menu.maxPrice', 'Max price (small)')}</span><span aria-hidden="true">{formatINR(maxPrice)}</span>
                 </label>
                 <input id="price" type="range" className="price-range w-100" min={PRICE_MIN} max={PRICE_MAX} step={10} value={maxPrice}
-                  aria-valuetext={`Up to ₹${maxPrice}`} onChange={(e) => { const v = Number(e.target.value); setLimit(v >= PRICE_MAX ? null : v) }} />
+                  aria-valuetext={t('menu.upTo', 'Up to ₹{n}', { n: maxPrice })} onChange={(e) => { const v = Number(e.target.value); setLimit(v >= PRICE_MAX ? null : v) }} />
               </div>
             </div>
           )}
@@ -117,7 +117,7 @@ export default function Menu() {
       </div>
 
       <Container className="pb-5">
-        <h2 className="visually-hidden">Flavours</h2>
+        <h2 className="visually-hidden">{t('menu.list', 'Flavours')}</h2>
         <p className="menu-count" aria-live="polite">{t('menu.found', `${results.length} flavour${results.length === 1 ? '' : 's'} found`, { n: results.length })}</p>
         {results.length === 0 ? (
           <EmptyState art="search" title={t('menu.none', 'No flavours found')} text={t('menu.noneText', 'Try a different search word or clear the filters.')} actionLabel={t('menu.clear', 'Clear filters')} onAction={reset} />

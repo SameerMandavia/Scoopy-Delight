@@ -42,7 +42,7 @@ function Scoop({ i, color, onPick, controls }) {
 export default function HeroCone() {
   const [picks, setPicks] = useState(START)
   const [note, setNote] = useState('')
-  const { t } = useT()
+  const { t, tr } = useT()
   const { season } = useSeason()
   const { play } = useSound()
   const c0 = useAnimationControls()
@@ -51,12 +51,13 @@ export default function HeroCone() {
   const controls = [c0, c1, c2]
 
   const colorOf = (id) => FLAVOURS[flavourIdx(id)].color
-  const nameOf = (id) => FLAVOURS[flavourIdx(id)].name
+  const nameOf = (id) => tr(FLAVOURS[flavourIdx(id)].name)
+  const placeOf = (i) => t(`cone.${POSITIONS[i]}`, POSITIONS[i])
 
   const pick = (i) => {
     const next = FLAVOURS[(flavourIdx(picks[i]) + 1) % FLAVOURS.length]
     setPicks((p) => p.map((id, j) => (j === i ? next.id : id)))
-    setNote(`${POSITIONS[i]} scoop is now ${next.name}`)
+    setNote(t('cone.now', '{place} scoop is now {name}', { place: placeOf(i), name: tr(next.name) }))
     play('pop')
     controls[i].start({ scaleY: [1, 0.8, 1.1, 0.97, 1], scaleX: [1, 1.12, 0.94, 1.02, 1], transition: { duration: 0.5 } })
   }
@@ -122,7 +123,7 @@ export default function HeroCone() {
         {[2, 1, 0].map((i) => (
           <li key={i} style={{ top: `${(CENTRES[i] / 552) * 100}%` }}>
             <button type="button" className="cone-pick" onClick={() => pick(i)}>
-              <span className="visually-hidden">{`Change ${POSITIONS[i]} scoop: `}</span>{nameOf(picks[i])}
+              <span className="visually-hidden">{t('cone.change', 'Change {place} scoop: ', { place: placeOf(i) })}</span>{nameOf(picks[i])}
             </button>
           </li>
         ))}

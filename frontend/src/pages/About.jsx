@@ -11,7 +11,7 @@ const VALUES = [
 ]
 
 export default function About() {
-  const { t } = useT()
+  const { t, tr } = useT()
   return (
     <>
       <div className="front">
@@ -29,7 +29,7 @@ export default function About() {
           {VALUES.map(([id, name, text]) => <div key={id}><dt>{t(`about.${id}`, name)}</dt><dd>{t(`about.${id}Text`, text)}</dd></div>)}
         </dl>
         <h2 className="section-title mt-5 mb-3">{t('hours.title', 'Opening hours')}</h2>
-        <dl className="hours">{HOURS.map(([d, h]) => <div key={d}><dt>{t(`hours.${d}`, d)}</dt><dd>{h}</dd></div>)}</dl>
+        <dl className="hours">{HOURS.map(([d, h]) => <div key={d}><dt>{t(`hours.${d}`, d)}</dt><dd>{tr(h)}</dd></div>)}</dl>
       </Container>
     </>
   )

@@ -13,7 +13,7 @@ import DeliveryProgress from '../components/DeliveryProgress'
 import { useT } from '../context/LanguageContext'
 import { useCart } from '../context/CartContext'
 import { TOPPINGS } from '../data/config'
-import { formatINR, getSize } from '../utils/pricing'
+import { formatINR, sizeName } from '../utils/pricing'
 
 export function OrderSummary({ totals, coupon }) {
   const { t } = useT()
@@ -46,7 +46,7 @@ export default function Cart() {
   const payRef = useRef(null)
   const stickyOn = useStickyBuy(payRef, lines.length > 0)
   const navigate = useNavigate()
-  const { t } = useT()
+  const { t, tr } = useT()
 
   if (lines.length === 0) {
     return (
@@ -82,20 +82,20 @@ export default function Cart() {
                   </Link>
                   <div className="flex-grow-1 min-w-0">
                     <div className="d-flex justify-content-between gap-2">
-                      <h2 className="h5 mb-1"><Link to={l.href} className="text-reset text-decoration-none">{l.flavour.name}</Link></h2>
-                      <button type="button" className="btn icon-btn" onClick={() => removeItem(l.key)} aria-label={`Remove ${l.flavour.name} (${getSize(l.size).label}) from cart`}>
+                      <h2 className="h5 mb-1"><Link to={l.href} className="text-reset text-decoration-none">{tr(l.flavour.name)}</Link></h2>
+                      <button type="button" className="btn icon-btn" onClick={() => removeItem(l.key)} aria-label={t('cart.dropFrom', 'Remove {name} ({size}) from cart', { name: tr(l.flavour.name), size: sizeName(l.size, t) })}>
                         <FaTrash aria-hidden="true" />
                       </button>
                     </div>
                     <p className="small text-soft mb-2">
-                      {l.scoopLabel && <>{l.scoopLabel} · </>}{getSize(l.size).label}
-                      {l.toppings.length > 0 && ` · ${l.toppings.map((t) => TOPPINGS.find((x) => x.id === t)?.label).join(', ')}`}
+                      {l.scoopNames && <>{l.scoopNames.map(tr).join(' + ')} · </>}{sizeName(l.size, t)}
+                      {l.toppings.length > 0 && ` · ${l.toppings.map((id) => tr(TOPPINGS.find((x) => x.id === id)?.label)).join(', ')}`}
                     </p>
                     <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                      <QuantityStepper value={l.qty} onChange={(q) => setQty(l.key, q)} label={`${l.flavour.name} quantity`} />
+                      <QuantityStepper value={l.qty} onChange={(q) => setQty(l.key, q)} label={t('cart.qtyOf', '{name} quantity', { name: tr(l.flavour.name) })} />
                       <div className="text-end">
                         <div className="price">{formatINR(l.unit * l.qty)}</div>
-                        {l.qty > 1 && <div className="small text-soft">{formatINR(l.unit)} each</div>}
+                        {l.qty > 1 && <div className="small text-soft">{t('cart.each', '{p} each', { p: formatINR(l.unit) })}</div>}
                       </div>
                     </div>
                   </div>
@@ -122,7 +122,7 @@ export default function Cart() {
                   <button className="btn btn-scoop" style={{ borderRadius: '0 1rem 1rem 0' }} type="submit">{t('cart.apply', 'Apply')}</button>
                 </div>
               )}
-              <span id="coupon-msg" role="status" className={`small d-block mt-1 ${msg?.ok && !totals.short ? 'text-success' : 'invalid-msg'}`}>{totals.short ? t('cart.short', 'Add items worth {n} more to use this coupon.', { n: formatINR(totals.short) }) : msg?.text}</span>
+              <span id="coupon-msg" role="status" className={`small d-block mt-1 ${msg?.ok && !totals.short ? 'text-success' : 'invalid-msg'}`}>{totals.short ? t('cart.short', 'Add items worth {n} more to use this coupon.', { n: formatINR(totals.short) }) : tr(msg?.text)}</span>
             </form>
 
             <OrderSummary totals={totals} coupon={coupon} />

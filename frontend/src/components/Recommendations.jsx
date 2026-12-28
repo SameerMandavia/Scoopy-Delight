@@ -1,11 +1,13 @@
 import { useMemo } from 'react'
 import ProductCard from './ProductCard'
 import { FLAVOURS, getFlavour } from '../data/flavours'
+import { useT } from '../context/LanguageContext'
 import { useReviews } from '../context/ReviewsContext'
 import { CUSTOM_ID } from '../utils/pricing'
 
 /** Picks flavours to suggest: same category as the seeds first, then the best rated. Never repeats anything in `exclude`. */
-export default function Recommendations({ exclude = [], seeds = [], title = 'You may also like', limit = 4 }) {
+export default function Recommendations({ exclude = [], seeds = [], title, limit = 4 }) {
+  const { t } = useT()
   const { ratingOf } = useReviews()
   const picks = useMemo(() => {
     const skip = new Set([...exclude, CUSTOM_ID])
@@ -20,7 +22,7 @@ export default function Recommendations({ exclude = [], seeds = [], title = 'You
   if (picks.length === 0) return null
   return (
     <section className="mt-5" aria-labelledby="reco-title">
-      <h2 id="reco-title" className="section-title mb-4">{title}</h2>
+      <h2 id="reco-title" className="section-title mb-4">{title ?? t('reco.title', 'You may also like')}</h2>
       <div className="flavour-grid">
         {picks.map((f) => <ProductCard key={f.id} flavour={f} />)}
       </div>

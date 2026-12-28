@@ -10,10 +10,11 @@ export default function FestivalBanner() {
   const { t } = useT()
   const b = getSeason(season).banner
   if (!b) return null
+  const head = t(`fest.${season}.head`, b.head)
   return (
-    <section className="xmas-banner" aria-label={b.head.replace(/^\P{L}+/u, '')}>
+    <section className="xmas-banner" aria-label={head.replace(/^\P{L}+/u, '')}>
       <Container className="d-flex flex-wrap align-items-center justify-content-center gap-2 gap-md-4 text-center">
-        <strong className="xmas-head">{t(`fest.${season}.head`, b.head)}</strong>
+        <strong className="xmas-head">{head}</strong>
         <span>{t(`fest.${season}.text`, b.text)}</span>
         <Link to="/menu" className="xmas-link">{t('rain.order', 'Order now')}</Link>
       </Container>

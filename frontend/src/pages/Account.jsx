@@ -20,7 +20,7 @@ export default function Account() {
   const { addItem } = useCart()
   const { show } = useToast()
   const navigate = useNavigate()
-  const { t } = useT()
+  const { t, tr, locale } = useT()
   const [size, setSize] = useState(10)
   const { data, error, loading, reload } = useApi(isAdmin ? null : `/orders/mine?size=${size}`, { every: 15000 })
   // while "show more" loads, keep the list already on screen
@@ -35,7 +35,7 @@ export default function Account() {
       const f = it.id && getFlavour(it.id)
       if (f && !f.soldOut) { addItem(it.id, it.size, it.toppings ?? [], it.qty, it.scoops ?? []); added++ }
     })
-    show({ message: added ? `Added ${added} item${added > 1 ? 's' : ''} from ${o.id} to your cart.` : 'Those items are not available to reorder.', actions: added ? [{ label: 'View cart', onClick: () => navigate('/cart') }] : [] })
+    show({ message: added ? t('acc.added', added > 1 ? 'Added {n} items from {code} to your cart.' : 'Added {n} item from {code} to your cart.', { n: added, code: o.id }) : t('acc.gone', 'Those items are not available to reorder.'), actions: added ? [{ label: t('cart.view', 'View cart'), onClick: () => navigate('/cart') }] : [] })
   }
 
   return (
@@ -54,7 +54,7 @@ export default function Account() {
         <div className="panel">Admin accounts manage the shop and don’t place orders. Use the <Link to="/admin">dashboard</Link> to review orders, update the menu and see customers.</div>
       ) : (<>
       <h2 className="section-title mb-3">{t('acc.orders', 'Your orders')}</h2>
-      {error ? <LoadError error={error} onRetry={reload} /> : loading && !shown ? <div className="d-grid gap-3" role="status" aria-label="Loading your orders">{[0, 1].map((i) => <div key={i} className="skeleton" style={{ height: 130 }} />)}</div> : orders.length === 0 ? (
+      {error ? <LoadError error={error} onRetry={reload} /> : loading && !shown ? <div className="d-grid gap-3" role="status" aria-label={t('acc.loading', 'Loading your orders')}>{[0, 1].map((i) => <div key={i} className="skeleton" style={{ height: 130 }} />)}</div> : orders.length === 0 ? (
         <EmptyState art="cart" title={t('acc.none', 'No orders yet')} text={t('acc.noneText', 'Your orders will show up here.')} actionLabel={t('hero.menu', 'See the menu')} to="/menu" />
       ) : (
         <ul className="list-unstyled line-list">
@@ -63,10 +63,10 @@ export default function Account() {
             return (
               <li key={o.id}>
                 <div className="d-flex flex-wrap justify-content-between gap-2">
-                  <strong className="fs-5">{o.items.map((it) => `${it.qty} × ${it.name}`).join(', ')}</strong>
+                  <strong className="fs-5">{o.items.map((it) => `${it.qty} × ${tr(it.name)}`).join(', ')}</strong>
                   <span className={`status-pill s-${o.status}`}>{st.cancelled ? t('st.cancelled', 'Cancelled') : t(`st.${o.status}`, STAGES[st.idx].label)}</span>
                 </div>
-                <p className="text-soft mb-2">{formatINR(o.total)}, {new Date(o.placedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}<br />{t('track.order', 'Order {code}', { code: o.id })}{o.slotStart && !st.done && <><br />{t('slot.arrives', 'Delivery time:')} {slotLabel(o.slotStart)}</>}</p>
+                <p className="text-soft mb-2">{formatINR(o.total)}, {new Date(o.placedAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}<br />{t('track.order', 'Order {code}', { code: o.id })}{o.slotStart && !st.done && <><br />{t('slot.arrives', 'Delivery time:')} {slotLabel(o.slotStart, locale)}</>}</p>
                 <div className="d-flex gap-2 flex-wrap">
                   <Link to={`/track/${o.id}`} className={`btn ${st.done ? 'btn-outline-scoop' : 'btn-scoop'}`}>{st.done ? t('acc.view', 'View order') : t('track.button', 'Track order')}</Link>
                   <button type="button" className="btn btn-outline-scoop" onClick={() => reorder(o)}>{t('acc.again', 'Order again')}</button>

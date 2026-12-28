@@ -10,7 +10,7 @@ import { shortName } from '../utils/reviews'
 /** The newest reviews written by customers, each linked to the flavour it is about. */
 export default function CustomerReviews() {
   const { data, error, loading, reload } = useApi('/reviews/recent')
-  const { t } = useT()
+  const { t, tr } = useT()
   if (error) return <LoadError error={error} onRetry={reload} />
   if (loading) {
     return (
@@ -33,7 +33,7 @@ export default function CustomerReviews() {
                 {flavour && <SafeImage src={flavour.image} alt="" />}
                 <span>
                   <strong>{shortName(r.name)}</strong>
-                  {flavour && <Link to={`/menu/${flavour.id}`}>{flavour.name}</Link>}
+                  {flavour && <Link to={`/menu/${flavour.id}`}>{tr(flavour.name)}</Link>}
                 </span>
               </figcaption>
             </figure>

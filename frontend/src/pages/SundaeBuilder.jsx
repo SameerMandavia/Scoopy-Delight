@@ -17,12 +17,13 @@ const SPRINKLE_COLORS = ['#ff8fb1', '#7fdcb5', '#ffc83d', '#8e7cf0', '#ffffff']
 const SPOTS = [[-40, -40], [-10, -62], [25, -50], [48, -22], [-55, -10], [5, -28], [35, -2], [-25, -14]]
 
 function SundaePreview({ colors, toppings }) {
+  const { t: text } = useT()
   const n = colors.length
   const centres = colors.map((_, i) => 310 - i * 78)
   const topY = centres[n - 1]
   const has = (t) => toppings.includes(t)
   return (
-    <svg viewBox="0 0 400 560" className="sundae-svg" role="img" aria-label={`Preview of a ${n}-scoop sundae`}>
+    <svg viewBox="0 0 400 560" className="sundae-svg" role="img" aria-label={text('bs.preview', 'Preview of a {n}-scoop sundae', { n })}>
       <polygon points="130,330 270,330 200,545" fill="#e4a95a" />
       <path d="M145,362 L255,362 M162,405 L238,405 M178,448 L222,448 M130,330 L200,530 M270,330 L200,530" stroke="#c88838" strokeWidth="5" fill="none" opacity=".55" />
       {colors.map((c, i) => (
@@ -65,7 +66,7 @@ export default function SundaeBuilder() {
   const previewRef = useRef(null)
   const buyRef = useRef(null)
   const stickyOn = useStickyBuy(buyRef)
-  const { t } = useT()
+  const { t, tr } = useT()
   const { addToCart } = useFly()
 
   const n = getSize(size).scoops
@@ -101,7 +102,7 @@ export default function SundaeBuilder() {
                 {scoops.map((id, i) => (
                   <button key={i} type="button" aria-pressed={active === i} onClick={() => setEditing(i)}>
                     <span className="dot" style={{ background: getFlavour(id).color }} aria-hidden="true" />
-                    <span><small>{t('bs.scoop', 'Scoop {n}', { n: i + 1 })}</small>{getFlavour(id).name}</span>
+                    <span><small>{t('bs.scoop', 'Scoop {n}', { n: i + 1 })}</small>{tr(getFlavour(id).name)}</span>
                   </button>
                 ))}
               </div>
@@ -111,7 +112,7 @@ export default function SundaeBuilder() {
                 <label key={f.id} className="flav-chip">
                   <input type="radio" name={`scoop-${active}`} className="visually-hidden" checked={scoops[active] === f.id} onChange={() => setPick(active, f.id)} />
                   <span className="dot" style={{ background: f.color }} aria-hidden="true" />
-                  {f.name}
+                  {tr(f.name)}
                 </label>
               ))}
             </div>
@@ -123,7 +124,7 @@ export default function SundaeBuilder() {
             <div>
               <div className="small text-soft">{t('pd.total', 'Total')}</div>
               <div className="price fs-2" aria-live="polite" data-testid="live-price">{formatINR(unit * qty)}</div>
-              {qty > 1 && <div className="small text-soft">{formatINR(unit)} each</div>}
+              {qty > 1 && <div className="small text-soft">{t('cart.each', '{p} each', { p: formatINR(unit) })}</div>}
             </div>
             <QuantityStepper value={qty} onChange={setQty} />
             <button type="button" className="btn btn-scoop btn-lg" onClick={add}><FaCartPlus aria-hidden="true" /> {t('card.add', 'Add to Cart')}</button>
@@ -131,7 +132,7 @@ export default function SundaeBuilder() {
           <StickyBar show={stickyOn} label={t('bs.yours', 'Your sundae')} amount={unit * qty}>
             <button type="button" className="btn btn-scoop" onClick={add}><FaCartPlus aria-hidden="true" /> {t('card.add', 'Add to Cart')}</button>
           </StickyBar>
-          {added && <p className="mt-3 mb-0 text-success fw-semibold" role="status">Added! <Link to="/cart">View cart</Link></p>}
+          {added && <p className="mt-3 mb-0 text-success fw-semibold" role="status">{t('bs.added', 'Added!')} <Link to="/cart">{t('cart.view', 'View cart')}</Link></p>}
         </Col>
       </Row>
     </Container>

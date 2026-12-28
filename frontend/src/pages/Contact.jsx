@@ -6,7 +6,7 @@ import { validateContact } from '../utils/validation'
 import { HOURS } from '../data/config'
 
 export default function Contact() {
-  const { t } = useT()
+  const { t, tr } = useT()
   const [v, setV] = useState({ name: '', email: '', message: '' })
   const [errors, setErrors] = useState({})
   const [sent, setSent] = useState(false)
@@ -28,7 +28,7 @@ export default function Contact() {
     className: `form-control ${errors[name] ? 'is-invalid' : ''}`,
     'aria-invalid': !!errors[name], 'aria-describedby': errors[name] ? `${name}-err` : undefined,
   })
-  const err = (name) => errors[name] && <span id={`${name}-err`} className="invalid-msg" role="alert">{errors[name]}</span>
+  const err = (name) => errors[name] && <span id={`${name}-err`} className="invalid-msg" role="alert">{tr(errors[name])}</span>
 
   return (
     <>
@@ -51,13 +51,13 @@ export default function Contact() {
           <Col lg={5}>
             <div className="mb-5">
               <h2 className="h4 mb-3">{t('contact.visit', 'Visit us')}</h2>
-              <p className="d-flex gap-2"><FaMapMarkerAlt className="mt-1 flex-shrink-0" aria-hidden="true" /> 12 Sweet Lane, Bandra West, Mumbai 400050</p>
+              <p className="d-flex gap-2"><FaMapMarkerAlt className="mt-1 flex-shrink-0" aria-hidden="true" /> {t('contact.address', '12 Sweet Lane, Bandra West, Mumbai 400050')}</p>
               <p className="d-flex gap-2"><FaPhone className="mt-1 flex-shrink-0" aria-hidden="true" /> <a href="tel:+919800000000">+91 98000 00000</a></p>
               <p className="d-flex gap-2 mb-0"><FaEnvelope className="mt-1 flex-shrink-0" aria-hidden="true" /> <a href="mailto:hello@scoopydelight.example">hello@scoopydelight.example</a></p>
             </div>
             <div>
               <h2 className="h4">{t('hours.title', 'Opening hours')}</h2>
-              <dl className="mb-0">{HOURS.map(([d, h]) => <div className="d-flex justify-content-between flex-wrap border-bottom py-2" key={d}><dt className="fw-normal">{t(`hours.${d}`, d)}</dt><dd className="mb-0 fw-semibold">{h}</dd></div>)}</dl>
+              <dl className="mb-0">{HOURS.map(([d, h]) => <div className="d-flex justify-content-between flex-wrap border-bottom py-2" key={d}><dt className="fw-normal">{t(`hours.${d}`, d)}</dt><dd className="mb-0 fw-semibold">{tr(h)}</dd></div>)}</dl>
             </div>
           </Col>
         </Row>

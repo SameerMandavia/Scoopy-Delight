@@ -22,7 +22,7 @@ export function SizePicker({ legend, value, onChange }) {
 }
 
 export function ToppingPicker({ legend, value, onChange }) {
-  const { t } = useT()
+  const { t, tr } = useT()
   const toggle = (id) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id])
   return (
     <fieldset className="mb-4">
@@ -31,7 +31,7 @@ export function ToppingPicker({ legend, value, onChange }) {
         {TOPPINGS.map((x) => (
           <label key={x.id} className="flav-chip">
             <input type="checkbox" className="visually-hidden" checked={value.includes(x.id)} onChange={() => toggle(x.id)} />
-            {x.label}
+            {tr(x.label)}
           </label>
         ))}
       </div>

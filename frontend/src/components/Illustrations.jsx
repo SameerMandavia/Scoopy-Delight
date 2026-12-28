@@ -1,7 +1,11 @@
+import { useT } from '../context/LanguageContext'
+
 /** Small brand illustrations for empty and error states. Decorative (aria-hidden); colours follow the theme tokens. */
-const wrap = (children, label) => (
-  <svg className="art" viewBox="0 0 200 160" width="200" height="160" role="img" aria-label={label} focusable="false">{children}</svg>
-)
+function Art({ label, children }) {
+  const { tr } = useT()
+  return <svg className="art" viewBox="0 0 200 160" width="200" height="160" role="img" aria-label={tr(label)} focusable="false">{children}</svg>
+}
+const wrap = (children, label) => <Art label={label}>{children}</Art>
 const Cone = ({ x = 100, y = 70, rot = 0, scale = 1 }) => (
   <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${scale})`}>
     <path d="M-22 0 L22 0 L0 62 Z" fill="#e8a24a" stroke="#c9803a" strokeWidth="3" strokeLinejoin="round" />
@@ -81,8 +85,8 @@ const ART = {
 }
 
 export default function Illustration({ name, className = '' }) {
-  const Art = ART[name]
-  return Art ? <div className={`art-wrap ${className}`}>{Art()}</div> : null
+  const draw = ART[name]
+  return draw ? <div className={`art-wrap ${className}`}>{draw()}</div> : null
 }
 // eslint-disable-next-line react-refresh/only-export-components
 export const hasArt = (name) => !!ART[name]

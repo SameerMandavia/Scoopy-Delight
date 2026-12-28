@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { FaHeart, FaRegHeart } from 'react-icons/fa'
 import { useWishlist } from '../context/WishlistContext'
+import { useT } from '../context/LanguageContext'
 import { useToast } from '../context/ToastContext'
 import { useSound } from '../context/SoundContext'
 
@@ -11,6 +12,7 @@ export default function WishlistButton({ id, name, className = '' }) {
   const { has, toggle } = useWishlist()
   const { show } = useToast()
   const { play } = useSound()
+  const { t } = useT()
   const [burst, setBurst] = useState(0)
   const on = has(id)
 
@@ -18,7 +20,7 @@ export default function WishlistButton({ id, name, className = '' }) {
     toggle(id)
     play(on ? 'remove' : 'heart')
     if (!on) setBurst((b) => b + 1)
-    show({ message: on ? `${name} removed from favourites` : `${name} added to favourites` })
+    show({ message: on ? t('fav.removed', '{name} removed from favourites', { name }) : t('fav.added', '{name} added to favourites', { name }) })
   }
 
   return (
@@ -28,7 +30,7 @@ export default function WishlistButton({ id, name, className = '' }) {
       onClick={click}
       whileTap={{ scale: 0.8 }}
       aria-pressed={on}
-      aria-label={`Favourite: ${name}`}
+      aria-label={t('fav.label', 'Favourite: {name}', { name })}
     >
       {on ? <FaHeart aria-hidden="true" /> : <FaRegHeart aria-hidden="true" />}
       {burst > 0 && (

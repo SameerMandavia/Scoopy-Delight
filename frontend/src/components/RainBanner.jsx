@@ -19,11 +19,11 @@ export default function RainBanner() {
     catch { show({ message: t('rain.use', `Use code ${CODE} in your cart for {p}% off.`, { code: CODE, p: offer.percent }) }) }
   }
   return (
-    <section className="xmas-banner" aria-label="Rainy day offer">
+    <section className="xmas-banner" aria-label={t('rain.label', 'Rainy day offer')}>
       <Container className="d-flex flex-wrap align-items-center justify-content-center gap-2 gap-md-4 text-center">
         <strong className="xmas-head">{t('rain.head', '🌧️ Rainy day? Stay cosy')}</strong>
         <span>{t('rain.offer', 'Monsoon offer: {p}% off with code', { p: offer.percent })}</span>
-        <button type="button" className="xmas-code" onClick={copy} aria-label={`Copy coupon code ${CODE}`}>{CODE}</button>
+        <button type="button" className="xmas-code" onClick={copy} aria-label={t('rain.copy', 'Copy coupon code {code}', { code: CODE })}>{CODE}</button>
         <Link to="/menu" className="xmas-link">{t('rain.order', 'Order now')}</Link>
       </Container>
     </section>

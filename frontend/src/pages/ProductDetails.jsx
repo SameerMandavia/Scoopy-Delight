@@ -32,11 +32,11 @@ export default function ProductDetails() {
   const { addToCart } = useFly()
   const { ratingOf } = useReviews()
   const { isAdmin } = useAuth()
-  const { t } = useT()
+  const { t, tr } = useT()
 
   const stickyOn = useStickyBuy(buyPanel, !!flavour && !isAdmin && !flavour.soldOut)
 
-  if (!flavour) return <NotFound message="We couldn't find that flavour." />
+  if (!flavour) return <NotFound message={t('pd.none', "We couldn't find that flavour.")} />
 
   const unit = unitPrice(flavour.price, size, toppings)
 
@@ -52,14 +52,14 @@ export default function ProductDetails() {
       <Row className="g-4 g-lg-5">
         <Col lg={6}>
           <div ref={imgBox} className="photo">
-            <WishlistButton id={flavour.id} name={flavour.name} className="heart-card" />
-            <SafeImage src={flavour.image} alt={`${flavour.name} ice cream`} eager />
+            <WishlistButton id={flavour.id} name={tr(flavour.name)} className="heart-card" />
+            <SafeImage src={flavour.image} alt={t('card.alt', '{name} ice cream', { name: tr(flavour.name) })} eager />
           </div>
         </Col>
         <Col lg={6}>
-          <h1 className="display-6">{flavour.name}</h1>
+          <h1 className="display-6">{tr(flavour.name)}</h1>
           <Rating value={ratingOf(flavour).value} reviews={ratingOf(flavour).count} />
-          <p className="fs-5 mt-2 mb-2">{flavour.description}</p>
+          <p className="fs-5 mt-2 mb-2">{tr(flavour.description)}</p>
           <DietTags flavour={flavour} className="mb-4" />
 
           {isAdmin ? (
@@ -76,19 +76,19 @@ export default function ProductDetails() {
             <div>
               <div className="small text-soft">{t('pd.total', 'Total')}</div>
               <div className="price fs-2" aria-live="polite" data-testid="live-price">{formatINR(unit * qty)}</div>
-              {qty > 1 && <div className="small text-soft">{formatINR(unit)} each</div>}
+              {qty > 1 && <div className="small text-soft">{t('cart.each', '{p} each', { p: formatINR(unit) })}</div>}
             </div>
-            <QuantityStepper value={qty} onChange={setQty} label="Quantity" />
+            <QuantityStepper value={qty} onChange={setQty} />
             <button type="button" className="btn btn-scoop btn-lg" onClick={handleAdd} disabled={flavour.soldOut}>
               <FaCartPlus aria-hidden="true" /> {flavour.soldOut ? t('card.sold', 'Sold out') : t('card.add', 'Add to Cart')}
             </button>
           </div>
-          {added && <p className="mt-3 mb-0 text-success fw-semibold" role="status">{flavour.name} added!  <Link to="/cart">View cart</Link></p>}
+          {added && <p className="mt-3 mb-0 text-success fw-semibold" role="status">{t('pd.added', '{name} added!', { name: tr(flavour.name) })} <Link to="/cart">{t('cart.view', 'View cart')}</Link></p>}
           </>
           )}
         </Col>
       </Row>
-      <StickyBar show={stickyOn} label={flavour.name} amount={unit * qty}>
+      <StickyBar show={stickyOn} label={tr(flavour.name)} amount={unit * qty}>
         <button type="button" className="btn btn-scoop" onClick={handleAdd}><FaCartPlus aria-hidden="true" /> {t('card.add', 'Add to Cart')}</button>
       </StickyBar>
       <ReviewsSection flavour={flavour} />

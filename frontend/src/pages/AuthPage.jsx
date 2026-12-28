@@ -12,7 +12,7 @@ export default function AuthPage({ mode }) {
   const signupMode = mode === 'signup'
   const { user, login, signup } = useAuth()
   const { play } = useSound()
-  const { t } = useT()
+  const { t, tr } = useT()
   const navigate = useNavigate()
   const location = useLocation()
   const from = location.state?.from
@@ -54,7 +54,7 @@ export default function AuthPage({ mode }) {
   return (
     <Container className="py-5" style={{ maxWidth: 480 }}>
       <h1 className="display-6 mb-1">{signupMode ? t('auth.create', 'Create your account') : t('auth.welcome', 'Welcome back')}</h1>
-      <p className="text-soft">{signupMode ? 'Save your orders and check out faster.' : 'Log in to see your orders and favourites.'}</p>
+      <p className="text-soft">{signupMode ? t('auth.signupLead', 'Save your orders and check out faster.') : t('auth.loginLead', 'Log in to see your orders and favourites.')}</p>
       <form className="panel" onSubmit={submit} noValidate>
         {signupMode && <Field id="name" label={t('auth.name', 'Full name')} error={errors.name}><input {...p('name')} autoComplete="name" /></Field>}
         <Field id="email" label={t('auth.email', 'Email')} error={errors.email}><input {...p('email')} type="email" autoComplete="email" /></Field>
@@ -66,11 +66,11 @@ export default function AuthPage({ mode }) {
           <input id="show-pw" type="checkbox" className="form-check-input" checked={show} onChange={(e) => setShow(e.target.checked)} />
           <label htmlFor="show-pw" className="form-check-label">{t('auth.show', 'Show password')}</label>
         </div>
-        {formError && <p className="invalid-msg mb-3" role="alert">{formError}</p>}
+        {formError && <p className="invalid-msg mb-3" role="alert">{tr(formError)}</p>}
         <button type="submit" className="btn btn-scoop btn-lg w-100" disabled={busy}>{busy ? '…' : signupMode ? t('auth.signup', 'Sign up') : t('auth.login', 'Log in')}</button>
       </form>
       <p className="mt-3 text-center">
-        {signupMode ? <>Already have an account? <Link to="/login" state={location.state}>Log in</Link></> : <>New here? <Link to="/signup" state={location.state}>Create an account</Link></>}
+        {signupMode ? <>{t('auth.have', 'Already have an account?')} <Link to="/login" state={location.state}>{t('auth.do', 'Log in')}</Link></> : <>{t('auth.new', 'New here?')} <Link to="/signup" state={location.state}>{t('auth.createLink', 'Create an account')}</Link></>}
       </p>
     </Container>
   )

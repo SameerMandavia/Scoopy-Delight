@@ -34,34 +34,36 @@ const menuVariants = {
 const itemVariants = { hidden: { opacity: 0, x: -16 }, show: { opacity: 1, x: 0 } }
 
 function AccountLink({ variant = 'icon', onNavigate }) {
+  const { t } = useT()
   const { user } = useAuth()
   return (
     <NavLink
       to={user ? '/account' : '/login'}
       className={({ isActive }) => `${variant === 'tile' ? 'nav-tile' : 'nav-icon'} ${isActive ? 'active' : ''}`}
       onClick={onNavigate}
-      aria-label={user ? `Your account, ${user.name}` : 'Log in or sign up'}
-      data-tip={user ? 'Account' : 'Log in'}
+      aria-label={user ? t('nav.yourAccount', 'Your account, {name}', { name: user.name }) : t('nav.loginOr', 'Log in or sign up')}
+      data-tip={user ? t('nav.account', 'Account') : t('nav.login', 'Log in')}
     >
       <span className="swap-icon" aria-hidden="true"><FaUser /></span>
-      {variant === 'tile' && <span className="nav-tile-label">{user ? 'Account' : 'Log in'}</span>}
+      {variant === 'tile' && <span className="nav-tile-label">{user ? t('nav.account', 'Account') : t('nav.login', 'Log in')}</span>}
     </NavLink>
   )
 }
 
 function FavLink({ count, variant = 'icon', onNavigate }) {
+  const { t } = useT()
   return (
     <NavLink
       to="/wishlist"
       className={({ isActive }) => `${variant === 'tile' ? 'nav-tile' : 'nav-icon'} ${isActive ? 'active' : ''}`}
       onClick={onNavigate}
-      aria-label={`Favourites, ${count} saved`}
-      data-tip="Favourites"
+      aria-label={t('nav.favSaved', 'Favourites, {n} saved', { n: count })}
+      data-tip={t('nav.favourites', 'Favourites')}
     >
       <motion.span key={count} className="swap-icon" aria-hidden="true" initial={{ scale: count ? 0.5 : 1 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 12 }}>
         <FaHeart />
       </motion.span>
-      {variant === 'tile' && <span className="nav-tile-label">Favourites</span>}
+      {variant === 'tile' && <span className="nav-tile-label">{t('nav.favourites', 'Favourites')}</span>}
       {count > 0 && <span className="fav-count" aria-hidden="true">{count}</span>}
     </NavLink>
   )
@@ -104,8 +106,8 @@ export default function Navbar() {
   return (
     <header className={`sd-nav-wrap ${scrolled ? 'scrolled' : ''}`}>
       <div className="container">
-        <nav className="sd-nav" aria-label="Main">
-          <Link to="/" className="sd-brand" aria-label="Scoopy Delight home">
+        <nav className="sd-nav" aria-label={t('nav.main', 'Main')}>
+          <Link to="/" className="sd-brand" aria-label={t('nav.brand', 'Scoopy Delight home')}>
             <motion.span className="brand-mark" aria-hidden="true" whileHover={{ rotate: [0, -14, 12, -8, 0], scale: 1.1 }} transition={{ duration: 0.5 }}>
               <FaIceCream />
             </motion.span>
@@ -151,8 +153,8 @@ export default function Navbar() {
                   ref={registerCart}
                   className="cart-btn"
                   aria-haspopup="dialog"
-                  aria-label={`Open cart, ${badgeCount} ${badgeCount === 1 ? 'item' : 'items'}`}
-                  data-tip="Cart"
+                  aria-label={`${t('nav.openCart', 'Open cart')}, ${t('nav.items', badgeCount === 1 ? '{n} item' : '{n} items', { n: badgeCount })}`}
+                  data-tip={t('nav.cart', 'Cart')}
                   onClick={() => { setOpen(false); openCart() }}
                 >
                   <CartCone count={badgeCount} />
@@ -169,7 +171,7 @@ export default function Navbar() {
   
               )}
 
-            <button ref={burgerRef} type="button" className={`burger d-lg-none ${open ? 'open' : ''}`} aria-expanded={open} aria-controls="mobile-menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen((o) => !o)}>
+            <button ref={burgerRef} type="button" className={`burger d-lg-none ${open ? 'open' : ''}`} aria-expanded={open} aria-controls="mobile-menu" aria-label={open ? t('nav.closeMenu', 'Close menu') : t('nav.openMenu', 'Open menu')} onClick={() => setOpen((o) => !o)}>
               <span /><span /><span />
             </button>
           </div>
@@ -181,7 +183,7 @@ export default function Navbar() {
           <>
             <motion.div key="backdrop" className="nav-backdrop d-lg-none" onClick={() => setOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} aria-hidden="true" />
             <div className="container d-lg-none" key="menu-wrap">
-              <motion.nav id="mobile-menu" aria-label="Mobile" className="sd-mobile-menu" variants={menuVariants} initial="hidden" animate="show" exit="exit">
+              <motion.nav id="mobile-menu" aria-label={t('nav.mobile', 'Mobile')} className="sd-mobile-menu" variants={menuVariants} initial="hidden" animate="show" exit="exit">
                 <ul className="list-unstyled mb-3">
                   {links.map((l) => (
                     <motion.li key={l.to} variants={itemVariants}>

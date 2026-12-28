@@ -16,7 +16,7 @@ export default function Wishlist() {
         <EmptyState art="heart" title={t('fav.none', 'No favourites yet')} text={t('fav.noneText', 'Tap the heart on any flavour to save it here.')} actionLabel={t('hero.menu', 'See the menu')} to="/menu" />
       ) : (
         <>
-        <h2 className="visually-hidden">Saved flavours</h2>
+        <h2 className="visually-hidden">{t('fav.saved', 'Saved flavours')}</h2>
         <div className="flavour-grid">
           {items.map((f) => <ProductCard key={f.id} flavour={f} />)}
         </div>

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from './AuthContext'
+import { useT } from './LanguageContext'
 import { useToast } from './ToastContext'
 import { guestOrderCodes, statusId, STAGES, trackOrder } from '../utils/orders'
 import { api } from '../utils/api'
@@ -13,12 +14,15 @@ const load = () => {
 const TOASTED = 'scoopy-delight:toasted' // this tab only, so a page reload doesn't repeat old messages
 const loadToasted = () => { try { return new Set(JSON.parse(sessionStorage.getItem(TOASTED)) || []) } catch { return new Set() } }
 const MESSAGES = {
-  placed: (id) => `Order ${id} placed. We’ve got it!`,
-  preparing: (id) => `Order ${id} is being scooped and packed.`,
-  out: (id) => `Order ${id} is on its way to you.`,
-  delivered: (id) => `Order ${id} was delivered. Enjoy! Tap to rate your scoops.`,
-  cancelled: (id) => `Order ${id} was cancelled by the shop.`,
+  placed: 'Order {code} placed. We’ve got it!',
+  preparing: 'Order {code} is being scooped and packed.',
+  out: 'Order {code} is on its way to you.',
+  delivered: 'Order {code} was delivered. Enjoy! Tap to rate your scoops.',
+  cancelled: 'Order {code} was cancelled by the shop.',
 }
+/** Written when it is shown, so it follows the app's language. */
+// eslint-disable-next-line react-refresh/only-export-components
+export const notifText = (n, t) => t(`notif.${n.status}`, MESSAGES[n.status], { code: n.orderId })
 
 const EVERY = 10000
 
@@ -32,6 +36,9 @@ const currentOrders = async () => {
 export function NotificationProvider({ children }) {
   const { user, isAdmin, ready } = useAuth()
   const { show } = useToast()
+  const { t } = useT()
+  const say = useRef(t) // a ref, so changing the language does not restart the polling
+  say.current = t
   const [state, setState] = useState(load)
   const [remote, setRemote] = useState([]) // signed-in users: kept on the server
   const [toasted] = useState(loadToasted)
@@ -50,14 +57,14 @@ export function NotificationProvider({ children }) {
         let items
         try { items = await api('/me/notifications') } catch { return }
         if (!live) return
-        const list = items.map((n) => ({ ...n, at: Date.parse(n.at), text: MESSAGES[n.status](n.orderId) }))
+        const list = items.map((n) => ({ ...n, at: Date.parse(n.at) }))
         setRemote(list)
         const fresh = list.filter((n) => !n.read && !toasted.has(n.id))
         fresh.forEach((n) => toasted.add(n.id))
         try { sessionStorage.setItem(TOASTED, JSON.stringify([...toasted].slice(-60))) } catch { /* ignore */ }
         // newest first: only the latest step of each order is worth a toast
         fresh.filter((n, i) => fresh.findIndex((x) => x.orderId === n.orderId) === i && Date.now() - n.at < 5 * 60 * 1000)
-          .reverse().forEach((n) => show({ message: n.text }))
+          .reverse().forEach((n) => show({ message: notifText(n, say.current) }))
         return
       }
       let orders
@@ -72,11 +79,11 @@ export function NotificationProvider({ children }) {
         nextKnown[o.id] = s
         // an order we have never seen: only announce it if it is brand new, otherwise just remember it
         if (known[o.id] === undefined && Date.now() - o.placedAt > 5 * 60 * 1000) return
-        fresh.push({ id: `${o.id}-${s}`, orderId: o.id, status: s, text: MESSAGES[s](o.id), at: Date.now(), read: false })
+        fresh.push({ id: `${o.id}-${s}`, orderId: o.id, status: s, at: Date.now(), read: false })
       })
       if (!fresh.length && Object.keys(nextKnown).length === Object.keys(known).length) return
       setState((cur) => ({ list: [...fresh.reverse(), ...cur.list].slice(0, 30), known: nextKnown }))
-      fresh.forEach((n) => show({ message: n.text }))
+      fresh.forEach((n) => show({ message: notifText(n, say.current) }))
     }
     tick()
     const t = setInterval(tick, EVERY)

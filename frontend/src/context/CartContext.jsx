@@ -85,7 +85,7 @@ export function CartProvider({ children }) {
           const flavour = { id: CUSTOM_ID, name: 'Custom Sundae', image: '/images/custom-sundae.svg', custom: true }
           return {
             ...i, flavour, href: '/build',
-            scoopLabel: i.scoops.map((s) => getFlavour(s).name).join(' + '),
+            scoopNames: i.scoops.map((s) => getFlavour(s).name),
             unit: unitPrice(sundaeBase(i.scoops), i.size, i.toppings),
           }
         }

@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { FaCheck } from 'react-icons/fa'
 import EmptyState from '../components/EmptyState'
 import { OrderSummary } from './Cart'
-import { useT } from '../context/LanguageContext'
+import { fill, useT } from '../context/LanguageContext'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { useCart } from '../context/CartContext'
@@ -15,7 +15,7 @@ import DeliveryTime from '../components/DeliveryTime'
 import { slotLabel } from '../utils/slots'
 import DeliveryFields from '../components/DeliveryFields'
 import useApi from '../hooks/useApi'
-import { api } from '../utils/api'
+import { api, errorText } from '../utils/api'
 import { cleanField, toAddress, toValues } from '../utils/addresses'
 import { validateCheckout } from '../utils/validation'
 import { formatINR, pointsEarned, usablePoints, withPoints } from '../utils/pricing'
@@ -43,7 +43,7 @@ export default function Checkout() {
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState('')
   const attempt = useRef({ body: null, key: null })
-  const { t } = useT()
+  const { t, tr, locale } = useT()
   const [values, setValues] = useState({ name: user?.name ?? '', phone: '', address: '', pin: '' })
   const [errors, setErrors] = useState({})
   const saved = useApi(user ? '/me/addresses' : null).data ?? NONE
@@ -58,7 +58,7 @@ export default function Checkout() {
   const usable = usablePoints(points?.balance ?? 0, fullTotals)
   const totals = usePoints ? withPoints(fullTotals, usable) : fullTotals
   const [keep, setKeep] = useState(false)
-  const [label, setLabel] = useState('Home')
+  const [label, setLabel] = useState(t('adr.home', 'Home'))
   const canSave = !!user && saved.length < 10
   const [order, setOrder] = useState(null)
   const formRef = useRef(null)
@@ -91,12 +91,17 @@ export default function Checkout() {
           <FaCheck aria-hidden="true" />
         </motion.div>
         <h1 className="display-6">{t('co.placed', 'Order placed!')}</h1>
-        <p className="visually-hidden" role="status">Your order {order.id} has been placed.</p>
-        <p className="text-soft">Thank you, {order.name}. Your order <strong>{order.id}</strong> of {formatINR(order.total)} will reach {order.address} ({order.pin}) {order.slotStart ? <>on <strong>{slotLabel(order.slotStart)}</strong></> : 'in about 30 minutes'}.</p>
+        <p className="visually-hidden" role="status">{t('co.placedSr', 'Your order {code} has been placed.', { code: order.id })}</p>
+        <p className="text-soft">{fill(order.slotStart
+          ? t('co.thanksSlot', 'Thank you, {name}. Your order {code} of {total} will reach {address} ({pin}) on {when}.')
+          : t('co.thanks', 'Thank you, {name}. Your order {code} of {total} will reach {address} ({pin}) in about 30 minutes.'), {
+          name: order.name, code: <strong>{order.id}</strong>, total: formatINR(order.total), address: order.address, pin: order.pin,
+          when: order.slotStart && <strong>{slotLabel(order.slotStart, locale)}</strong>,
+        })}</p>
         {user && pointsEarned(order) > 0 && <p>{t('pts.soon', 'You get {n} scoop points when it is delivered.', { n: pointsEarned(order) })}</p>}
-        <p className="small text-soft">This is a demo - no real payment was taken.</p>
+        <p className="small text-soft">{t('co.demo', 'This is a demo - no real payment was taken.')}</p>
         <div className="text-start mb-2"><Receipt order={order} /></div>
-        <p className="small text-soft mb-4">“Download invoice” opens your print window. Choose <strong>Save as PDF</strong> to keep a copy.</p>
+        <p className="small text-soft mb-4">{fill(t('co.pdf', '“Download invoice” opens your print window. Choose {pdf} to keep a copy.'), { pdf: <strong>Save as PDF</strong> })}</p>
         <div className="d-flex gap-2 justify-content-center flex-wrap">
           <Link to={`/track/${order.id}`} className="btn btn-scoop">{t('co.track', 'Track my order')}</Link>
           <button type="button" className="btn btn-outline-scoop" onClick={() => downloadInvoice(order)}>{t('co.invoice', 'Download invoice')}</button>
@@ -109,7 +114,7 @@ export default function Checkout() {
   if (lines.length === 0) {
     return (
       <Container className="py-5">
-        <EmptyState as="h1" art="cart" title="Nothing to check out" text="Add a few scoops to your cart first." actionLabel="Browse the menu" to="/menu" />
+        <EmptyState as="h1" art="cart" title={t('co.none', 'Nothing to check out')} text={t('co.noneText', 'Add a few scoops to your cart first.')} actionLabel={t('cart.browse', 'Browse the menu')} to="/menu" />
       </Container>
     )
   }
@@ -146,7 +151,7 @@ export default function Checkout() {
       if (!user) rememberGuestOrder(placed.id)
       if (keep && canSave && picked === null) {
         // the order is already placed, so a problem here is only a message
-        api('/me/addresses', { method: 'POST', body: toAddress(values, label.trim() || 'Home', false) }).catch((e) => show({ message: e.message }))
+        api('/me/addresses', { method: 'POST', body: toAddress(values, label.trim() || t('adr.home', 'Home'), false) }).catch((e) => show({ message: e.message }))
       }
       setOrder(placed)
       clear()
@@ -154,7 +159,7 @@ export default function Checkout() {
       window.dispatchEvent(new CustomEvent('sd:order'))
       refresh()
     } catch (err) {
-      setFormError(err.errors ? Object.values(err.errors).join(' ') : err.message)
+      setFormError(errorText(err, tr))
       refresh()
       if (usePoints) reloadPoints()
       if (/coupon/i.test(err.message)) removeCoupon() // it ended meanwhile: show the real total
@@ -201,7 +206,7 @@ export default function Checkout() {
           <div className="panel stick-lg">
             <h2 className="h5 mb-3">{t('co.yourOrder', 'Your order')}</h2>
             <ul className="list-unstyled mb-3">
-              {lines.map((l) => <li key={l.key} className="d-flex justify-content-between"><span>{l.qty} × {l.flavour.name}</span><span>{formatINR(l.unit * l.qty)}</span></li>)}
+              {lines.map((l) => <li key={l.key} className="d-flex justify-content-between"><span>{l.qty} × {tr(l.flavour.name)}</span><span>{formatINR(l.unit * l.qty)}</span></li>)}
             </ul>
             <OrderSummary totals={totals} coupon={coupon} />
           </div>
