@@ -82,7 +82,7 @@ test('language and dark mode stay after a reload', async ({ page }) => {
   await page.goto('/'); if (isPhone(page)) await page.getByRole('button', { name: 'Open menu' }).click()
   await page.getByRole('button', { name: /Change language/ }).first().click(); await expect(page.locator('html')).toHaveAttribute('lang', 'hi')
   const theme = () => page.evaluate(() => document.documentElement.getAttribute('data-bs-theme') ?? document.documentElement.dataset.theme)
-  const before = await theme(); await page.locator('button[data-tip="Dark mode"], button[data-tip="Light mode"]').locator('visible=true').first().click()
+  const before = await theme(); await page.locator('button[data-tip="डार्क मोड"], button[data-tip="लाइट मोड"]').locator('visible=true').first().click()
   await expect.poll(theme).not.toBe(before); const after = await theme()
   await page.reload(); await expect(page.locator('html')).toHaveAttribute('lang', 'hi'); expect(await theme()).toBe(after)
 })
@@ -269,4 +269,15 @@ test('admin: a theme reaches every visitor, reset brings the calendar back', asy
     await expect.poll(async () => (await call('GET', '/api/theme')).json).toMatchObject({ mode: 'manual', manual: 'diwali' })
     const guest = await (await browser.newContext({ baseURL: process.env.E2E_URL })).newPage(); await guest.goto('/'); await expect.poll(() => guest.evaluate(() => document.documentElement.outerHTML.slice(0, 400))).toContain('diwali'); await guest.context().close()
   } finally { await call('DELETE', '/api/admin/theme', { token }); fs.rmdirSync('results/theme.lock') }
+})
+
+// ---------- pop-ups with "Reduce animations" ----------
+// They once closed only for the eye: an invisible layer stayed on top and blocked the whole page.
+for (const how of ['system setting', 'footer switch']) test(`pop-ups really close with fewer animations (${how})`, async ({ page }) => {
+  if (how === 'footer switch') { await page.emulateMedia({ reducedMotion: 'no-preference' }); await page.addInitScript(() => localStorage.setItem('scoopy-delight:motion', 'reduced')) }
+  await page.goto('/menu'); await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced')
+  const gone = async () => { await expect(page.locator('.modal, .offcanvas, .modal-backdrop, .offcanvas-backdrop')).toHaveCount(0); await page.locator('#search').click() }
+  if (!isPhone(page)) { await page.locator('.fl-card').nth(1).hover(); await page.locator('.qv-btn').nth(1).click(); await page.getByRole('button', { name: 'Close quick view' }).click(); await gone() }
+  await page.locator('h1').click(); await page.keyboard.press('Control+k'); await page.locator('.search-dialog .btn-close').click(); await gone()
+  await page.locator('.cart-btn').click(); await page.getByRole('button', { name: 'Close cart' }).click(); await gone()
 })

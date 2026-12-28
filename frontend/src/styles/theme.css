@@ -123,7 +123,7 @@ img { max-width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .sprinkles, .confetti { display: none; }
   .sd-card:hover, .btn:hover { transform: none; }
   .sd-card:hover .img-box img { transform: none; }
@@ -303,7 +303,7 @@ body, .sd-card, .panel, .sd-nav, .opt, .chip { transition: background-color .3s,
 
 /* Manual "Reduce animations" switch: identical rules to the OS-level prefers-reduced-motion block */
 [data-motion='reduced'] html, html[data-motion='reduced'] { scroll-behavior: auto; }
-[data-motion='reduced'] *, [data-motion='reduced'] *::before, [data-motion='reduced'] *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+[data-motion='reduced'] *, [data-motion='reduced'] *::before, [data-motion='reduced'] *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition: none !important; scroll-behavior: auto !important; }
 [data-motion='reduced'] .sprinkles, [data-motion='reduced'] .confetti { display: none; }
 [data-motion='reduced'] .sd-card:hover, [data-motion='reduced'] .btn:hover, [data-motion='reduced'] .nav-icon:hover { transform: none; }
 [data-motion='reduced'] .sd-card:hover .img-box img { transform: none; }
