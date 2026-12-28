@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Container, Row, Col } from 'react-bootstrap'
 import { FaCartPlus, FaChevronLeft } from 'react-icons/fa'
 import SafeImage from '../components/SafeImage'
+import SundaeCone from '../components/SundaeCone'
 import Rating from '../components/Rating'
 import QuantityStepper from '../components/QuantityStepper'
 import WishlistButton from '../components/WishlistButton'
@@ -15,7 +16,7 @@ import { useReviews } from '../context/ReviewsContext'
 import NotFound from './NotFound'
 import { getFlavour } from '../data/flavours'
 import useStickyBuy from '../hooks/useStickyBuy'
-import { unitPrice, formatINR } from '../utils/pricing'
+import { unitPrice, formatINR, getSize } from '../utils/pricing'
 import { useT } from '../context/LanguageContext'
 import { useAuth } from '../context/AuthContext'
 import { useFly } from '../context/FlyContext'
@@ -51,9 +52,11 @@ export default function ProductDetails() {
       <Link to="/menu" className="d-inline-flex align-items-center gap-1 mb-3 text-decoration-none"><FaChevronLeft aria-hidden="true" /> {t('pd.back', 'Back to menu')}</Link>
       <Row className="g-4 g-lg-5">
         <Col lg={6}>
-          <div ref={imgBox} className="photo">
+          <div ref={imgBox} className="photo photo-3d" style={{ '--tint': flavour.color }}>
             <WishlistButton id={flavour.id} name={tr(flavour.name)} className="heart-card" />
-            <SafeImage src={flavour.image} alt={t('card.alt', '{name} ice cream', { name: tr(flavour.name) })} eager />
+            <SundaeCone colors={Array(getSize(size).scoops).fill(flavour.color)} toppings={toppings} hint={t('pd.turn', 'Drag to turn')}>
+              <SafeImage src={flavour.image} alt={t('card.alt', '{name} ice cream', { name: tr(flavour.name) })} eager />
+            </SundaeCone>
           </div>
         </Col>
         <Col lg={6}>

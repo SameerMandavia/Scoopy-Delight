@@ -13,11 +13,11 @@ export function canDraw3D(nav = navigator) {
 }
 
 /** Puts the 3D cone into `box` once the page has finished loading. `on` is true while it is shown. */
-export default function useCone3D({ enabled, season, toppings, frame, wait = 1900, colors, centres, radii, onPick }) {
+export default function useCone3D({ enabled, season, toppings, wrapped, party, frame, wait = 1900, colors, centres, radii, onPick }) {
   const box = useRef(null)
   const cone = useRef(null)
   const latest = useRef(null)
-  latest.current = { colors, toppings, onPick }
+  latest.current = { colors, toppings, wrapped, party, onPick }
   const [on, setOn] = useState(false)
 
   useEffect(() => {
@@ -30,8 +30,8 @@ export default function useCone3D({ enabled, season, toppings, frame, wait = 190
         const { createCone } = await import('../utils/coneScene')
         if (!live || !box.current) return
         cone.current = createCone(box.current, {
-          season, frame, centres, radii, colors: latest.current.colors, toppings: latest.current.toppings,
-          onPick: (i) => latest.current.onPick(i), onReady: () => setOn(true), onFail: stop,
+          season, frame, centres, radii, colors: latest.current.colors, toppings: latest.current.toppings, wrapped: latest.current.wrapped,
+          onPick: (i) => latest.current.onPick(i), onReady: () => { setOn(true); if (latest.current.party) cone.current?.cheer() }, onFail: stop,
         })
       } catch { stop() } // offline before the first visit, or no 3D after all
     }
@@ -45,5 +45,7 @@ export default function useCone3D({ enabled, season, toppings, frame, wait = 190
   useEffect(() => { cone.current?.setColors(latest.current.colors) }, [key])
   const extra = toppings?.join()
   useEffect(() => { if (extra !== undefined) cone.current?.setToppings(latest.current.toppings) }, [extra])
+  useEffect(() => { if (wrapped !== undefined) cone.current?.setWrapped(wrapped) }, [wrapped])
+  useEffect(() => { if (party) cone.current?.cheer() }, [party])
   return { box, on, bounce: (i) => cone.current?.bounce(i) }
 }

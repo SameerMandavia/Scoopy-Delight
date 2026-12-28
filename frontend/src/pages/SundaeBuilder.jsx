@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Container, Row, Col } from 'react-bootstrap'
-import { motion } from 'framer-motion'
 import { FaCartPlus } from 'react-icons/fa'
 import QuantityStepper from '../components/QuantityStepper'
 import StickyBar from '../components/StickyBar'
@@ -11,65 +10,8 @@ import { SIZES } from '../data/config'
 import { useT } from '../context/LanguageContext'
 import useStickyBuy from '../hooks/useStickyBuy'
 import { unitPrice, sundaeBase, formatINR, getSize, CUSTOM_ID } from '../utils/pricing'
-import { useEffects } from '../context/EffectsContext'
-import useCone3D from '../hooks/useCone3D'
+import SundaeCone from '../components/SundaeCone'
 import { useFly } from '../context/FlyContext'
-
-const SPRINKLE_COLORS = ['#ff8fb1', '#7fdcb5', '#ffc83d', '#8e7cf0', '#ffffff']
-const SPOTS = [[-40, -40], [-10, -62], [25, -50], [48, -22], [-55, -10], [5, -28], [35, -2], [-25, -14]]
-
-// the 3D cone: bottom scoop first, with room above for whipped cream and a cherry
-const CENTRES = [300, 217, 134]
-const RADII = [79, 79, 79]
-const FRAME = { width: 330, top: -62, bottom: 556 }
-
-/** The flat drawing, and the same sundae in 3D as soon as the device can show it. */
-function SundaeStage({ colors, toppings, onPick }) {
-  const { t } = useT()
-  const { reduceMotion } = useEffects()
-  const { box, on } = useCone3D({ enabled: !reduceMotion, wait: 600, toppings, frame: FRAME, colors, centres: CENTRES, radii: RADII, onPick })
-  return (
-    <>
-      <div className={`sundae-flat ${on ? 'is-away' : ''}`}><SundaePreview colors={colors} toppings={toppings} /></div>
-      <div ref={box} className={`cone-3d ${on ? 'is-on' : ''}`} aria-hidden="true" />
-      {on && <p className="stage-hint" aria-hidden="true">{t('bs.turn', 'Drag to turn. Tap a scoop to choose it.')}</p>}
-    </>
-  )
-}
-
-function SundaePreview({ colors, toppings }) {
-  const { t: text } = useT()
-  const n = colors.length
-  const centres = colors.map((_, i) => 310 - i * 78)
-  const topY = centres[n - 1]
-  const has = (t) => toppings.includes(t)
-  return (
-    <svg viewBox="0 0 400 560" className="sundae-svg" role="img" aria-label={text('bs.preview', 'Preview of a {n}-scoop sundae', { n })}>
-      <polygon points="130,330 270,330 200,545" fill="#e4a95a" />
-      <path d="M145,362 L255,362 M162,405 L238,405 M178,448 L222,448 M130,330 L200,530 M270,330 L200,530" stroke="#c88838" strokeWidth="5" fill="none" opacity=".55" />
-      {colors.map((c, i) => (
-        <motion.g
-          key={`${i}-${c}`}
-          initial={{ scale: 0.4, y: -30, opacity: 0 }}
-          animate={{ scale: 1, y: 0, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 14 }}
-          style={{ transformOrigin: `200px ${centres[i]}px` }}
-        >
-          <circle cx="200" cy={centres[i]} r="80" fill={c} />
-          <ellipse cx="165" cy={centres[i] - 28} rx="16" ry="9" fill="#fff" opacity=".45" transform={`rotate(-30 165 ${centres[i] - 28})`} />
-        </motion.g>
-      ))}
-      <g>
-        {has('caramel') && <path d={`M135,${topY - 20} q16,34 32,0 q16,40 32,0 q16,40 32,0 q16,34 32,0`} fill="none" stroke="#c9803a" strokeWidth="9" strokeLinecap="round" />}
-        {has('sprinkles') && SPOTS.map(([x, y], i) => <rect key={i} x={200 + x} y={topY + y} width="16" height="5" rx="2.5" fill={SPRINKLE_COLORS[i % 5]} transform={`rotate(${i * 40} ${200 + x} ${topY + y})`} />)}
-        {has('choco-chips') && SPOTS.slice(0, 6).map(([x, y], i) => <ellipse key={i} cx={200 + x + 4} cy={topY + y + 10} rx="8" ry="5" fill="#4a2c1e" />)}
-        {has('nuts') && SPOTS.slice(2, 8).map(([x, y], i) => <polygon key={i} points={`${200 + x},${topY + y + 4} ${200 + x + 9},${topY + y} ${200 + x + 7},${topY + y + 9}`} fill="#d9a066" />)}
-        {has('cream') && <path d={`M158,${topY - 66} q42,-50 84,0 q-6,26 -42,22 q-36,4 -42,-22z`} fill="#fff" stroke="#f0e6f5" strokeWidth="2" />}
-        {has('cherry') && <><circle cx="200" cy={topY - (has('cream') ? 96 : 76)} r="15" fill="#e53950" /><path d={`M200,${topY - (has('cream') ? 111 : 91)} q8,-22 24,-24`} stroke="#5b8a3c" strokeWidth="4" fill="none" /></>}
-      </g>
-    </svg>
-  )
-}
 
 export default function SundaeBuilder() {
   // the home-page hero links here with ?scoops=a,b,c to pre-fill the builder
@@ -109,7 +51,7 @@ export default function SundaeBuilder() {
         <Col lg={5}>
           <div className="stick-lg">
             <div ref={previewRef} className="sundae-stage">
-              <SundaeStage colors={scoops.map((id) => getFlavour(id).color)} toppings={toppings} onPick={setEditing} />
+              <SundaeCone colors={scoops.map((id) => getFlavour(id).color)} toppings={toppings} onPick={setEditing} hint={t('bs.turn', 'Drag to turn. Tap a scoop to choose it.')} />
             </div>
           </div>
         </Col>

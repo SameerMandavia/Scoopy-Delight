@@ -1,7 +1,7 @@
-// The 3D ice cream of the home page and the sundae builder. Loaded on its own, after the page is ready (see useCone3D.js).
+// The 3D ice cream of the home page, the sundae builder, the flavour pages and the order page. Loaded on its own, after the page is ready (see useCone3D.js).
 // Units are those of the home page's flat drawing (0..552 from top to bottom), so both cones line up with the labels.
 import {
-  AmbientLight, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Group,
+  AmbientLight, BoxGeometry, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Group,
   HemisphereLight, IcosahedronGeometry, InstancedMesh, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Raycaster, RepeatWrapping, Scene, SphereGeometry,
   SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three'
@@ -95,6 +95,29 @@ function makeCone() {
   return cone
 }
 
+/** The paper sleeve a cone gets for the road. */
+function makeSleeve() {
+  const c = document.createElement('canvas'); c.width = c.height = 128
+  const g = c.getContext('2d'); g.fillStyle = '#cc3266'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff6ee'
+  for (const x of [-128, 0, 128]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 40, 0); g.lineTo(x + 168, 128); g.lineTo(x + 128, 128); g.fill() }
+  const map = new CanvasTexture(c); map.colorSpace = SRGBColorSpace; map.wrapS = map.wrapT = RepeatWrapping; map.repeat.set(6, 1); map.anisotropy = 4
+  const sleeve = new Mesh(new ConeGeometry(63.5, 171, 72, 1, true).rotateX(Math.PI), new MeshStandardMaterial({ map, roughness: 0.8, side: DoubleSide }))
+  sleeve.userData.y = at(464.5)
+  return sleeve
+}
+
+/** Paper confetti for a delivered order. `userData.pose(t)` as in pieces(); it is gone after 3.5 seconds. */
+function makeConfetti({ width, top, bottom }) {
+  const n = 70, mesh = new InstancedMesh(new BoxGeometry(15, 9, 0.8), matte('#fff', 0.6), n), o = new Object3D(), roll = dice(41), c = new Color()
+  const bits = Array.from({ length: n }, (_, i) => { mesh.setColorAt(i, c.set(['#ff5c8a', '#3fc99a', '#ffc83d', '#8e7cf0', '#39a7e0'][i % 5])); return { x: (roll() - 0.5) * width * 0.86, z: (roll() - 0.3) * 160, wait: roll() * 1.1, speed: 260 + roll() * 170, turn: roll() * 6 } })
+  mesh.userData.pose = (t) => {
+    bits.forEach((b, i) => { const s = Math.max(0, t - b.wait); o.position.set(b.x + Math.sin(s * 4 + b.turn) * 9, at(top - 20) - s * b.speed, b.z); o.rotation.set(s * 5 + b.turn, s * 4, b.turn); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix) })
+    mesh.instanceMatrix.needsUpdate = true; mesh.visible = t < 1.1 + (bottom - top + 60) / 260
+  }
+  mesh.frustumCulled = false; mesh.visible = false
+  return mesh
+}
+
 function makeCherry() {
   const group = new Group(), stem = new Mesh(new TubeGeometry(new CatmullRomCurve3([new Vector3(0, 15, 0), new Vector3(8, 28, 2), new Vector3(27, 41, 5)]), 20, 1.8, 8), matte('#5b8a3c'))
   group.add(new Mesh(new SphereGeometry(17, 32, 24), matte('#d81f3c', 0.18)), stem)
@@ -159,9 +182,10 @@ function makeTop(season) {
 /**
  * Draws the cone inside `box`. `centres` and `radii`: bottom scoop first.
  * Home page: `season` picks the top. Builder: give `toppings` (a list of ids) instead; `colors` may then have 1 to 3 scoops.
+ * Order page: also `wrapped` (true or false), and `colors` may be empty: a cone without ice cream.
  * onPick(i): a scoop was tapped. onReady: first picture is there. onFail: too slow or the graphics stopped, go back to the flat cone.
  */
-export function createCone(box, { season, toppings, frame = FRAME, colors, centres, radii, onPick, onReady, onFail }) {
+export function createCone(box, { season, toppings, wrapped, frame = FRAME, colors, centres, radii, onPick, onReady, onFail }) {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })
   const canvas = renderer.domElement
   box.append(canvas)
@@ -191,9 +215,13 @@ export function createCone(box, { season, toppings, frame = FRAME, colors, centr
   }
   crown()
   // fewer scoops: the rest shrinks away and the cone moves to the middle
-  const middle = () => ((radii.length - count) * (centres[0] - centres[1])) / 2
+  const step = centres.length > 1 ? centres[0] - centres[1] : radii[0] * 1.05
+  const middle = () => ((radii.length - count) * step) / 2
   scoops.forEach((s, i) => { s.grown = i < count ? 1 : 0; s.t = Infinity; s.landed = true }) // t: seconds since it started to fall
   cone.position.y = middle()
+  const sleeve = wrapped === undefined ? null : makeSleeve(), confetti = sleeve && makeConfetti(frame)
+  let party = Infinity
+  if (sleeve) { sleeve.userData.grown = wrapped ? 1 : 0; cone.add(sleeve); scene.add(confetti) }
   scene.add(cone)
 
   const goal = radii.map((_, i) => new Color(colors[i] ?? '#fff')), dark = new Color('#4a2430'), tmp = new Color()
@@ -240,6 +268,8 @@ export function createCone(box, { season, toppings, frame = FRAME, colors, centr
       } else s.grown += (0 - s.grown) * k
       s.group.visible = s.grown > 0.01
     })
+    if (sleeve) { const d = sleeve.userData; d.grown += ((wrapped ? 1 : 0) - d.grown) * k * 0.5; sleeve.visible = d.grown > 0.01; sleeve.position.y = d.y - 200 * (1 - d.grown) }
+    if (party < 9) { party += dt; confetti.userData.pose(party) }
     cone.position.y += (middle() - cone.position.y) * k
     for (const id in extras) {
       const e = extras[id], d = e.userData, on = chosen.includes(id) && count > 0
@@ -295,6 +325,8 @@ export function createCone(box, { season, toppings, frame = FRAME, colors, centr
       ids.filter((id) => !chosen.includes(id)).forEach((id, i) => { extras[id].userData.t = -wait - i * 0.3; extras[id].userData.pose?.(0) })
       chosen = ids; crown()
     },
+    setWrapped: (on) => { wrapped = on },
+    cheer: () => { party = 0; speed = 7; squash.fill(1) },
     bounce: (i) => { squash[i] = 1 },
     dispose() {
       over = true; run(); watch.disconnect(); resized.disconnect(); document.removeEventListener('visibilitychange', run)
