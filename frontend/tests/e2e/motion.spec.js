@@ -147,6 +147,20 @@ for (const [name, item] of [['one scoop, no toppings', { size: 'small' }], ['thr
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([])
   })
+const MIXED = [{ flavourId: 'mint-chip', size: 'small', qty: 2 }, { flavourId: 'custom-sundae', size: 'large', qty: 1, vessel: 'cup', toppings: ['cream', 'cherry'], scoops: ['vanilla-bean', 'rose-kulfi', 'mint-chip'] }, { flavourId: 'rose-kulfi', size: 'medium', qty: 1, toppings: ['nuts'] }]
+test('order page: every item can be shown, one 3D cone at a time', async ({ page }) => {
+  const o = (await place(order({ items: MIXED }))).json; await call('PATCH', '/api/admin/orders/status', { token: await adminToken(), body: { codes: [o.code], status: 'OUT' } })
+  await page.goto(`/track/${o.code}`); await ready3D(page, '.order-cone'); const picks = page.getByRole('group', { name: 'Items in this order' }).getByRole('button'); await expect(picks).toHaveCount(3)
+  expect(new Set(await picks.locator('img').evaluateAll((all) => all.map((i) => i.naturalWidth > 0 && i.src))).size).toBe(3); await expect(picks.first()).toHaveAttribute('aria-pressed', 'true')
+  for (const name of [/1 × Custom Sundae, Large, Paper cup/, /1 × Rose Kulfi/, /2 × Mint Chip/]) { await picks.filter({ has: page.locator('img') }).and(page.getByRole('button', { name })).click(); await expect(page.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true'); await ready3D(page, '.order-cone'); await expect(page.locator('canvas')).toHaveCount(1) }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)).toEqual([])
+})
+test('order page: every item with "Reduce animations", with the keyboard', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); const o = (await place(order({ items: MIXED }))).json; await call('PATCH', '/api/admin/orders/status', { token: await adminToken(), body: { codes: [o.code], status: 'PREPARING' } })
+  await page.goto(`/track/${o.code}`); const scoops = page.locator('.order-cone .sundae-svg circle'); await expect(scoops).toHaveCount(1)
+  await page.getByRole('button', { name: /Custom Sundae/ }).focus(); await page.keyboard.press('Enter'); await expect(scoops).toHaveCount(3); await expect(page.locator('canvas')).toHaveCount(0)
+})
 test('order page with "Reduce animations": the flat drawing shows the same steps', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); const o = (await place(order())).json; await page.goto(`/track/${o.code}`)
   const scoops = page.locator('.order-cone .sundae-svg circle'); await expect(page.locator('.order-cone .sundae-svg')).toBeVisible(); await expect(scoops).toHaveCount(0)

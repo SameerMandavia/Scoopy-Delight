@@ -11,6 +11,7 @@ import LoadError from '../components/LoadError'
 import { formatINR, getSize, sizeName } from '../utils/pricing'
 import { TrackSkeleton } from '../components/Skeleton'
 import { slotLabel } from '../utils/slots'
+import { sundaeImage } from '../utils/sundaeImage'
 import SundaeCone from '../components/SundaeCone'
 import { getFlavour } from '../data/flavours'
 import RateOrder from '../components/RateOrder'
@@ -35,12 +36,28 @@ function Lookup({ notFound }) {
   )
 }
 
-/** The first sundae of the order, built up as the order moves on: empty cone, scoops, toppings and a sleeve (a spoon for a cup) for the road, confetti. Decoration: the text beside it says the same. */
-function OrderCone({ order, step }) {
-  const it = order.items[0]
+const scoopsOf = (it) => (it.scoops?.length ? it.scoops : Array(getSize(it.size).scoops).fill(it.id)).slice(0, 3)
+
+/** One small picture per item; a tap shows that one big. One big cone at a time, because every 3D canvas costs the phone a lot. */
+function OrderPicks({ items, value, onChange }) {
+  const { t, tr } = useT()
+  if (items.length < 2) return null
+  return (
+    <div className="order-picks" role="group" aria-label={t('track.items', 'Items in this order')}>
+      {items.map((it, i) => (
+        <button key={i} type="button" aria-pressed={i === value} onClick={() => onChange(i)} aria-label={[`${it.qty} × ${tr(it.name)}`, sizeName(it.size, t), itemDetails(it, tr)].filter(Boolean).join(', ')}>
+          <img src={sundaeImage({ ...it, scoops: scoopsOf(it) })} alt="" width="60" height="60" />
+          {it.qty > 1 && <span aria-hidden="true">{it.qty}×</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** One item of the order, built up as the order moves on: empty cone, scoops, toppings and a sleeve (a spoon for a cup) for the road, confetti. Decoration: the text beside it says the same. */
+function OrderCone({ item: it, step }) {
   if (!it) return null
-  const ids = it.scoops?.length ? it.scoops : Array(getSize(it.size).scoops).fill(it.id)
-  const colors = ids.slice(0, 3).map((id) => getFlavour(id)?.color ?? '#f6dfa4')
+  const colors = scoopsOf(it).map((id) => getFlavour(id)?.color ?? '#f6dfa4')
   return <div className="order-cone" aria-hidden="true"><SundaeCone vessel={it.vessel} scoops={colors.length} colors={step > 0 ? colors : []} toppings={step > 1 ? it.toppings ?? [] : []} wrapped={step > 1} party={step === STAGES.length - 1} /></div>
 }
 
@@ -49,6 +66,8 @@ export default function TrackOrder() {
   const { ready } = useAuth() // wait, so your own order comes back with its address
   const { data, error, loading, reload } = useApi(id && ready ? `/orders/${encodeURIComponent(id)}` : null, { every: 5000 })
   const order = data ? toOrder(data) : null
+  const [pick, setPick] = useState(0) // which item is shown big
+  useEffect(() => setPick(0), [id])
   const { play } = useSound()
   const { t, tr, locale } = useT()
   const seasonId = useSeason().season
@@ -97,8 +116,9 @@ export default function TrackOrder() {
         {!state.done && <p className="mb-0"><strong>{t('track.next', 'Next:')}</strong> {t(`st.${STAGES[state.idx + 1].id}`, STAGES[state.idx + 1].label)}. {t('track.auto', 'This page updates by itself.')}</p>}
         {!state.done && order.slotStart && <p className="mb-0"><strong>{t('slot.arrives', 'Delivery time:')}</strong> {slotLabel(order.slotStart, locale)}</p>}
         <p className="visually-hidden" role="status">{t(`st.${stage.id}`, stage.label)}</p>
+        <OrderPicks items={order.items} value={pick} onChange={setPick} />
         </div>
-        <OrderCone key={order.id} order={order} step={state.idx} />
+        <OrderCone key={`${order.id}-${pick}`} item={order.items[pick]} step={state.idx} />
         <div className={`track-road${xmas ? ' xmas' : rainy ? ' rainy' : ''}`} aria-hidden="true">
           <div className="track-fill" style={{ width: `${road * 100}%` }} />
           <motion.span className="track-rider" animate={{ left: `${road * 100}%` }} transition={{ type: 'spring', stiffness: 60, damping: 18 }}>

@@ -350,6 +350,11 @@ html[lang='hi'] :is(.front-title, .block-head h2, .menu-head h1, .offer h2, h1.d
 .order-cone { position: relative; height: 200px; margin: .75rem 0 -1.5rem; }
 .order-cone .cone-3d { inset: 0; }
 .order-cone .sundae-svg { height: 200px; width: auto; }
+.order-picks { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.order-picks button { position: relative; padding: 0; border: 3px solid transparent; border-radius: 1rem; background: none; }
+.order-picks button[aria-pressed='true'] { border-color: var(--sd-ink); }
+.order-picks img { display: block; border-radius: .75rem; }
+.order-picks span { position: absolute; right: -.35rem; bottom: -.35rem; padding: 0 .4rem; border-radius: 1rem; background: var(--sd-ink); color: var(--sd-surface); font-size: .8rem; font-weight: 700; line-height: 1.5; }
 @media (min-width: 768px) {
   .track-text { min-height: 250px; padding-right: 220px; }
   .order-cone { position: absolute; top: 1rem; right: 1.25rem; width: 220px; height: 270px; margin: 0; }
