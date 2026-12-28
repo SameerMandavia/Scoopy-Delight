@@ -49,14 +49,33 @@ function makeScoop(r, seed) {
   return { group, material, specks }
 }
 
+const clamp = (x) => Math.min(1, Math.max(0, x))
+const FALL = 0.5 // seconds a scoop or a topping is in the air
+
+/** Many small pieces, each at its own place. `userData.pose(t)`: how they lie t seconds after they started to fall from above. */
+function pieces(mesh, places) {
+  const o = new Object3D()
+  mesh.userData.pose = (t) => {
+    places.forEach(({ position, turn, size, wait }, i) => {
+      const p = clamp((t - wait) / FALL), hop = clamp((t - wait - FALL) / 0.16)
+      o.position.copy(position); o.position.y += 210 * (1 - p * p) + 9 * Math.sin(hop * Math.PI)
+      o.quaternion.copy(turn); if (p < 1) o.rotateX((1 - p) * 7)
+      o.scale.setScalar(Math.max(0.001, size * clamp(p * 5))); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix)
+    })
+    mesh.instanceMatrix.needsUpdate = true
+  }
+  mesh.userData.pose(Infinity); mesh.computeBoundingSphere(); mesh.frustumCulled = false
+  return mesh
+}
+
 function makeSprinkles(r, top) {
-  const n = 46, mesh = new InstancedMesh(new CapsuleGeometry(2.1, 9, 4, 8), matte('#fff', 0.35), n), o = new Object3D(), roll = dice(77), c = new Color()
+  const n = 46, mesh = new InstancedMesh(new CapsuleGeometry(2.1, 9, 4, 8), matte('#fff', 0.35), n), o = new Object3D(), roll = dice(77), c = new Color(), places = []
   for (let i = 0; i < n; i++) {
     const y = 0.2 + roll() * (top - 0.2), a = roll() * Math.PI * 2, d = Math.sqrt(1 - y * y)
     o.position.set(Math.cos(a) * d, y, Math.sin(a) * d).multiplyScalar(r * 1.015); o.lookAt(0, 0, 0); o.rotateZ(roll() * Math.PI)
-    o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); mesh.setColorAt(i, c.set(SPRINKLES[i % SPRINKLES.length]))
+    places.push({ position: o.position.clone(), turn: o.quaternion.clone(), size: 1, wait: (i / n) * 0.7 }); mesh.setColorAt(i, c.set(SPRINKLES[i % SPRINKLES.length]))
   }
-  return mesh
+  return pieces(mesh, places)
 }
 
 /** Waffle pattern, used as colour and as relief. */
@@ -84,13 +103,13 @@ function makeCherry() {
 
 /** The same small piece many times, spread over the upper part of a scoop. */
 function scatter(geometry, material, { n, seed, r, low = 0.15, high = 0.92, sink = 1 }) {
-  const mesh = new InstancedMesh(geometry, material, n), o = new Object3D(), roll = dice(seed)
+  const o = new Object3D(), roll = dice(seed), places = []
   for (let i = 0; i < n; i++) {
     const y = low + roll() * (high - low), a = roll() * Math.PI * 2, d = Math.sqrt(1 - y * y), size = 0.75 + roll() * 0.5
-    o.position.set(Math.cos(a) * d, y, Math.sin(a) * d).multiplyScalar(r * sink); o.rotation.set(roll() * 6, roll() * 6, roll() * 6); o.scale.setScalar(size)
-    o.updateMatrix(); mesh.setMatrixAt(i, o.matrix)
+    o.position.set(Math.cos(a) * d, y, Math.sin(a) * d).multiplyScalar(r * sink); o.rotation.set(roll() * 6, roll() * 6, roll() * 6)
+    places.push({ position: o.position.clone(), turn: o.quaternion.clone(), size, wait: (i / n) * 0.7 })
   }
-  return mesh
+  return pieces(new InstancedMesh(geometry, material, n), places)
 }
 
 /** Builder toppings, by the ids of config.js, for a scoop with radius r. */
@@ -110,7 +129,6 @@ const TOPPINGS = {
       const out = 47 * (1 - h) ** 0.72 * (1 + 0.15 * Math.sin(a * 7 + h * 9)) * (1 + 0.09 * Math.sin(h * 24 + a)) * Math.min(1, flat)
       v.set(Math.cos(a) * out + 5 * h * h, h * 62, Math.sin(a) * out)
     }), matte('#fffaf2', 0.6))
-    swirl.position.y = r * 0.8
     return swirl
   },
   cherry: makeCherry,
@@ -160,20 +178,21 @@ export function createCone(box, { season, toppings, frame = FRAME, colors, centr
   const cone = new Group(), scoops = radii.map((r, i) => makeScoop(r, i + 1))
   scoops.forEach((s, i) => { s.group.position.y = at(centres[i]); s.group.children[0].userData.scoop = i; s.group.children[1].userData.scoop = i; cone.add(s.group) })
   cone.add(makeCone()); cone.rotation.x = 0.05
-  const extras = {} // builder toppings: they pop out of the top scoop and move with it
+  const extras = {} // builder toppings: they fall onto the top scoop and move with it
   let chosen = toppings ?? [], count = colors.length
   if (toppings) {
-    for (const id in TOPPINGS) { extras[id] = TOPPINGS[id](radii.at(-1)); extras[id].userData.grown = chosen.includes(id) ? 1 : 0 }
+    for (const id in TOPPINGS) { extras[id] = TOPPINGS[id](radii.at(-1)); Object.assign(extras[id].userData, { grown: chosen.includes(id) ? 1 : 0, t: Infinity }) }
   } else { scoops.at(-1).group.add(makeSprinkles(radii.at(-1), season === 'christmas' ? 0.5 : 0.95)); cone.add(makeTop(season)) }
   const crown = () => {
-    const r = radii.at(-1), top = scoops[count - 1].group
+    const r = radii.at(-1), top = scoops[Math.max(0, count - 1)].group
     for (const id in extras) top.add(extras[id])
+    if (extras.cream) extras.cream.userData.y = r * 0.8
     if (extras.cherry) extras.cherry.userData.y = chosen.includes('cream') ? r * 0.8 + 66 : r + 9
   }
   crown()
   // fewer scoops: the rest shrinks away and the cone moves to the middle
   const middle = () => ((radii.length - count) * (centres[0] - centres[1])) / 2
-  scoops.forEach((s, i) => { s.grown = i < count ? 1 : 0 })
+  scoops.forEach((s, i) => { s.grown = i < count ? 1 : 0; s.t = Infinity; s.landed = true }) // t: seconds since it started to fall
   cone.position.y = middle()
   scene.add(cone)
 
@@ -210,17 +229,28 @@ export function createCone(box, { season, toppings, frame = FRAME, colors, centr
   const cancel = () => { drag = null }
   canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', cancel)
 
-  /** Moves everything a step closer to where it should be; settle(1) puts it there at once. */
-  const settle = (k) => {
-    scoops.forEach((s, i) => { s.grown += ((i < count ? 1 : 0) - s.grown) * k; s.group.visible = s.grown > 0.01 })
+  /** Moves everything `dt` seconds on, and a step `k` closer to where it should be; settle(1, 0) puts it there at once. */
+  const settle = (k, dt) => {
+    scoops.forEach((s, i) => {
+      if (i < count) {
+        s.t += dt; s.grown = clamp(s.t / 0.12)
+        const p = clamp(s.t / FALL)
+        s.group.position.y = at(centres[i]) + 200 * (1 - p * p)
+        if (p === 1 && !s.landed) { s.landed = true; squash[i] = 0.8 }
+      } else s.grown += (0 - s.grown) * k
+      s.group.visible = s.grown > 0.01
+    })
     cone.position.y += (middle() - cone.position.y) * k
     for (const id in extras) {
-      const e = extras[id], d = e.userData
-      d.grown += ((chosen.includes(id) ? 1 : 0) - d.grown) * k; e.visible = d.grown > 0.01; e.scale.setScalar(Math.max(0.001, d.grown))
-      if (d.y !== undefined) e.position.y += (d.y - e.position.y) * k
+      const e = extras[id], d = e.userData, on = chosen.includes(id) && count > 0
+      if (on) d.t += dt
+      d.grown = on && d.pose ? (d.t > 0 ? 1 : 0) : d.grown + ((on && d.t > 0 ? 1 : 0) - d.grown) * k
+      e.visible = d.grown > 0.01; e.scale.setScalar(Math.max(0.001, d.grown))
+      if (on && d.pose && d.t < 2) d.pose(d.t)
+      if (d.y !== undefined) { const p = clamp(d.t / FALL); d.base = d.base === undefined ? d.y : d.base + (d.y - d.base) * k; e.position.y = d.base + 170 * (1 - p * p) }
     }
   }
-  settle(1)
+  settle(1, 0)
 
   // draws only while it can be seen
   let tick = 0, before = 0, seen = false, over = false
@@ -232,7 +262,7 @@ export function createCone(box, { season, toppings, frame = FRAME, colors, centr
     if (slow.length < 60 && slow.push(gap) === 60 && slow.slice(15).sort((a, b) => a - b)[22] > 48) { onFail(); return }
     if (!drag) { speed += (SPIN - speed) * Math.min(1, s * 1.6); cone.rotation.y += speed * s }
     paint(Math.min(1, s * 9))
-    settle(Math.min(1, s * 11))
+    settle(Math.min(1, s * 11), s)
     scoops.forEach(({ group, grown }, i) => {
       if (!squash[i]) { group.scale.setScalar(Math.max(0.001, grown)); return }
       squash[i] = Math.max(0, squash[i] - s * 1.8)
@@ -254,8 +284,17 @@ export function createCone(box, { season, toppings, frame = FRAME, colors, centr
   renderer.compileAsync(scene, camera).then(() => { if (!over) { renderer.render(scene, camera); onReady() } }, () => { if (!over) onFail() })
 
   return {
-    setColors: (list) => { list.forEach((c, i) => goal[i].set(c)); if (list.length !== count) { count = list.length; crown() } },
-    setToppings: (ids) => { chosen = ids; crown() },
+    setColors: (list) => {
+      list.forEach((c, i) => goal[i].set(c))
+      for (let i = count; i < list.length; i++) { scoops[i].t = (count - i) * 0.35; scoops[i].landed = false; scoops[i].material.color.copy(goal[i]) } // new scoops fall one after the other
+      if (list.length !== count) { count = list.length; crown() }
+    },
+    setToppings: (ids) => {
+      // new toppings wait for the scoop they land on, then come one after the other
+      const wait = count ? Math.max(0, FALL - scoops[count - 1].t) : 0
+      ids.filter((id) => !chosen.includes(id)).forEach((id, i) => { extras[id].userData.t = -wait - i * 0.3; extras[id].userData.pose?.(0) })
+      chosen = ids; crown()
+    },
     bounce: (i) => { squash[i] = 1 },
     dispose() {
       over = true; run(); watch.disconnect(); resized.disconnect(); document.removeEventListener('visibilitychange', run)
