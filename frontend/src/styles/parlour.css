@@ -222,6 +222,10 @@ body:has(.sticky-add) .toast-host { bottom: calc(150px + env(safe-area-inset-bot
 .slot small { display: block; color: var(--sd-ink-soft); }
 .slot:has(input:disabled) { border-style: dashed; background: none; color: var(--sd-ink-soft); cursor: not-allowed; }
 
+.points-now { padding: 1.1rem 1.25rem; margin-bottom: 1rem; border-radius: 1.25rem; background: var(--sd-mint-soft); }
+.points-now strong { font-size: 1.4rem; }
+.points-log > li { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem 0; line-height: 1.35; }
+
 /* about, contact */
 .about-top { display: grid; gap: 1.5rem; padding-block: 2rem; }
 .about-top img { width: 100%; max-height: 380px; object-fit: cover; border-radius: 1.25rem; }

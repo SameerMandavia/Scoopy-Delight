@@ -112,11 +112,15 @@ class OrderTest extends IntegrationTest {
 
     /** Runs the calls at the same moment and returns their HTTP statuses, sorted. */
     private List<Integer> together(List<UUID> keys, Map<String, Object> cart) throws Exception {
+        return together(null, keys, cart);
+    }
+
+    private List<Integer> together(String token, List<UUID> keys, Map<String, Object> cart) throws Exception {
         var start = new CountDownLatch(1);
         try (var pool = Executors.newFixedThreadPool(keys.size())) {
             var futures = keys.stream().map(key -> pool.submit(() -> {
                 start.await();
-                return place(null, key, cart).getResponse().getStatus();
+                return place(token, key, cart).getResponse().getStatus();
             })).toList();
             start.countDown();
             var statuses = new java.util.ArrayList<Integer>();
@@ -247,5 +251,71 @@ class OrderTest extends IntegrationTest {
             assertThat(place(null, UUID.randomUUID(), cart).getResponse().getStatus()).as(start).isEqualTo(409);
         }
         assertThat(orderCount()).isZero();
+    }
+
+    private JsonNode points(String token) throws Exception {
+        return read(mvc.perform(get("/api/me/points").header("Authorization", token)).andExpect(status().isOk()).andReturn());
+    }
+
+    private void givePoints(String email, int points) {
+        jdbc.update("update users set points = ? where email = ?", points, email);
+    }
+
+    @Test
+    void pointsAreEarnedOnceWhenDelivered() throws Exception {
+        String asha = customer("asha@example.com");
+        String admin = admin();
+        var cart = cart(item("mint-chip", "small", 3)); // 327, coupon -33 = 294, +49 delivery
+        cart.put("coupon", "SCOOP10");
+        String code = order(asha, cart).get("code").asText();
+        assertThat(points(asha).get("balance").asInt()).isZero();
+
+        setStatus(admin, code, "DELIVERED", 200);
+        assertThat(points(asha).get("balance").asInt()).isEqualTo(29);
+        setStatus(admin, code, "OUT", 200);        // the admin clicked the wrong order and corrects it
+        setStatus(admin, code, "DELIVERED", 200);
+        assertThat(points(asha).get("balance").asInt()).isEqualTo(29);
+        assertThat(points(asha).get("history")).hasSize(1);
+
+        setStatus(admin, code, "OUT", 200);
+        setStatus(admin, code, "CANCELLED", 200);  // never delivered after all
+        assertThat(points(asha).get("balance").asInt()).isZero();
+        assertThat(points(asha).get("history").findValuesAsText("kind")).containsExactly("REMOVED", "EARNED");
+    }
+
+    @Test
+    void pointsPayUpToHalfAndComeBackWhenCancelled() throws Exception {
+        String asha = customer("asha@example.com");
+        givePoints("asha@example.com", 100);
+        var cart = cart(item("mint-chip", "small", 1)); // 109
+        cart.put("usePoints", true);
+        cart.put("expectedTotal", 104);
+
+        JsonNode placed = order(asha, cart);
+        assertThat(placed.get("pointsUsed").asInt()).isEqualTo(54);
+        assertThat(placed.get("total").asInt()).isEqualTo(104); // 109 - 54 + 49
+        assertThat(points(asha).get("balance").asInt()).isEqualTo(46);
+
+        setStatus(admin(), placed.get("code").asText(), "CANCELLED", 200);
+        assertThat(points(asha).get("balance").asInt()).isEqualTo(100);
+        assertThat(place(null, UUID.randomUUID(), cart).getResponse().getStatus()).isEqualTo(400); // guests have none
+    }
+
+    @Test
+    void theSamePointsCannotBeSpentTwice() throws Exception {
+        String asha = customer("asha@example.com");
+        givePoints("asha@example.com", 40);
+        var cart = cart(item("mint-chip", "small", 1));
+        cart.put("usePoints", true);
+        cart.put("expectedTotal", 118); // 109 - 40 + 49
+
+        // a double click is one order and both answers are fine; two real orders fight and one is told the price changed
+        UUID key = UUID.randomUUID();
+        assertThat(together(asha, List.of(key, key, key), cart)).containsExactly(200, 200, 201);
+        assertThat(points(asha).get("balance").asInt()).isZero();
+        givePoints("asha@example.com", 40);
+        assertThat(together(asha, List.of(UUID.randomUUID(), UUID.randomUUID()), cart)).containsExactly(201, 409);
+        assertThat(points(asha).get("balance").asInt()).isZero();
+        assertThat(orderCount()).isEqualTo(2);
     }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcTotals, formatINR, getSize, makeKey, sundaeBase, unitPrice } from '../src/utils/pricing'
+import { calcTotals, formatINR, getSize, makeKey, pointsEarned, sundaeBase, unitPrice, usablePoints, withPoints } from '../src/utils/pricing'
 import { COUPONS, DELIVERY_FEE, FREE_DELIVERY_ABOVE } from '../src/data/config'
 
 describe('unitPrice', () => {
@@ -64,5 +64,15 @@ describe('formatINR', () => {
   it('uses the rupee sign and Indian digit grouping', () => {
     expect(formatINR(99)).toBe('₹99')
     expect(formatINR(1234567)).toBe('₹12,34,567')
+  })
+})
+
+describe('scoop points', () => {
+  const totals = { subtotal: 109, discount: 0, afterDiscount: 109, delivery: 49, total: 158 }
+  it('uses at most half the items price and keeps the delivery fee', () => {
+    expect(usablePoints(100, totals)).toBe(54)
+    expect(usablePoints(20, totals)).toBe(20)
+    expect(withPoints(totals, 54)).toMatchObject({ pointsUsed: 54, delivery: 49, total: 104 })
+    expect(pointsEarned({ subtotal: 327, discount: 33, pointsUsed: 0 })).toBe(29)
   })
 })

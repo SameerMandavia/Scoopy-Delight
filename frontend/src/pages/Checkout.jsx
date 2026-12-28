@@ -18,7 +18,7 @@ import useApi from '../hooks/useApi'
 import { api } from '../utils/api'
 import { cleanField, toAddress, toValues } from '../utils/addresses'
 import { validateCheckout } from '../utils/validation'
-import { formatINR } from '../utils/pricing'
+import { formatINR, pointsEarned, usablePoints, withPoints } from '../utils/pricing'
 import { placeOrder, rememberGuestOrder } from '../utils/orders'
 import { useCatalog } from '../context/CatalogContext'
 import CheckoutSteps from '../components/CheckoutSteps'
@@ -35,7 +35,7 @@ const CONFETTI = Array.from({ length: 30 }, (_, i) => ({
 const NONE = []
 
 export default function Checkout() {
-  const { lines, totals, coupon, clear } = useCart()
+  const { lines, totals: fullTotals, coupon, clear } = useCart()
   const { play } = useSound()
   const { user } = useAuth()
   const { refresh } = useCatalog()
@@ -51,6 +51,10 @@ export default function Checkout() {
   const { data: slots, reload: reloadSlots } = useApi('/slots')
   const [slot, setSlot] = useState(null) // see DeliveryTime
   const [slotError, setSlotError] = useState('')
+  const { data: points, reload: reloadPoints } = useApi(user ? '/me/points' : null)
+  const [usePoints, setUsePoints] = useState(false)
+  const usable = usablePoints(points?.balance ?? 0, fullTotals)
+  const totals = usePoints ? withPoints(fullTotals, usable) : fullTotals
   const [keep, setKeep] = useState(false)
   const [label, setLabel] = useState('Home')
   const canSave = !!user && saved.length < 10
@@ -87,6 +91,7 @@ export default function Checkout() {
         <h1 className="display-6">{t('co.placed', 'Order placed!')}</h1>
         <p className="visually-hidden" role="status">Your order {order.id} has been placed.</p>
         <p className="text-soft">Thank you, {order.name}. Your order <strong>{order.id}</strong> of {formatINR(order.total)} will reach {order.address} ({order.pin}) {order.slotStart ? <>on <strong>{slotLabel(order.slotStart)}</strong></> : 'in about 30 minutes'}.</p>
+        {user && pointsEarned(order) > 0 && <p>{t('pts.soon', 'You get {n} scoop points when it is delivered.', { n: pointsEarned(order) })}</p>}
         <p className="small text-soft">This is a demo - no real payment was taken.</p>
         <div className="text-start mb-2"><Receipt order={order} /></div>
         <p className="small text-soft mb-4">“Download invoice” opens your print window. Choose <strong>Save as PDF</strong> to keep a copy.</p>
@@ -126,7 +131,7 @@ export default function Checkout() {
     // no prices are sent; expectedTotal lets the server tell us if ours is out of date
     const body = {
       customerName: values.name.trim(), phone: values.phone, address: values.address.trim(), pin: values.pin,
-      coupon: coupon || null, expectedTotal: totals.total, slotStart: slot,
+      coupon: coupon || null, expectedTotal: totals.total, slotStart: slot, usePoints: usePoints && usable > 0,
       items: lines.map((l) => ({ flavourId: l.id, size: l.size, qty: l.qty, toppings: l.toppings, scoops: l.scoops ?? [] })),
     }
     // the same order sent again (double click, retry after a lost reply) reuses the key; a changed one gets a new key
@@ -149,6 +154,7 @@ export default function Checkout() {
     } catch (err) {
       setFormError(err.errors ? Object.values(err.errors).join(' ') : err.message)
       refresh()
+      if (usePoints) reloadPoints()
       if (slot && err.message.includes('delivery time')) { setSlot(''); reloadSlots() } // it just filled up
     } finally {
       setBusy(false)
@@ -182,6 +188,7 @@ export default function Checkout() {
               </>}
             </>}
             <DeliveryTime slots={slots ?? NONE} value={slot} error={slotError} onChange={(v) => { setSlot(v); setSlotError('') }} />
+            {usable > 0 && <label className="check-row mb-2"><input type="checkbox" className="form-check-input" checked={usePoints} onChange={(e) => setUsePoints(e.target.checked)} />{t('pts.use', 'Use {n} scoop points, save ₹{n}', { n: usable })}</label>}
             <p className="small text-soft">{t('co.pay', 'Payment: pay on delivery (demo only - no real payment).')}</p>
             {formError && <p ref={errRef} className="form-problem" role="alert">{formError}</p>}
             <button ref={payRef} type="submit" className="btn btn-scoop btn-lg w-100" disabled={busy}>{busy ? t('co.busy', 'Placing your order…') : `${t('co.place', 'Place order')} ${formatINR(totals.total)}`}</button>

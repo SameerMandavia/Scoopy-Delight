@@ -33,3 +33,8 @@ export const calcTotals = (lines, couponCode) => {
   const delivery = subtotal === 0 || afterDiscount > FREE_DELIVERY_ABOVE ? 0 : DELIVERY_FEE
   return { subtotal, discount, afterDiscount, delivery, total: afterDiscount + delivery }
 }
+
+/** Scoop points: at most half the items' price. Only a preview, the server decides. */
+export const usablePoints = (balance, totals) => Math.min(balance, Math.floor(totals.afterDiscount / 2))
+export const withPoints = (totals, points) => ({ ...totals, pointsUsed: points, total: totals.total - points })
+export const pointsEarned = (order) => Math.floor((order.subtotal - order.discount - order.pointsUsed) / 10)

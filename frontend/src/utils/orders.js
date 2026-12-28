@@ -20,6 +20,7 @@ export const toOrder = (o) => ({
   pin: o.pin,
   subtotal: o.subtotal,
   discount: o.discount,
+  pointsUsed: o.pointsUsed ?? 0,
   delivery: o.delivery,
   total: o.total,
   coupon: o.coupon ?? null,

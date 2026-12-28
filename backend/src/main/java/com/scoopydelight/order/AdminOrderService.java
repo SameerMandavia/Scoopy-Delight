@@ -6,12 +6,14 @@ import com.scoopydelight.common.ApiException;
 import com.scoopydelight.common.PageResponse;
 import com.scoopydelight.notification.Notifications;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
+import com.scoopydelight.points.PointsService;
 import com.scoopydelight.slot.SlotService;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.TreeMap;
@@ -34,8 +36,10 @@ public class AdminOrderService {
     private final ActivityService activity;
     private final Notifications notifications;
     private final SlotService slots;
+    private final PointsService points;
 
-    AdminOrderService(OrderRepository orders, StockService stock, ActivityService activity, Notifications notifications, SlotService slots) {
+    AdminOrderService(OrderRepository orders, StockService stock, ActivityService activity, Notifications notifications, SlotService slots, PointsService points) {
+        this.points = points;
         this.slots = slots;
         this.notifications = notifications;
         this.orders = orders;
@@ -74,6 +78,7 @@ public class AdminOrderService {
             throw ApiException.notFound("Some of those orders do not exist.");
         }
         var changed = new ArrayList<String>();
+        var done = new ArrayList<CustomerOrder>();
         var restock = new TreeMap<String, Integer>();
         var freed = new ArrayList<Instant>();
         for (CustomerOrder order : found) {
@@ -86,6 +91,7 @@ public class AdminOrderService {
             }
             order.changeStatus(next);
             changed.add(order.getCode());
+            done.add(order);
             notifications.add(order.getUserId(), order.getCode(), next.name().toLowerCase(Locale.ROOT));
             if (next == OrderStatus.CANCELLED && !order.isSample()) {
                 if (order.getSlotStart() != null) {
@@ -97,6 +103,14 @@ public class AdminOrderService {
                 }
             }
         }
+        // one user after another in a fixed order, so two admins cannot deadlock
+        done.stream().filter(o -> o.getUserId() != null).sorted(Comparator.comparing(CustomerOrder::getUserId)).forEach(o -> {
+            if (next == OrderStatus.DELIVERED) {
+                points.earn(o.getUserId(), o.getId(), o.getSubtotal() - o.getDiscount() - o.getPointsUsed());
+            } else if (next == OrderStatus.CANCELLED) {
+                points.cancel(o.getUserId(), o.getId(), o.getPointsUsed());
+            }
+        });
         slots.release(freed);
         stock.putBack(restock);
         if (!changed.isEmpty()) {

@@ -33,6 +33,7 @@ public class CustomerOrder {
     private String pin;
     private int subtotal;
     private int discount;
+    private int pointsUsed;
     private int delivery;
     private int total;
     private String couponCode;
@@ -64,6 +65,7 @@ public class CustomerOrder {
         this.pin = pin;
         this.subtotal = totals.subtotal();
         this.discount = totals.discount();
+        this.pointsUsed = totals.pointsUsed();
         this.delivery = totals.delivery();
         this.total = totals.total();
         this.couponCode = couponCode;
@@ -76,6 +78,7 @@ public class CustomerOrder {
 
     void changeStatus(OrderStatus next) { status = next; }
 
+    Long getId() { return id; }
     public String getCode() { return code; }
     public UUID getUserId() { return userId; }
     public String getRequestHash() { return requestHash; }
@@ -85,6 +88,7 @@ public class CustomerOrder {
     public String getPin() { return pin; }
     public int getSubtotal() { return subtotal; }
     public int getDiscount() { return discount; }
+    public int getPointsUsed() { return pointsUsed; }
     public int getDelivery() { return delivery; }
     public int getTotal() { return total; }
     public String getCouponCode() { return couponCode; }

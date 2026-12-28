@@ -6,7 +6,7 @@ export default function Receipt({ order, hiddenOnScreen = false }) {
   const items = order.items.reduce((s, i) => s + i.unit * i.qty, 0)
   const subtotal = order.subtotal ?? items
   const discount = order.discount ?? 0
-  const delivery = order.delivery ?? Math.max(0, order.total - subtotal + discount)
+  const delivery = order.delivery ?? Math.max(0, order.total - subtotal + discount + (order.pointsUsed ?? 0))
   return (
     <section className={`receipt ${hiddenOnScreen ? 'receipt-hidden' : 'panel'}`} aria-label={`Receipt for order ${order.id}`}>
       <div className="d-flex justify-content-between align-items-start gap-3 mb-2">
@@ -22,6 +22,7 @@ export default function Receipt({ order, hiddenOnScreen = false }) {
         <tfoot>
           <tr><td colSpan={2}>Items total</td><td className="text-end">{formatINR(subtotal)}</td></tr>
           {discount > 0 && <tr><td colSpan={2}>Discount{order.coupon ? ` (${order.coupon})` : ''}</td><td className="text-end">-{formatINR(discount)}</td></tr>}
+          {order.pointsUsed > 0 && <tr><td colSpan={2}>Scoop points</td><td className="text-end">-{formatINR(order.pointsUsed)}</td></tr>}
           <tr><td colSpan={2}>Delivery</td><td className="text-end">{delivery === 0 ? 'FREE' : formatINR(delivery)}</td></tr>
           <tr className="fw-bold"><td colSpan={2}>Total (pay on delivery)</td><td className="text-end">{formatINR(order.total)}</td></tr>
         </tfoot>

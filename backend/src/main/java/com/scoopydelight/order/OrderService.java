@@ -9,6 +9,7 @@ import com.scoopydelight.notification.Notifications;
 import com.scoopydelight.order.OrderDtos.ItemRequest;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
 import com.scoopydelight.order.OrderDtos.PlaceOrderRequest;
+import com.scoopydelight.points.PointsService;
 import com.scoopydelight.slot.SlotService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -46,11 +47,13 @@ public class OrderService {
     private final StockService stock;
     private final Notifications notifications;
     private final SlotService slots;
+    private final PointsService points;
     private final ObjectMapper json;
     private final TransactionTemplate tx;
 
     OrderService(OrderRepository orders, CouponRepository coupons, StockService stock, ObjectMapper json,
-            PlatformTransactionManager txManager, Notifications notifications, SlotService slots) {
+            PlatformTransactionManager txManager, Notifications notifications, SlotService slots, PointsService points) {
+        this.points = points;
         this.slots = slots;
         this.notifications = notifications;
         this.orders = orders;
@@ -80,7 +83,8 @@ public class OrderService {
         }
         try {
             return tx.execute(s -> new Placed(create(request, idempotencyKey, hash, userId), true));
-        } catch (DataIntegrityViolationException e) {
+        } catch (DataIntegrityViolationException | ApiException e) {
+            // a twin request may have won: its order used the points or the last scoop, which is why this one failed
             return findEarlier(idempotencyKey, hash, userId).orElseThrow(() -> e);
         }
     }
@@ -143,7 +147,9 @@ public class OrderService {
             percent = coupons.findById(couponCode).filter(Coupon::isActive).map(Coupon::getPercent)
                     .orElseThrow(() -> ApiException.badRequest("That coupon code is not valid."));
         }
-        Pricing.Totals totals = Pricing.totals(subtotal, percent);
+        int discount = Pricing.discount(subtotal, percent);
+        int pointsUsed = request.usePoints() ? points.usable(userId, subtotal - discount) : 0;
+        Pricing.Totals totals = Pricing.withPoints(subtotal, discount, pointsUsed);
         if (request.expectedTotal() != null && request.expectedTotal() != totals.total()) {
             throw ApiException.conflict("Prices changed: your total is now ₹" + totals.total() + ". Please check and order again.");
         }
@@ -152,7 +158,8 @@ public class OrderService {
         CustomerOrder order = orders.saveAndFlush(new CustomerOrder(newCode(), userId, key, hash,
                 request.customerName().trim(), request.phone(), request.address().trim(), request.pin(), totals,
                 couponCode, OrderStatus.PLACED, false, Instant.now(), request.slotStart(), items));
-        // always in this order (slot, then stock), here and when cancelling, so transactions cannot deadlock
+        // always in this order (points, slot, stock), here and when cancelling, so transactions cannot deadlock
+        points.use(userId, order.getId(), pointsUsed);
         if (request.slotStart() != null) {
             slots.book(request.slotStart());
         }

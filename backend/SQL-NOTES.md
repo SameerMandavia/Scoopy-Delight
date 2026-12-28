@@ -81,3 +81,13 @@ ON CONFLICT (slot_start) DO UPDATE SET booked = s.booked + 1 WHERE s.booked < :c
 ```
   0 rows changed = the slot is full. `SELECT count(*)` first and `INSERT` later would let two people take the last place.
 - Cancelling an order gives its place back. The limit is `SLOT_CAPACITY` in `.env` (8 if missing).
+
+## V14: scoop points
+- `users.points` is the balance (fast to read). `point_entries` is the history: one row per change, never edited. The two always change together.
+- **No double earning**: `UNIQUE (order_id, kind)` allows one `EARNED` row per order, even if an admin marks it delivered twice.
+- **No double spending**: the order locks the balance (`FOR UPDATE`) before it calculates. `CHECK (points >= 0)` is the last safety net.
+- **`WITH ... INSERT ... RETURNING` + `UPDATE`** (`PointsService.add`): if the history row already exists, the insert returns nothing, so the update changes nothing.
+```sql
+SELECT u.email, u.points, sum(e.points) AS from_history   -- both numbers must match
+  FROM users u LEFT JOIN point_entries e ON e.user_id = u.id GROUP BY u.id;
+```

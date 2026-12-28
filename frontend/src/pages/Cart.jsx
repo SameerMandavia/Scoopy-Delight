@@ -20,6 +20,7 @@ export function OrderSummary({ totals, coupon }) {
   const rows = [
     [t('cart.items', 'Items total'), formatINR(totals.subtotal)],
     ...(coupon ? [[`${t('cart.discount', 'Discount')} (${coupon})`, `-${formatINR(totals.discount)}`]] : []),
+    ...(totals.pointsUsed ? [[t('pts.title', 'Scoop points'), `-${formatINR(totals.pointsUsed)}`]] : []),
     [t('cart.delivery', 'Delivery'), totals.delivery === 0 ? t('cart.free', 'FREE') : formatINR(totals.delivery)],
   ]
   return (
