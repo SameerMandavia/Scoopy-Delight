@@ -1,6 +1,8 @@
 // Orders live on the server. This file maps them for the screens and remembers, on this device,
 // the order numbers placed here (so guests can find them again) and which flavours were reviewed.
 import { api } from './api'
+import { TOPPINGS, VESSELS } from '../data/config'
+import { getFlavour } from '../data/flavours'
 
 export const STAGES = [
   { id: 'placed', label: 'Order placed', text: 'We have your order.', emoji: '🧾' },
@@ -39,6 +41,14 @@ export const stageAt = (order) => {
   const idx = Math.max(0, STAGES.findIndex((s) => s.id === order.status))
   return { idx, progress: idx / (STAGES.length - 1), done: idx === STAGES.length - 1, cancelled: false }
 }
+
+const english = (text) => text
+/** What is in one item: "Paper cup · Vanilla Bean + Mint Chip · Crushed Nuts". Empty for a plain flavour. `tr` translates. */
+export const itemDetails = (it, tr = english) => [
+  it.scoops?.length ? tr(VESSELS.find((v) => v.id === it.vessel)?.label ?? VESSELS[0].label) : '',
+  (it.scoops ?? []).map((id) => tr(getFlavour(id)?.name ?? id)).join(' + '),
+  (it.toppings ?? []).map((id) => tr(TOPPINGS.find((x) => x.id === id)?.label ?? id)).join(', '),
+].filter(Boolean).join(' · ')
 
 const read = (key, empty) => { try { return JSON.parse(localStorage.getItem(key)) ?? empty } catch { return empty } }
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* storage blocked */ } }

@@ -4,7 +4,7 @@ import { Container, Row, Col } from 'react-bootstrap'
 import { FaCartPlus } from 'react-icons/fa'
 import QuantityStepper from '../components/QuantityStepper'
 import StickyBar from '../components/StickyBar'
-import { SizePicker, ToppingPicker } from '../components/Pickers'
+import { SizePicker, ToppingPicker, VesselPicker } from '../components/Pickers'
 import { FLAVOURS, getFlavour } from '../data/flavours'
 import { SIZES } from '../data/config'
 import { useT } from '../context/LanguageContext'
@@ -23,6 +23,7 @@ export default function SundaeBuilder() {
     return defaults.map((d, i) => fromUrl[i] ?? d)
   })
   const [toppings, setToppings] = useState([])
+  const [vessel, setVessel] = useState('cone')
   const [qty, setQty] = useState(1)
   const [added, setAdded] = useState(false)
   const [editing, setEditing] = useState(0) // which scoop the flavour list changes
@@ -39,7 +40,7 @@ export default function SundaeBuilder() {
   const setPick = (i, id) => setPicks((p) => p.map((x, j) => (j === i ? id : x)))
 
   const add = () => {
-    addToCart({ id: CUSTOM_ID, name: 'Custom Sundae', size, toppings, qty, scoops, sourceEl: previewRef.current, imageSrc: '/images/custom-sundae.svg' })
+    addToCart({ id: CUSTOM_ID, name: 'Custom Sundae', size, toppings, qty, scoops, vessel, sourceEl: previewRef.current, imageSrc: '/images/custom-sundae.svg' })
     setAdded(true)
     setTimeout(() => setAdded(false), 1800)
   }
@@ -51,15 +52,16 @@ export default function SundaeBuilder() {
         <Col lg={5}>
           <div className="stick-lg">
             <div ref={previewRef} className="sundae-stage">
-              <SundaeCone colors={scoops.map((id) => getFlavour(id).color)} toppings={toppings} onPick={setEditing} hint={t('bs.turn', 'Drag to turn. Tap a scoop to choose it.')} />
+              <SundaeCone colors={scoops.map((id) => getFlavour(id).color)} toppings={toppings} vessel={vessel} onPick={setEditing} hint={t('bs.turn', 'Drag to turn. Tap a scoop to choose it.')} />
             </div>
           </div>
         </Col>
         <Col lg={7}>
-          <SizePicker legend={t('bs.size', '1. Pick a size')} value={size} onChange={setSize} />
+          <VesselPicker legend={t('bs.vessel', '1. Cone or cup?')} value={vessel} onChange={setVessel} />
+          <SizePicker legend={t('bs.size', '2. Pick a size')} value={size} onChange={setSize} />
 
           <fieldset className="mb-4">
-            <legend className="pick-title">{n > 1 ? t('bs.flavours', '2. Choose a flavour for each scoop') : t('bs.flavour', '2. Choose your flavour')}</legend>
+            <legend className="pick-title">{n > 1 ? t('bs.flavours', '3. Choose a flavour for each scoop') : t('bs.flavour', '3. Choose your flavour')}</legend>
             {n > 1 && (
               <div className="scoop-tabs" role="group" aria-label={t('bs.which', 'Scoop to change')}>
                 {scoops.map((id, i) => (
@@ -81,7 +83,7 @@ export default function SundaeBuilder() {
             </div>
           </fieldset>
 
-          <ToppingPicker legend={t('bs.toppings', '3. Add toppings')} value={toppings} onChange={setToppings} />
+          <ToppingPicker legend={t('bs.toppings', '4. Add toppings')} value={toppings} onChange={setToppings} />
 
           <div ref={buyRef} className="buy-row">
             <div>

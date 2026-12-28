@@ -102,6 +102,13 @@ UPDATE coupons SET used = used + 1 WHERE code = :code AND active AND (usage_limi
 - The migration fills `used` for old orders with a **correlated subquery**: for each coupon, count its orders.
 - An order takes its locks always in the same order: points, slot, coupon, stock. Cancelling does the same. Different orders could make two transactions wait for each other forever (a deadlock).
 
+## V16: cone or cup
+- New column `order_items.vessel`. `NOT NULL DEFAULT 'cone'` also fills every old row, so no `UPDATE` is needed.
+- `CHECK (vessel IN ('cone', 'cup'))`: the database refuses anything else, even if the Java check is forgotten one day.
+```sql
+SELECT vessel, sum(qty) FROM order_items WHERE flavour_id IS NULL GROUP BY vessel;   -- how many sundaes in each
+```
+
 ## Dashboard queries (`ReportRepository`)
 - **Scoops inside sundaes**: a sundae stores `mint-chip,rose-kulfi` as text. `unnest(string_to_array(scoops, ','))` turns that into one row per scoop.
   `LEFT JOIN LATERAL` runs it for each order item and keeps the items that are not sundaes.

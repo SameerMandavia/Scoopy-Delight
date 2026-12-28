@@ -160,7 +160,7 @@ public class AdminOrderService {
             String[] pick = picks[i % picks.length];
             int qty = 1 + i % 3;
             int unit = Integer.parseInt(pick[2]);
-            var item = new OrderItem(pick[0], pick[1], unit, "small", List.of(), List.of(), qty);
+            var item = new OrderItem(pick[0], pick[1], unit, "small", List.of(), List.of(), OrderItem.CONE, qty);
             orders.save(new CustomerOrder(OrderService.newCode(), null, UUID.randomUUID(), "sample", names[i % names.length],
                     "9876543210", "12 Sample Street, Demo Town", "560001", Pricing.totals(unit * qty, 0), null,
                     i % 11 == 5 ? OrderStatus.CANCELLED : OrderStatus.DELIVERED, true,

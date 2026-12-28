@@ -151,6 +151,24 @@ class OrderTest extends IntegrationTest {
     }
 
     @Test
+    void aSundaeComesInAConeOrACup() throws Exception {
+        var sundae = new HashMap<String, Object>(Map.of("flavourId", "custom-sundae", "size", "small", "qty", 1, "scoops", List.of("mint-chip")));
+        JsonNode cone = order(null, cart(sundae));                      // an old app does not send it
+        assertThat(cone.at("/items/0/vessel").asText()).isEqualTo("cone");
+        sundae.put("vessel", "cup");
+        JsonNode cup = order(null, cart(sundae));
+        assertThat(cup.at("/items/0/vessel").asText()).isEqualTo("cup");
+        assertThat(cup.get("total")).isEqualTo(cone.get("total"));       // same price
+        mvc.perform(get("/api/orders/" + cup.get("code").asText())).andExpect(jsonPath("$.items[0].vessel").value("cup"));
+
+        sundae.put("vessel", "bucket");
+        assertThat(place(null, UUID.randomUUID(), cart(sundae)).getResponse().getStatus()).isEqualTo(400);
+        var flavour = new HashMap<>(item("mint-chip", "small", 1));
+        flavour.put("vessel", "cup");                                    // only sundaes have the choice
+        assertThat(order(null, cart(flavour)).at("/items/0/vessel").asText()).isEqualTo("cone");
+    }
+
+    @Test
     void peopleSeeOnlyWhatTheyShould() throws Exception {
         String asha = customer("asha@example.com");
         String code = order(asha, cart(item("mint-chip", "small", 1))).get("code").asText();

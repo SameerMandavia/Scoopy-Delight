@@ -4,7 +4,7 @@ import { Container } from 'react-bootstrap'
 import { motion } from 'framer-motion'
 import { FaCheck } from 'react-icons/fa'
 import { useSeason } from '../context/SeasonContext'
-import { stageAt, STAGES, toOrder } from '../utils/orders'
+import { itemDetails, stageAt, STAGES, toOrder } from '../utils/orders'
 import { useAuth } from '../context/AuthContext'
 import useApi from '../hooks/useApi'
 import LoadError from '../components/LoadError'
@@ -35,13 +35,13 @@ function Lookup({ notFound }) {
   )
 }
 
-/** The first sundae of the order, built up as the order moves on: empty cone, scoops, toppings and a sleeve for the road, confetti. Decoration: the text beside it says the same. */
+/** The first sundae of the order, built up as the order moves on: empty cone, scoops, toppings and a sleeve (a spoon for a cup) for the road, confetti. Decoration: the text beside it says the same. */
 function OrderCone({ order, step }) {
   const it = order.items[0]
   if (!it) return null
   const ids = it.scoops?.length ? it.scoops : Array(getSize(it.size).scoops).fill(it.id)
   const colors = ids.slice(0, 3).map((id) => getFlavour(id)?.color ?? '#f6dfa4')
-  return <div className="order-cone" aria-hidden="true"><SundaeCone scoops={colors.length} colors={step > 0 ? colors : []} toppings={step > 1 ? it.toppings ?? [] : []} wrapped={step > 1} party={step === STAGES.length - 1} /></div>
+  return <div className="order-cone" aria-hidden="true"><SundaeCone vessel={it.vessel} scoops={colors.length} colors={step > 0 ? colors : []} toppings={step > 1 ? it.toppings ?? [] : []} wrapped={step > 1} party={step === STAGES.length - 1} /></div>
 }
 
 export default function TrackOrder() {
@@ -121,7 +121,7 @@ export default function TrackOrder() {
         <h2 className="h5">{t('track.order', 'Order {code}', { code: order.id })}</h2>
         <p className="text-soft mb-3">{t('track.for', 'For {name}', { name: order.name })}</p>
         <ul className="list-unstyled mb-2">
-          {order.items.map((it, i) => <li key={i} className="d-flex justify-content-between"><span>{it.qty} × {tr(it.name)} ({sizeName(it.size, t)})</span><span>{formatINR(it.unit * it.qty)}</span></li>)}
+          {order.items.map((it, i) => <li key={i} className="d-flex justify-content-between"><span>{it.qty} × {tr(it.name)} ({sizeName(it.size, t)}){itemDetails(it, tr) && <small className="d-block text-soft">{itemDetails(it, tr)}</small>}</span><span>{formatINR(it.unit * it.qty)}</span></li>)}
           <li className="d-flex justify-content-between border-top mt-2 pt-2 fw-bold"><span>{t('cart.total', 'Total')}</span><span>{formatINR(order.total)}</span></li>
         </ul>
         <p className="text-soft mb-0">{order.address ? t('track.to', 'Delivering to {address} ({pin}).', order) : t('track.toPin', 'Delivering to PIN {pin}. Log in to the account that ordered to see the full address.', order)}</p>

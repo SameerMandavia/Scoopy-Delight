@@ -12,8 +12,8 @@ import useStickyBuy from '../hooks/useStickyBuy'
 import DeliveryProgress from '../components/DeliveryProgress'
 import { useT } from '../context/LanguageContext'
 import { useCart } from '../context/CartContext'
-import { TOPPINGS } from '../data/config'
 import { formatINR, sizeName } from '../utils/pricing'
+import { itemDetails } from '../utils/orders'
 
 export function OrderSummary({ totals, coupon }) {
   const { t } = useT()
@@ -88,8 +88,7 @@ export default function Cart() {
                       </button>
                     </div>
                     <p className="small text-soft mb-2">
-                      {l.scoopNames && <>{l.scoopNames.map(tr).join(' + ')} · </>}{sizeName(l.size, t)}
-                      {l.toppings.length > 0 && ` · ${l.toppings.map((id) => tr(TOPPINGS.find((x) => x.id === id)?.label)).join(', ')}`}
+                      {[sizeName(l.size, t), itemDetails(l, tr)].filter(Boolean).join(' · ')}
                     </p>
                     <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
                       <QuantityStepper value={l.qty} onChange={(q) => setQty(l.key, q)} label={t('cart.qtyOf', '{name} quantity', { name: tr(l.flavour.name) })} />

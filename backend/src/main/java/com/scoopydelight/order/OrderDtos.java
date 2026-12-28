@@ -21,6 +21,7 @@ public final class OrderDtos {
             @NotBlank @Size(max = 10) String size,
             @Size(max = 6) List<@NotBlank @Size(max = 20) String> toppings,
             @Size(max = 3) List<@NotBlank @Size(max = 40) String> scoops,
+            @Pattern(regexp = "cone|cup", message = "Choose a cone or a cup.") String vessel, // null = cone
             @Min(1) @Max(10) int qty) {
     }
 
@@ -37,10 +38,10 @@ public final class OrderDtos {
             @NotEmpty(message = "Your cart is empty.") @Size(max = 30) List<@Valid @NotNull ItemRequest> items) {
     }
 
-    public record ItemResponse(String id, String name, int qty, String size, int unit, List<String> toppings, List<String> scoops) {
+    public record ItemResponse(String id, String name, int qty, String size, int unit, List<String> toppings, List<String> scoops, String vessel) {
         static ItemResponse of(OrderItem i) {
             return new ItemResponse(i.getFlavourId() == null ? Pricing.CUSTOM_SUNDAE : i.getFlavourId(), i.getName(),
-                    i.getQty(), i.getSize(), i.getUnitPrice(), i.getToppings(), i.getScoops());
+                    i.getQty(), i.getSize(), i.getUnitPrice(), i.getToppings(), i.getScoops(), i.getVessel());
         }
     }
 

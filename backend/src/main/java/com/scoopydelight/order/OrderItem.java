@@ -10,6 +10,8 @@ import java.util.List;
 @Entity
 @Table(name = "order_items")
 public class OrderItem {
+    static final String CONE = "cone";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -19,18 +21,20 @@ public class OrderItem {
     private String size;
     private String toppings;
     private String scoops;
+    private String vessel;
     private int qty;
 
     protected OrderItem() {
     }
 
-    OrderItem(String flavourId, String name, int unitPrice, String size, List<String> toppings, List<String> scoops, int qty) {
+    OrderItem(String flavourId, String name, int unitPrice, String size, List<String> toppings, List<String> scoops, String vessel, int qty) {
         this.flavourId = flavourId;
         this.name = name;
         this.unitPrice = unitPrice;
         this.size = size;
         this.toppings = String.join(",", toppings);
         this.scoops = String.join(",", scoops);
+        this.vessel = vessel;
         this.qty = qty;
     }
 
@@ -44,5 +48,6 @@ public class OrderItem {
     public String getSize() { return size; }
     public List<String> getToppings() { return split(toppings); }
     public List<String> getScoops() { return split(scoops); }
+    public String getVessel() { return vessel; }
     public int getQty() { return qty; }
 }

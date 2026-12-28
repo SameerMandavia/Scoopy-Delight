@@ -139,7 +139,7 @@ export default function Checkout() {
     const body = {
       customerName: values.name.trim(), phone: values.phone, address: values.address.trim(), pin: values.pin,
       coupon: totals.discount ? coupon.code : null, expectedTotal: totals.total, slotStart: slot, usePoints: usePoints && usable > 0,
-      items: lines.map((l) => ({ flavourId: l.id, size: l.size, qty: l.qty, toppings: l.toppings, scoops: l.scoops ?? [] })),
+      items: lines.map((l) => ({ flavourId: l.id, size: l.size, qty: l.qty, toppings: l.toppings, scoops: l.scoops ?? [], ...(l.vessel ? { vessel: l.vessel } : {}) })),
     }
     // the same order sent again (double click, retry after a lost reply) reuses the key; a changed one gets a new key
     const text = JSON.stringify(body)

@@ -1,4 +1,4 @@
-import { SIZES, TOPPINGS } from '../data/config'
+import { SIZES, TOPPINGS, VESSELS } from '../data/config'
 import { useT } from '../context/LanguageContext'
 import { formatINR } from '../utils/pricing'
 
@@ -14,6 +14,23 @@ export function SizePicker({ legend, value, onChange }) {
             <strong>{t(`size.${s.id}`, s.label)}</strong>
             <span>{t(`vol.${s.scoops}`, s.volume)}</span>
             <span className="fw-semibold">{s.extra ? `+${formatINR(s.extra)}` : t('size.base', 'Base price')}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+export function VesselPicker({ legend, value, onChange }) {
+  const { tr } = useT()
+  return (
+    <fieldset className="mb-4">
+      <legend className="pick-title">{legend}</legend>
+      <div className="d-flex flex-wrap gap-2">
+        {VESSELS.map((v) => (
+          <label key={v.id} className="flav-chip">
+            <input type="radio" name="vessel" className="visually-hidden" checked={value === v.id} onChange={() => onChange(v.id)} />
+            <span aria-hidden="true">{v.emoji}</span> {tr(v.label)}
           </label>
         ))}
       </div>

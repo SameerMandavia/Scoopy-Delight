@@ -1,3 +1,4 @@
+import { itemDetails } from '../utils/orders'
 import { slotLabel } from '../utils/slots'
 import { useT } from '../context/LanguageContext'
 import { formatINR, sizeName } from '../utils/pricing'
@@ -19,7 +20,7 @@ export default function Receipt({ order, hiddenOnScreen = false }) {
       <table className="receipt-table small w-100">
         <thead><tr><th scope="col" className="text-start">{t('rc.item', 'Item')}</th><th scope="col">{t('rc.qty', 'Qty')}</th><th scope="col" className="text-end">{t('rc.amount', 'Amount')}</th></tr></thead>
         <tbody>
-          {order.items.map((it, i) => <tr key={i}><td>{tr(it.name)} ({sizeName(it.size, t)})</td><td className="text-center">{it.qty}</td><td className="text-end">{formatINR(it.unit * it.qty)}</td></tr>)}
+          {order.items.map((it, i) => <tr key={i}><td>{tr(it.name)} ({sizeName(it.size, t)}){itemDetails(it, tr) && <><br /><small>{itemDetails(it, tr)}</small></>}</td><td className="text-center">{it.qty}</td><td className="text-end">{formatINR(it.unit * it.qty)}</td></tr>)}
         </tbody>
         <tfoot>
           <tr><td colSpan={2}>{t('cart.items', 'Items total')}</td><td className="text-end">{formatINR(subtotal)}</td></tr>

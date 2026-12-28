@@ -131,6 +131,7 @@ public class OrderService {
             if (sundae && scoops.size() != size.scoops()) {
                 throw ApiException.badRequest("A " + item.size() + " sundae needs " + size.scoops() + " scoop(s).");
             }
+            String vessel = sundae && item.vessel() != null ? item.vessel() : OrderItem.CONE; // only the builder offers a cup
             List<String> used = sundae ? scoops : List.of(item.flavourId());
             if (!menu.keySet().containsAll(used)) {
                 throw ApiException.badRequest("Unknown flavour in your cart.");
@@ -141,7 +142,7 @@ public class OrderService {
             int unit = Pricing.unitPrice(base, size, toppings.size());
             subtotal += unit * item.qty();
             items.add(new OrderItem(sundae ? null : item.flavourId(), sundae ? "Custom Sundae" : menu.get(item.flavourId()).name(),
-                    unit, item.size(), toppings, scoops, item.qty()));
+                    unit, item.size(), toppings, scoops, vessel, item.qty()));
         }
 
         String couponCode = null;

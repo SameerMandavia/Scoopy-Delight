@@ -7,6 +7,7 @@ import { calcTotals, makeKey, unitPrice, sundaeBase, getSize, CUSTOM_ID } from '
 
 const CartContext = createContext(null)
 
+const vesselOf = (v) => (v === 'cup' ? 'cup' : 'cone')
 const clampQty = (q) => Math.max(1, Math.min(MAX_QTY, q))
 
 function load() {
@@ -24,7 +25,7 @@ function load() {
           i.toppings.every((t) => TOPPINGS.some((x) => x.id === t)) &&
           Number.isInteger(i.qty),
       )
-      .map((i) => ({ ...i, key: makeKey(i.id, i.size, i.toppings, i.scoops), qty: clampQty(i.qty) }))
+      .map((i) => ({ ...i, key: makeKey(i.id, i.size, i.toppings, i.scoops, i.vessel), qty: clampQty(i.qty), ...(i.id === CUSTOM_ID ? { vessel: vesselOf(i.vessel) } : {}) }))
     return { items, coupon: raw.coupon?.code && raw.coupon.percent > 0 ? raw.coupon : null }
   } catch {
     return { items: [], coupon: null }
@@ -34,16 +35,16 @@ function load() {
 function reducer(state, action) {
   switch (action.type) {
     case 'ADD': {
-      const { id, size, toppings, qty, scoops } = action
-      const key = makeKey(id, size, toppings, scoops)
+      const { id, size, toppings, qty, scoops, vessel } = action
+      const key = makeKey(id, size, toppings, scoops, vessel)
       const exists = state.items.find((i) => i.key === key)
       const items = exists
         ? state.items.map((i) => (i.key === key ? { ...i, qty: clampQty(i.qty + qty) } : i))
-        : [...state.items, { key, id, size, toppings: [...toppings].sort(), qty: clampQty(qty), ...(scoops.length ? { scoops: [...scoops].sort() } : {}) }]
+        : [...state.items, { key, id, size, toppings: [...toppings].sort(), qty: clampQty(qty), ...(scoops.length ? { scoops: [...scoops], vessel: vesselOf(vessel) } : {}) }]
       return { ...state, items }
     }
     case 'REMOVE_QTY': {
-      const key = makeKey(action.id, action.size, action.toppings, action.scoops)
+      const key = makeKey(action.id, action.size, action.toppings, action.scoops, action.vessel)
       const items = state.items
         .map((i) => (i.key === key ? { ...i, qty: i.qty - action.qty } : i))
         .filter((i) => i.qty > 0)
@@ -85,7 +86,6 @@ export function CartProvider({ children }) {
           const flavour = { id: CUSTOM_ID, name: 'Custom Sundae', image: '/images/custom-sundae.svg', custom: true }
           return {
             ...i, flavour, href: '/build',
-            scoopNames: i.scoops.map((s) => getFlavour(s).name),
             unit: unitPrice(sundaeBase(i.scoops), i.size, i.toppings),
           }
         }
@@ -98,10 +98,10 @@ export function CartProvider({ children }) {
       count,
       coupon: state.coupon, // { code, percent, minOrder } or null
       totals: calcTotals(lines, state.coupon),
-      addItem: (id, size = 'small', toppings = [], qty = 1, scoops = []) =>
-        dispatch({ type: 'ADD', id, size, toppings, qty, scoops }),
+      addItem: (id, size = 'small', toppings = [], qty = 1, scoops = [], vessel) =>
+        dispatch({ type: 'ADD', id, size, toppings, qty, scoops, vessel }),
       /** Undo helper: subtract qty from a line, removing it at zero. */
-      removeQty: (id, size, toppings, qty, scoops = []) => dispatch({ type: 'REMOVE_QTY', id, size, toppings, qty, scoops }),
+      removeQty: (id, size, toppings, qty, scoops = [], vessel) => dispatch({ type: 'REMOVE_QTY', id, size, toppings, qty, scoops, vessel }),
       setQty: (key, qty) => dispatch({ type: 'SET_QTY', key, qty }),
       removeItem: (key) => dispatch({ type: 'REMOVE', key }),
       /** Asks the shop; throws its message (not valid, expired, used up...) if the code cannot be used. */

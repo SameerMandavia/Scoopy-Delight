@@ -185,10 +185,22 @@ test('addresses: edit, delete, undo; saved on the server', async ({ page }) => {
 })
 test('sundae builder: build, price, order', async ({ page }) => {
   await page.goto('/build'); const price = page.getByTestId('live-price'); const before = await price.textContent()
-  await page.locator('.flav-chip').nth(1).click(); await page.locator('.flav-chip').filter({ has: page.locator('input[type=checkbox]') }).first().click(); await expect(price).not.toHaveText(before)
+  await page.locator('.flav-chip:has([name^=scoop])').nth(1).click(); await page.locator('.flav-chip').filter({ has: page.locator('input[type=checkbox]') }).first().click(); await expect(price).not.toHaveText(before)
   const shown = +(await price.textContent()).replace(/\D/g, ''); await page.locator('.buy-row .btn, .btn-lg').filter({ hasText: 'Add to Cart' }).first().click(); await expect(page.getByText('Added!')).toBeVisible()
   await page.goto('/checkout'); await fillDelivery(page); await payButton(page).click()
   expect((await call('GET', `/api/orders/${await placed(page)}`)).json.subtotal).toBe(shown)
+})
+test('sundae in a cup: cart, order, order page and the shop all know it', async ({ page, browser }) => {
+  await page.goto('/build'); await page.locator('.buy-row .btn-scoop').click() // first the same one in a cone
+  await page.locator('.flav-chip', { hasText: 'Paper cup' }).click(); await page.locator('.buy-row .btn-scoop').click()
+  const what = 'Paper cup · Vanilla Bean + Strawberry Swirl'
+  await page.goto('/cart'); await expect(page.getByText(what).first()).toBeVisible(); await expect(page.getByText('Waffle cone · Vanilla Bean + Strawberry Swirl').first()).toBeVisible()
+  await page.reload(); await expect(page.getByText(what).first()).toBeVisible()
+  await page.goto('/checkout'); await fillDelivery(page); await payButton(page).click(); const id = await placed(page)
+  expect((await call('GET', `/api/orders/${id}`)).json.items.map((i) => i.vessel).sort()).toEqual(['cone', 'cup'])
+  await page.goto(`/track/${id}`); await expect(page.locator('main').getByText(what)).toBeVisible()
+  const staff = await (await browser.newContext({ baseURL: process.env.E2E_URL, viewport: { width: 1280, height: 800 } })).newPage(); await asAdmin(staff)
+  await staff.goto('/admin?tab=orders'); await staff.locator('#oq').fill(id); await staff.getByRole('button', { name: `View details for order ${id}` }).click(); await expect(staff.getByText(what).first()).toBeVisible(); await staff.context().close()
 })
 test('invoice opens the print dialog with the receipt', async ({ page }) => {
   await page.addInitScript(() => { window.print = () => { window.printed = document.title } })

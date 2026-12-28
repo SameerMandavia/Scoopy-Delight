@@ -24,9 +24,9 @@ export const unitPrice = (basePrice, sizeId, toppingIds = []) => {
   return basePrice + size.extra + toppingTotal
 }
 
-/** Same flavour + size + toppings (in any order) => same key; anything else is a separate line. */
-export const makeKey = (flavourId, sizeId, toppingIds = [], scoopIds = []) =>
-  [flavourId, sizeId, [...toppingIds].sort().join('+'), [...scoopIds].sort().join('+')].join('|')
+/** Same flavour + size + toppings (in any order) + cone or cup => same key; anything else is a separate line. */
+export const makeKey = (flavourId, sizeId, toppingIds = [], scoopIds = [], vessel = 'cone') =>
+  [flavourId, sizeId, [...toppingIds].sort().join('+'), [...scoopIds].sort().join('+'), ...(vessel === 'cup' ? ['cup'] : [])].join('|')
 
 /** coupon: { code, percent, minOrder } from the server, or null. `short` = rupees missing to the coupon's minimum order. */
 export const calcTotals = (lines, coupon) => {

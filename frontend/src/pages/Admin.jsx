@@ -6,7 +6,7 @@ import { useCatalog } from '../context/CatalogContext'
 import { api } from '../utils/api'
 import useApi from '../hooks/useApi'
 import LoadError from '../components/LoadError'
-import { STAGES, statusId, toOrder } from '../utils/orders'
+import { itemDetails, STAGES, statusId, toOrder } from '../utils/orders'
 import { formatINR, getSize } from '../utils/pricing'
 import { slotLabel } from '../utils/slots'
 import { downloadInvoice } from '../utils/invoice'
@@ -293,7 +293,7 @@ function Orders({ send }) {
               </dl>
               <h3 className="h6">Items</h3>
               <ul className="list-unstyled small mb-2">
-                {open.items.map((it, i) => <li key={i} className="d-flex justify-content-between"><span>{it.qty} × {it.name} ({getSize(it.size).label})</span><span>{formatINR(it.unit * it.qty)}</span></li>)}
+                {open.items.map((it, i) => <li key={i} className="d-flex justify-content-between"><span>{it.qty} × {it.name} ({getSize(it.size).label}){itemDetails(it) && <small className="d-block text-soft">{itemDetails(it)}</small>}</span><span>{formatINR(it.unit * it.qty)}</span></li>)}
               </ul>
               <p className="d-flex justify-content-between border-top pt-2 fw-semibold"><span>Total</span><span className="price">{formatINR(open.total)}</span></p>
               <span id="od-status-l" className="form-label fw-semibold d-block">Status</span>

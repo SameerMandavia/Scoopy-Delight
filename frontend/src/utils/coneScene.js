@@ -106,6 +106,28 @@ function makeSleeve() {
   return sleeve
 }
 
+/** Striped paper cup, for a sundae without a cone. */
+function makeCup() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 8
+  const g = c.getContext('2d'); g.fillStyle = '#fff6ee'; g.fillRect(0, 0, 128, 8); g.fillStyle = '#cc3266'; g.fillRect(0, 0, 58, 8)
+  const map = new CanvasTexture(c); map.colorSpace = SRGBColorSpace; map.wrapS = RepeatWrapping; map.repeat.set(12, 1); map.anisotropy = 4
+  const cup = new Group(), rim = new Mesh(new TorusGeometry(90, 4.5, 14, 90).rotateX(Math.PI / 2), matte('#ffffff', 0.6))
+  rim.position.y = at(312)
+  const wall = new Mesh(new CylinderGeometry(90, 64, 164, 72, 1, true), new MeshStandardMaterial({ map, roughness: 0.75, side: DoubleSide })); wall.position.y = at(394)
+  const floor = new Mesh(new CylinderGeometry(64, 64, 3, 48), matte('#fff6ee', 0.8)); floor.position.y = at(475)
+  cup.add(wall, rim, floor)
+  return cup
+}
+
+/** The wooden spoon that comes with a cup. */
+function makeSpoon() {
+  const spoon = new Group(), wood = matte('#d9a566', 0.75), head = new Mesh(new SphereGeometry(1, 28, 18), wood)
+  head.scale.set(15, 23, 4); head.position.y = 88
+  spoon.add(new Mesh(new CapsuleGeometry(5, 140, 6, 14), wood), head); spoon.rotation.z = -0.42; spoon.userData.y = at(290)
+  spoon.position.set(74, spoon.userData.y, 26)
+  return spoon
+}
+
 /** Paper confetti for a delivered order. `userData.pose(t)` as in pieces(); it is gone after 3.5 seconds. */
 function makeConfetti({ width, top, bottom }) {
   const n = 70, mesh = new InstancedMesh(new BoxGeometry(15, 9, 0.8), matte('#fff', 0.6), n), o = new Object3D(), roll = dice(41), c = new Color()
@@ -272,10 +294,11 @@ function makeTop(season) {
 /**
  * Draws the cone inside `box`. `centres` and `radii`: bottom scoop first.
  * Home page: `season` picks the top. Builder: give `toppings` (a list of ids) instead; `colors` may then have 1 to 3 scoops.
+ * `vessel`: 'cone' or 'cup'; without it there is only a cone.
  * Order page: also `wrapped` (true or false), and `colors` may be empty: a cone without ice cream.
  * onPick(i): a scoop was tapped. onReady: first picture is there. onFail: too slow or the graphics stopped, go back to the flat cone.
  */
-export function createCone(box, { season, toppings, wrapped, frame = FRAME, colors, centres, radii, onPick, onReady, onFail }) {
+export function createCone(box, { season, toppings, wrapped, vessel, frame = FRAME, colors, centres, radii, onPick, onReady, onFail }) {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })
   const canvas = renderer.domElement
   box.append(canvas)
@@ -291,7 +314,10 @@ export function createCone(box, { season, toppings, wrapped, frame = FRAME, colo
 
   const cone = new Group(), scoops = radii.map((r, i) => makeScoop(r, i + 1))
   scoops.forEach((s, i) => { s.group.position.y = at(centres[i]); s.group.children[0].userData.scoop = i; s.group.children[1].userData.scoop = i; cone.add(s.group) })
-  cone.add(makeCone()); cone.rotation.x = 0.05
+  const waffleCone = makeCone(), cup = vessel ? makeCup() : null
+  let cupped = vessel === 'cup' ? 1 : 0
+  cone.add(waffleCone); if (cup) cone.add(cup)
+  cone.rotation.x = 0.05
   const extras = {} // builder toppings: they fall onto the top scoop and move with it
   let chosen = toppings ?? [], count = colors.length
   if (toppings) {
@@ -306,10 +332,10 @@ export function createCone(box, { season, toppings, wrapped, frame = FRAME, colo
   crown()
   // fewer scoops: the rest shrinks away and the cone moves to the middle
   const step = centres.length > 1 ? centres[0] - centres[1] : radii[0] * 1.05
-  const middle = () => ((radii.length - count) * step) / 2
+  const middle = () => ((radii.length - count) * step) / 2 - (vessel === 'cup' ? 36 : 0) // a cup is shorter than a cone
   scoops.forEach((s, i) => { s.grown = i < count ? 1 : 0; s.t = Infinity; s.landed = true }) // t: seconds since it started to fall
   cone.position.y = middle()
-  const sleeve = wrapped === undefined ? null : makeSleeve(), confetti = sleeve && makeConfetti(frame)
+  const sleeve = wrapped === undefined ? null : vessel === 'cup' ? makeSpoon() : makeSleeve(), confetti = sleeve && makeConfetti(frame)
   let party = Infinity
   if (sleeve) { sleeve.userData.grown = wrapped ? 1 : 0; cone.add(sleeve); scene.add(confetti) }
   scene.add(cone)
@@ -358,7 +384,8 @@ export function createCone(box, { season, toppings, wrapped, frame = FRAME, colo
       } else s.grown += (0 - s.grown) * k
       s.group.visible = s.grown > 0.01
     })
-    if (sleeve) { const d = sleeve.userData; d.grown += ((wrapped ? 1 : 0) - d.grown) * k * 0.5; sleeve.visible = d.grown > 0.01; sleeve.position.y = d.y - 200 * (1 - d.grown) }
+    if (cup) { cupped += ((vessel === 'cup' ? 1 : 0) - cupped) * k; cup.visible = cupped > 0.02; waffleCone.visible = cupped < 0.98; const wide = Math.max(0.001, cupped), rest = Math.max(0.001, 1 - cupped); cup.scale.set(wide, 1, wide); waffleCone.scale.set(rest, 1, rest) }
+    if (sleeve) { const d = sleeve.userData; d.grown += ((wrapped ? 1 : 0) - d.grown) * k * 0.5; sleeve.visible = d.grown > 0.01; sleeve.position.y = d.y + (vessel === 'cup' ? 200 : -200) * (1 - d.grown) }
     if (party < 9) { party += dt; confetti.userData.pose(party) }
     cone.position.y += (middle() - cone.position.y) * k
     for (const id in extras) {
@@ -415,6 +442,7 @@ export function createCone(box, { season, toppings, wrapped, frame = FRAME, colo
       ids.filter((id) => !chosen.includes(id)).forEach((id, i) => { extras[id].userData.t = -wait - i * 0.3; extras[id].userData.pose?.(0) })
       chosen = ids; crown()
     },
+    setVessel: (v) => { vessel = v },
     setWrapped: (on) => { wrapped = on },
     cheer: () => { party = 0; speed = 7; squash.fill(1) },
     bounce: (i) => { squash[i] = 1 },

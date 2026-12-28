@@ -20,7 +20,7 @@ const TEXT = {
   'Slow-simmered milk kulfi perfumed with rose petals.': 'धीमी आँच पर पके दूध की कुल्फ़ी, गुलाब की ख़ुशबू के साथ।',
   'Saffron-infused kulfi loaded with chopped pistachios.': 'केसर वाली कुल्फ़ी, कटे पिस्तों से भरी हुई।',
   // toppings, opening hours, demo reviews
-  'Rainbow Sprinkles': 'रंगीन स्प्रिंकल्स', 'Choco Chips': 'चॉको चिप्स', 'Crushed Nuts': 'कुटे मेवे', 'Caramel Drizzle': 'कैरेमल सॉस', 'Whipped Cream': 'व्हिप्ड क्रीम', 'Cherry on Top': 'ऊपर चेरी',
+  'Choose a cone or a cup.': 'कोन या कप चुनें।', 'Waffle cone': 'वॉफ़ल कोन', 'Paper cup': 'पेपर कप', 'Rainbow Sprinkles': 'रंगीन स्प्रिंकल्स', 'Choco Chips': 'चॉको चिप्स', 'Crushed Nuts': 'कुटे मेवे', 'Caramel Drizzle': 'कैरेमल सॉस', 'Whipped Cream': 'व्हिप्ड क्रीम', 'Cherry on Top': 'ऊपर चेरी',
   '11:00 AM – 10:00 PM': 'सुबह 11:00 – रात 10:00', '10:00 AM – 11:30 PM': 'सुबह 10:00 – रात 11:30', '10:00 AM – 11:00 PM': 'सुबह 10:00 – रात 11:00',
   '2 days ago': '2 दिन पहले', '1 week ago': '1 हफ़्ते पहले', '3 weeks ago': '3 हफ़्ते पहले', '2 months ago': '2 महीने पहले',
   // page names (browser tab, screen readers)

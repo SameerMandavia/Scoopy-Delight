@@ -84,7 +84,7 @@ const filled = (page) => page.evaluate(async () => {
   return Math.round((best / 66))
 })
 const chosen = (page) => page.locator('.scoop-tabs button').evaluateAll((all) => all.findIndex((b) => b.getAttribute('aria-pressed') === 'true'))
-const size = async (page, name) => { await page.locator('fieldset').first().locator('label', { hasText: name }).click(); await page.waitForTimeout(900); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300) }
+const size = async (page, name) => { await page.locator('.opt', { hasText: name }).click(); await page.waitForTimeout(900); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300) }
 const tapScoop = async (page, y) => { const b = await cone(page).locator('canvas').boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + (b.height * (y + 62)) / 618) }
 
 test('builder in 3D: tapping a scoop chooses it, dragging does not, for 2 and 3 scoops', async ({ page }) => {
@@ -97,17 +97,22 @@ test('builder in 3D: tapping a scoop chooses it, dragging does not, for 2 and 3 
   }
   // the scoop that was tapped is the one that gets the new flavour, and the price and cart still work
   await tapScoop(page, PLACES.Medium[1]); await expect.poll(() => chosen(page)).toBe(1)
-  await page.locator('.flav-chip').nth(3).click(); await expect(page.locator('.scoop-tabs button').nth(1)).toContainText((await page.locator('.flav-chip').nth(3).innerText()).trim())
+  await page.locator('.flav-chip:has([name^=scoop])').nth(3).click(); await expect(page.locator('.scoop-tabs button').nth(1)).toContainText((await page.locator('.flav-chip:has([name^=scoop])').nth(3).innerText()).trim())
 })
 test('builder in 3D: changing size and toppings keeps the 3D cone, the price and the layout right', async ({ page }) => {
   await build3D(page)
-  const before = await page.getByTestId('live-price').innerText(); const tops = page.locator('fieldset').nth(2).locator('label'); const n = await tops.count(); expect(n).toBe(6)
+  const before = await page.getByTestId('live-price').innerText(); const tops = page.locator('.flav-chip:has([type=checkbox])'); const n = await tops.count(); expect(n).toBe(6)
   for (let i = 0; i < n; i++) await tops.nth(i).click()
   expect(await page.getByTestId('live-price').innerText()).not.toBe(before)
   for (const name of ['Small', 'Large', 'Medium']) await size(page, name)
   for (let i = 0; i < n; i++) await tops.nth(i).click()
   await expect(page.getByTestId('live-price')).toHaveText(before); await expect(cone(page)).toHaveClass(/is-on/); await expect(page.locator('.cone-3d canvas')).toHaveCount(1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+})
+test('builder in 3D: a cup instead of a cone, and back', async ({ page }) => {
+  await build3D(page); const cone3 = await filled(page)
+  await page.locator('.flav-chip', { hasText: 'Paper cup' }).click(); await page.waitForTimeout(1200); expect(await filled(page)).toBeGreaterThan(cone3) // a cup is wider
+  await page.locator('.flav-chip', { hasText: 'Waffle cone' }).click(); await page.waitForTimeout(1200); expect(Math.abs(await filled(page) - cone3)).toBeLessThanOrEqual(2)
 })
 test('builder in 3D: no accessibility problems, and "Reduce animations" brings the flat drawing back', async ({ page }) => {
   await build3D(page)

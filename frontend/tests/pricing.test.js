@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { itemDetails } from '../src/utils/orders'
 import { calcTotals, formatINR, getSize, makeKey, pointsEarned, sundaeBase, unitPrice, usablePoints, withPoints } from '../src/utils/pricing'
 import { DELIVERY_FEE, FREE_DELIVERY_ABOVE } from '../src/data/config'
 
@@ -72,5 +73,17 @@ describe('scoop points', () => {
     expect(usablePoints(20, totals)).toBe(20)
     expect(withPoints(totals, 54)).toMatchObject({ pointsUsed: 54, delivery: 49, total: 104 })
     expect(pointsEarned({ subtotal: 327, discount: 33, pointsUsed: 0 })).toBe(29)
+  })
+})
+
+describe('cone or cup', () => {
+  it('is a line of its own in the cart, and old carts keep their key', () => {
+    const key = (v) => makeKey('custom-sundae', 'small', [], ['mint-chip'], v)
+    expect(key('cone')).toBe(key(undefined)); expect(key('cup')).not.toBe(key('cone'))
+  })
+  it('is written with what is inside', () => {
+    expect(itemDetails({ vessel: 'cup', scoops: ['mint-chip', 'vanilla-bean'], toppings: ['nuts'] })).toBe('Paper cup · Mint Chip + Vanilla Bean · Crushed Nuts')
+    expect(itemDetails({ scoops: ['mint-chip'], toppings: [] })).toBe('Waffle cone · Mint Chip') // an old order
+    expect(itemDetails({ vessel: 'cone', scoops: [], toppings: ['cherry'] })).toBe('Cherry on Top'); expect(itemDetails({ toppings: [] })).toBe('')
   })
 })

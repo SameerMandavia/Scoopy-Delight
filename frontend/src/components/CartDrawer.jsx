@@ -9,8 +9,8 @@ import { useCart } from '../context/CartContext'
 import { useUI } from '../context/UIContext'
 import { useT } from '../context/LanguageContext'
 import { useToast } from '../context/ToastContext'
-import { TOPPINGS } from '../data/config'
 import { formatINR, sizeName } from '../utils/pricing'
+import { itemDetails } from '../utils/orders'
 
 export default function CartDrawer() {
   const { cartOpen, closeCart } = useUI()
@@ -48,7 +48,7 @@ export default function CartDrawer() {
                       <button type="button" className="btn icon-btn" onClick={() => removeItem(l.key)} aria-label={t('cart.drop', 'Remove {name} ({size})', { name: tr(l.flavour.name), size: sizeName(l.size, t) })}><FaTrash aria-hidden="true" /></button>
                     </div>
                     <div className="small text-soft mb-1">
-                      {l.scoopNames && <>{l.scoopNames.map(tr).join(' + ')} · </>}{sizeName(l.size, t)}{l.toppings.length > 0 && ` · ${l.toppings.map((id) => tr(TOPPINGS.find((x) => x.id === id)?.label)).join(', ')}`}
+                      {[sizeName(l.size, t), itemDetails(l, tr)].filter(Boolean).join(' · ')}
                     </div>
                     <div className="d-flex justify-content-between align-items-center">
                       <QuantityStepper value={l.qty} onChange={(q) => setQty(l.key, q)} label={t('cart.qtyOf', '{name} quantity', { name: tr(l.flavour.name) })} />

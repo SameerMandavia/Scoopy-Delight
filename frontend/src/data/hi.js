@@ -44,7 +44,7 @@ export const HI = {
   'cat.Classic': 'क्लासिक', 'cat.Fruity': 'फलों वाले', 'cat.Chocolate': 'चॉकलेट', 'cat.Nutty': 'मेवे वाले', 'cat.Kulfi': 'कुल्फ़ी', 'card.addShort': 'डालें',
   'menu.cant': 'एक चुनना मुश्किल है?', 'menu.more': 'क्रम और कीमत', 'menu.byCat': 'श्रेणी से चुनें', 'menu.byDiet': 'आहार से चुनें', 'footer.sound': 'आवाज़', 'diet.nuts': 'मेवे हैं',
   'size.small': 'स्मॉल', 'size.medium': 'मीडियम', 'size.large': 'लार्ज', 'size.base': 'मूल कीमत', 'vol.1': '1 स्कूप', 'vol.2': '2 स्कूप', 'vol.3': '3 स्कूप', 'pd.each': '₹{n} प्रति टॉपिंग',
-  'bs.title': 'अपना सन्डे बनाएँ', 'bs.size': '1. साइज़ चुनें', 'bs.flavours': '2. हर स्कूप का फ्लेवर चुनें', 'bs.flavour': '2. फ्लेवर चुनें', 'bs.which': 'कौन सा स्कूप बदलना है', 'bs.scoop': 'स्कूप {n}', 'bs.toppings': '3. टॉपिंग जोड़ें', 'bs.yours': 'आपका सन्डे',
+  'bs.title': 'अपना सन्डे बनाएँ', 'bs.vessel': '1. कोन या कप?', 'bs.size': '2. साइज़ चुनें', 'bs.flavours': '3. हर स्कूप का फ्लेवर चुनें', 'bs.flavour': '3. फ्लेवर चुनें', 'bs.which': 'कौन सा स्कूप बदलना है', 'bs.scoop': 'स्कूप {n}', 'bs.toppings': '4. टॉपिंग जोड़ें', 'bs.yours': 'आपका सन्डे',
   'cart.summary': 'ऑर्डर का सार', 'cart.coupon': 'कूपन कोड', 'cart.apply': 'लगाएँ', 'cart.moreTitle': 'कुछ और जोड़ें?', 'cart.go': 'चेकआउट', 'cart.full': 'पूरा कार्ट देखें', 'co.busy': 'ऑर्डर हो रहा है…',
   'track.next': 'आगे:', 'track.auto': 'यह पेज अपने आप अपडेट होता है।', 'track.order': 'ऑर्डर {code}', 'track.for': '{name} के लिए', 'track.other': 'दूसरा ऑर्डर ट्रैक करें',
   'acc.orders': 'आपके ऑर्डर', 'acc.none': 'अभी कोई ऑर्डर नहीं', 'acc.noneText': 'आपके ऑर्डर यहाँ दिखेंगे।', 'acc.view': 'ऑर्डर देखें', 'acc.again': 'फिर से मँगाएँ',

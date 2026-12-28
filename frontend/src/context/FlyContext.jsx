@@ -55,15 +55,15 @@ export function FlyProvider({ children }) {
    * of the image from `sourceEl` to the cart icon. Positions are read at call time.
    */
   const addToCart = useCallback(
-    ({ id, size = 'small', toppings = [], qty = 1, scoops = [], name, sourceEl, imageSrc }) => {
+    ({ id, size = 'small', toppings = [], qty = 1, scoops = [], vessel, name, sourceEl, imageSrc }) => {
       if (isAdmin) { show({ message: 'Admin accounts can’t place orders. Log out to shop as a customer.' }); return }
       if (getFlavour(id)?.soldOut) { show({ message: t('card.soldNow', '{name} is sold out right now.', { name: tr(getFlavour(id).name) }) }); return }
-      addItem(id, size, toppings, qty, scoops) // never waits for the animation
+      addItem(id, size, toppings, qty, scoops, vessel) // never waits for the animation
       play('pop')
       show({
         message: t('cart.addedToast', '{n} × {name} added to cart', { n: qty, name: tr(name ?? getFlavour(id)?.name ?? 'Item') }),
         actions: [
-          { label: t('adr.undo', 'Undo'), onClick: () => removeQty(id, size, toppings, qty, scoops) },
+          { label: t('adr.undo', 'Undo'), onClick: () => removeQty(id, size, toppings, qty, scoops, vessel) },
           { label: t('cart.view', 'View cart'), onClick: openCart },
         ],
       })

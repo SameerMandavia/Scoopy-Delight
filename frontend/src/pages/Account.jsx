@@ -33,7 +33,7 @@ export default function Account() {
     let added = 0
     o.items.forEach((it) => {
       const f = it.id && getFlavour(it.id)
-      if (f && !f.soldOut) { addItem(it.id, it.size, it.toppings ?? [], it.qty, it.scoops ?? []); added++ }
+      if (f && !f.soldOut) { addItem(it.id, it.size, it.toppings ?? [], it.qty, it.scoops ?? [], it.vessel); added++ }
     })
     show({ message: added ? t('acc.added', added > 1 ? 'Added {n} items from {code} to your cart.' : 'Added {n} item from {code} to your cart.', { n: added, code: o.id }) : t('acc.gone', 'Those items are not available to reorder.'), actions: added ? [{ label: t('cart.view', 'View cart'), onClick: () => navigate('/cart') }] : [] })
   }

@@ -13,6 +13,12 @@ export const TOPPINGS = [
   { id: 'cherry', label: 'Cherry on Top', price: 20 },
 ]
 
+/** What a sundae from the builder is served in; same price. */
+export const VESSELS = [
+  { id: 'cone', label: 'Waffle cone', emoji: '🍦' },
+  { id: 'cup', label: 'Paper cup', emoji: '🍨' },
+]
+
 export const DELIVERY_FEE = 49
 export const FREE_DELIVERY_ABOVE = 499
 export const MAX_QTY = 10
