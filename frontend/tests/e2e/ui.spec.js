@@ -162,8 +162,8 @@ test('cart: empty, add, change, remove, coupon, still there after a reload', asy
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('scoopy-delight:cart:v1')).items.map((i) => i.qty))
   await expect.poll(saved).toEqual([2, 1])
   await page.locator('#coupon').fill('NOPE'); await page.getByRole('button', { name: 'Apply' }).click(); await expect(page.locator('#coupon-msg')).toHaveClass(/invalid-msg/)
-  await page.locator('#coupon').fill('scoop10'); await page.getByRole('button', { name: 'Apply' }).click(); await expect(page.getByText('SCOOP10').first()).toBeVisible()
-  await page.reload(); await expect(page.getByText('SCOOP10').first()).toBeVisible()
+  await page.locator('#coupon').fill('scoop10'); await page.getByRole('button', { name: 'Apply' }).click(); await expect(page.locator('.bg-success-subtle')).toContainText('SCOOP10')
+  await page.reload(); await expect(page.locator('.bg-success-subtle')).toContainText('SCOOP10')
   await page.getByRole('button', { name: /Remove Vanilla Bean/ }).first().click(); await expect.poll(saved).toEqual([2])
 })
 test('guest: checkout errors, order, track by number', async ({ page }) => {
@@ -190,7 +190,7 @@ test('customer: saved address, delivery time, points, then order again', async (
   await expect(page.getByRole('button', { name: 'Edit Home' })).toBeVisible()
   await page.getByRole('button', { name: 'Order again' }).click(); await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('scoopy-delight:cart:v1')).items.length)).toBe(1)
   await page.goto('/checkout'); await expect(page.locator('[name=saved-address]').first()).toBeChecked()
-  await page.locator('[name=when]').last().check({ force: true }); await payButton(page).click(); await expect(page.locator('#slot-err')).toBeVisible()
+  await expect(page.locator('[name=when]').last()).toBeEnabled(); await page.locator('label', { hasText: 'Pick a time' }).click(); await expect(page.locator('[name=when]').last()).toBeChecked(); await payButton(page).click(); await expect(page.locator('#slot-err')).toBeVisible()
   await page.locator('.slot:has(input:enabled)').first().click(); await page.getByLabel(/Use 37 scoop points/).check(); await payButton(page).click()
   const o = (await call('GET', `/api/orders/${await placed(page)}`, { token: c.token })).json
   expect(o).toMatchObject({ pointsUsed: 37, subtotal: 378, delivery: 49, total: 390, address: '12 Rose Lane, Indiranagar' }); expect(o.slotStart).toBeTruthy()
@@ -290,7 +290,7 @@ test('favourites: saved, still there after a reload, removed', async ({ page }) 
 test('reviews: write one, see it after a reload, delete it', async ({ page }) => {
   await asCustomer(page, 'Nila Iyer'); const text = `Creamy and light, ${Date.now()}`
   await page.goto('/menu/vanilla-bean'); await page.getByRole('button', { name: 'Submit review' }).click(); await expect(page.locator('#rating-err')).toBeVisible()
-  await page.locator('.star').nth(3).click(); await page.locator('#rv-text').fill(text); await page.getByRole('button', { name: 'Submit review' }).click(); await expect(page.getByText(text).first()).toBeVisible()
+  await page.locator('.star').nth(3).click(); await page.locator('#rv-text').fill(text); await page.getByRole('button', { name: 'Submit review' }).click(); await expect(page.locator('.review-card', { hasText: text })).toBeVisible()
   await page.reload(); await expect(page.getByText(text).first()).toBeVisible(); expect((await call('GET', '/api/flavours/vanilla-bean/reviews')).text).toContain(text)
   await page.getByRole('button', { name: /Delete your review/ }).click(); await expect(page.getByText(text)).toHaveCount(0); expect((await call('GET', '/api/flavours/vanilla-bean/reviews')).text).not.toContain(text)
 })
