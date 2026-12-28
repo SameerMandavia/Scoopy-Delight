@@ -83,9 +83,37 @@ class AuthTest extends IntegrationTest {
         Cookie second = refreshCookie(rotated);
         assertThat(second.getValue()).isNotEqualTo(first.getValue());
 
-        // someone replays the old token: refused, and the new one dies with it
+        // someone replays the old token later: refused, and the new one dies with it
+        jdbc.update("update refresh_tokens set revoked_at = now() - interval '31 seconds' where revoked_at is not null");
         mvc.perform(post("/api/auth/refresh").with(csrf()).cookie(first)).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/auth/refresh").with(csrf()).cookie(second)).andExpect(status().isUnauthorized());
+    }
+
+    private int refresh(Cookie cookie) throws Exception {
+        return mvc.perform(post("/api/auth/refresh").with(csrf()).cookie(cookie)).andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    void anAnswerLostOnTheWayDoesNotEndTheSession() throws Exception {
+        Cookie first = refreshCookie(signup("asha@example.com"));
+        Cookie lost = refreshCookie(mvc.perform(post("/api/auth/refresh").with(csrf()).cookie(first)).andReturn());
+        MvcResult again = mvc.perform(post("/api/auth/refresh").with(csrf()).cookie(first)).andReturn();
+        assertThat(again.getResponse().getStatus()).isEqualTo(200);
+        assertThat(jdbc.queryForObject("select count(*) from refresh_tokens where revoked_at is null", Integer.class)).isEqualTo(1);
+
+        // the lost token turns up later: somebody else has it, so the login ends
+        jdbc.update("update refresh_tokens set revoked_at = now() - interval '31 seconds' where revoked_at is not null");
+        assertThat(refresh(lost)).isEqualTo(401);
+        assertThat(refresh(refreshCookie(again))).isEqualTo(401);
+    }
+
+    @Test
+    void afterLogoutAnOldTokenGetsNoSecondChance() throws Exception {
+        Cookie first = refreshCookie(signup("asha@example.com"));
+        Cookie second = refreshCookie(mvc.perform(post("/api/auth/refresh").with(csrf()).cookie(first)).andReturn());
+        mvc.perform(post("/api/auth/logout").with(csrf()).cookie(second)).andExpect(status().isNoContent());
+        assertThat(refresh(first)).isEqualTo(401);
+        assertThat(refresh(second)).isEqualTo(401);
     }
 
     @Test

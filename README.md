@@ -47,7 +47,7 @@ The frontend has a copy of the prices only to show totals. If they differ, the s
 
 ## How it is secured
 - BCrypt passwords. Access token (JWT, 15 min) kept in memory.
-- Refresh token in an HttpOnly, SameSite=Strict cookie, stored hashed, replaced on every use. Reuse ends the session.
+- Refresh token in an HttpOnly, SameSite=Strict cookie, stored hashed, replaced on every use. Reuse ends the session, except within 30 seconds, when the browser most likely missed the answer.
 - CSRF token on `/api/auth/**` (the only place a cookie is used).
 - Login limit: 5 tries a minute per email, 30 per address. Kept in memory (one server only).
 - Before putting it online: use https, set `COOKIE_SECURE=true`, `CORS_ORIGINS`, `API_DOCS=false`.
