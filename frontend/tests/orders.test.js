@@ -13,14 +13,14 @@ describe('server order to screen order', () => {
 })
 
 describe('delivery progress', () => {
-  it.each([['placed', 0, 0], ['preparing', 1, 1 / 3], ['out', 2, 2 / 3], ['delivered', 3, 1]])('%s is stage %i', (status, idx, progress) => {
-    expect(stageAt({ status })).toMatchObject({ idx, progress, done: idx === 3, cancelled: false })
+  it.each([['placed', 0, 0], ['preparing', 1, 1 / 4], ['ready', 2, 2 / 4], ['out', 3, 3 / 4], ['delivered', 4, 1]])('%s is stage %i', (status, idx, progress) => {
+    expect(stageAt({ status })).toMatchObject({ idx, progress, done: idx === 4, cancelled: false })
   })
   it('cancelled orders are finished and flagged', () => {
     expect(stageAt({ status: 'cancelled' })).toMatchObject({ cancelled: true, done: true })
     expect(statusId({ status: 'cancelled' })).toBe('cancelled')
   })
-  it('has the four stages in order', () => expect(STAGES.map((s) => s.id)).toEqual(['placed', 'preparing', 'out', 'delivered']))
+  it('has the five stages in order', () => expect(STAGES.map((s) => s.id)).toEqual(['placed', 'preparing', 'ready', 'out', 'delivered']))
 })
 
 describe('remembered on this device', () => {

@@ -62,6 +62,7 @@ export default function AuthPage({ mode }) {
           <input {...p('password')} aria-describedby={errors.password ? 'password-err' : signupMode ? 'password-hint' : undefined} type={show ? 'text' : 'password'} autoComplete={signupMode ? 'new-password' : 'current-password'} />
         </Field>
         {signupMode && <Field id="confirm" label={t('auth.confirm', 'Confirm password')} error={errors.confirm}><input {...p('confirm')} type={show ? 'text' : 'password'} autoComplete="new-password" /></Field>}
+        {!signupMode && <p className="mb-3"><Link to="/forgot-password">{t('pw.forgot', 'Forgot your password?')}</Link></p>}
         <div className="form-check mb-3">
           <input id="show-pw" type="checkbox" className="form-check-input" checked={show} onChange={(e) => setShow(e.target.checked)} />
           <label htmlFor="show-pw" className="form-check-label">{t('auth.show', 'Show password')}</label>

@@ -50,6 +50,8 @@ const Account = lazy(() => import('./pages/Account'))
 const Admin = lazy(() => import('./pages/Admin'))
 const TrackOrder = lazy(() => import('./pages/TrackOrder'))
 const Wishlist = lazy(() => import('./pages/Wishlist'))
+const Kitchen = lazy(() => import('./pages/Kitchen'))
+const PasswordPage = lazy(() => import('./pages/PasswordPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
 function MotionRoot({ children }) {
@@ -83,8 +85,11 @@ function AnimatedRoutes() {
         <Route path="/build" element={page(<NoAdmin><SundaeBuilder /></NoAdmin>)} />
         <Route path="/login" element={page(<AuthPage mode="login" />)} />
         <Route path="/signup" element={page(<AuthPage mode="signup" />)} />
+        <Route path="/forgot-password" element={page(<PasswordPage mode="forgot" />)} />
+        <Route path="/reset-password" element={page(<PasswordPage mode="reset" />)} />
         <Route path="/account" element={page(<RequireAuth><Account /></RequireAuth>)} />
         <Route path="/admin" element={page(<RequireAuth admin><Admin /></RequireAuth>)} />
+        <Route path="/kitchen" element={page(<RequireAuth admin><Kitchen /></RequireAuth>)} />
         <Route path="/track" element={page(<TrackOrder />)} />
         <Route path="/track/:id" element={page(<TrackOrder />)} />
         <Route path="/wishlist" element={page(<Wishlist />)} />

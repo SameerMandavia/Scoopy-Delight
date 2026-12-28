@@ -43,6 +43,9 @@ Delivery slots: one hour each, today and tomorrow, inside opening hours. Each ta
 "Deliver now" works only while the shop is open. Hours are in `slot/SlotService.java` and `frontend/src/data/config.js`; change both.
 Scoop points: 1 point per 10 rupees paid for items, given when the order is delivered. 1 point = 1 rupee off, up to half the items' price.
 A cancelled order gives back its stock, slot, coupon use and points.
+Gifts: the friend's name, number and address go in the delivery fields; the sender adds their own name, number and a message for the card. Someone with only the order number does not see the message, and the page hides the prices.
+Birthday treat: customers save day and month in their account. From 3 days before to 3 days after they get one personal coupon (`BIRTHDAY_PERCENT`, 20 if missing), once a year.
+Kitchen screen: `/kitchen` (admin login) shows open orders of the last 24 hours and booked ones. "Ready" means packed and waiting; "Rider took it" sets the order to "On the way".
 Guests can order; with only an order number you see status and items, not the address or phone.
 
 The frontend has a copy of the prices only to show totals. If they differ, the server refuses the order and says why.
@@ -52,6 +55,7 @@ The frontend has a copy of the prices only to show totals. If they differ, the s
 - Refresh token in an HttpOnly, SameSite=Strict cookie, stored hashed, replaced on every use. Reuse ends the session, except within 30 seconds, when the browser most likely missed the answer.
 - CSRF token on `/api/auth/**` (the only place a cookie is used).
 - Login limit: 5 tries a minute per email, 30 per address. Kept in memory (one server only).
+- Forgotten password: the link in the email works once, for 30 minutes, and is stored hashed. At most 3 emails an hour per account. A new password ends every login. The answer never says whether an account exists.
 - Before putting it online: use https, set `COOKIE_SECURE=true`, `CORS_ORIGINS`, `API_DOCS=false`.
 
 ## Still stored only in the browser
@@ -85,6 +89,7 @@ Only signed-in customers can write reviews, one per flavour; the admin can delet
 | `COOKIE_SECURE` | `true` |
 | `CORS_ORIGINS` | your Vercel address, no slash at the end |
 | `API_DOCS` | `false` |
+| `MAIL_API_KEY`, `MAIL_FROM` | for "Forgot your password?": make a free account at brevo.com, confirm a sender address, create an API key. Without them the page says that emails cannot be sent. (Render's free plan blocks normal SMTP, so the app uses Brevo's web API.) The link in the email uses the first address in `CORS_ORIGINS`. |
 
 3. In `frontend/vercel.json`, replace `REPLACE-WITH-YOUR-BACKEND.onrender.com` with the Render address, commit and push.
 4. **Vercel:** import this repo with Root Directory `frontend`. Set `VITE_SITE_URL` to the Vercel address.

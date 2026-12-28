@@ -42,6 +42,9 @@ public class CustomerOrder {
     private boolean sample;
     private Instant placedAt;
     private Instant slotStart;
+    private String giftFrom;
+    private String giftPhone;
+    private String giftMessage;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "order_id", nullable = false, updatable = false)
@@ -54,7 +57,7 @@ public class CustomerOrder {
 
     CustomerOrder(String code, UUID userId, UUID idempotencyKey, String requestHash, String customerName, String phone,
             String address, String pin, Pricing.Totals totals, String couponCode, OrderStatus status, boolean sample,
-            Instant placedAt, Instant slotStart, List<OrderItem> items) {
+            Instant placedAt, Instant slotStart, OrderDtos.Gift gift, List<OrderItem> items) {
         this.code = code;
         this.userId = userId;
         this.idempotencyKey = idempotencyKey;
@@ -73,6 +76,11 @@ public class CustomerOrder {
         this.sample = sample;
         this.placedAt = placedAt;
         this.slotStart = slotStart;
+        if (gift != null) {
+            this.giftFrom = gift.from().trim();
+            this.giftPhone = gift.phone();
+            this.giftMessage = gift.message() == null || gift.message().isBlank() ? null : gift.message().trim();
+        }
         this.items.addAll(items);
     }
 
@@ -96,5 +104,6 @@ public class CustomerOrder {
     public boolean isSample() { return sample; }
     public Instant getPlacedAt() { return placedAt; }
     public Instant getSlotStart() { return slotStart; }
+    public OrderDtos.Gift getGift() { return giftFrom == null ? null : new OrderDtos.Gift(giftFrom, giftPhone, giftMessage); }
     public List<OrderItem> getItems() { return items; }
 }

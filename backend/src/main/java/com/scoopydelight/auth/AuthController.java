@@ -1,7 +1,9 @@
 package com.scoopydelight.auth;
 
 import com.scoopydelight.auth.AuthDtos.AuthResponse;
+import com.scoopydelight.auth.AuthDtos.ForgotRequest;
 import com.scoopydelight.auth.AuthDtos.LoginRequest;
+import com.scoopydelight.auth.AuthDtos.ResetRequest;
 import com.scoopydelight.auth.AuthDtos.SignupRequest;
 import com.scoopydelight.auth.AuthDtos.UserResponse;
 import com.scoopydelight.config.AppProperties;
@@ -30,8 +32,10 @@ public class AuthController {
 
     private final AuthService auth;
     private final AppProperties props;
+    private final PasswordResetService resets;
 
-    AuthController(AuthService auth, AppProperties props) {
+    AuthController(AuthService auth, AppProperties props, PasswordResetService resets) {
+        this.resets = resets;
         this.auth = auth;
         this.props = props;
     }
@@ -62,6 +66,18 @@ public class AuthController {
     ResponseEntity<Void> logout(@CookieValue(name = COOKIE, required = false) String token) {
         auth.logout(token);
         return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO)).build();
+    }
+
+    @PostMapping("/forgot")
+    ResponseEntity<Void> forgot(@Valid @RequestBody ForgotRequest body, HttpServletRequest request) {
+        resets.request(body.email(), request.getRemoteAddr());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/reset")
+    ResponseEntity<Void> reset(@Valid @RequestBody ResetRequest body) {
+        resets.reset(body.token(), body.password());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/me")

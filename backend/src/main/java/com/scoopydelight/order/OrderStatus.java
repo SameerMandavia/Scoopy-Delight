@@ -1,7 +1,7 @@
 package com.scoopydelight.order;
 
 public enum OrderStatus {
-    PLACED("Order placed"), PREPARING("Scooping"), OUT("On the way"), DELIVERED("Delivered"), CANCELLED("Cancelled");
+    PLACED("Order placed"), PREPARING("Scooping"), READY("Ready"), OUT("On the way"), DELIVERED("Delivered"), CANCELLED("Cancelled");
 
     private final String label;
 

@@ -7,9 +7,9 @@ export default defineConfig({
   reporter: [['list'], ['json', { outputFile: 'results/report.json' }]],
   projects: [
     { name: 'api', testMatch: 'api.spec.js' },
-    { name: 'mobile', testMatch: ['ui.spec.js', 'a11y.spec.js', 'themes.spec.js', 'hindi.spec.js', 'motion.spec.js'], use: { ...browser, viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true } },
+    { name: 'mobile', testMatch: ['ui.spec.js', 'features.spec.js', 'a11y.spec.js', 'themes.spec.js', 'hindi.spec.js', 'motion.spec.js'], use: { ...browser, viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true } },
     // Safari's engine, as on every iPhone. Once: npx playwright install webkit
-    { name: 'iphone', testMatch: 'ui.spec.js', use: { ...devices['iPhone 13'], baseURL: browser.baseURL, serviceWorkers: 'block', screenshot: 'only-on-failure', actionTimeout: 8000, reducedMotion: 'reduce' } },
-    { name: 'desktop', testMatch: ['ui.spec.js', 'a11y.spec.js', 'themes.spec.js', 'hindi.spec.js', 'motion.spec.js'], use: { ...browser, viewport: { width: 1280, height: 800 } } },
+    { name: 'iphone', testMatch: ['ui.spec.js', 'features.spec.js'], use: { ...devices['iPhone 13'], baseURL: browser.baseURL, serviceWorkers: 'block', screenshot: 'only-on-failure', actionTimeout: 8000, reducedMotion: 'reduce' } },
+    { name: 'desktop', testMatch: ['ui.spec.js', 'features.spec.js', 'a11y.spec.js', 'themes.spec.js', 'hindi.spec.js', 'motion.spec.js'], use: { ...browser, viewport: { width: 1280, height: 800 } } },
   ],
 })

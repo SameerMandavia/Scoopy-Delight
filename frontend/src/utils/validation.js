@@ -11,6 +11,12 @@ export const validateCheckout = (v) => {
   return e
 }
 
+/** The sender of a gift: the same rules as for the person who gets it. */
+export const validateGift = (v) => {
+  const { name, phone } = validateCheckout({ name: v.giftFrom, phone: v.giftPhone, address: '', pin: '' })
+  return { ...(name && { giftFrom: name }), ...(phone && { giftPhone: phone }) }
+}
+
 export const validateContact = (v) => {
   const e = {}
   if (!v.name.trim()) e.name = 'Please enter your name.'

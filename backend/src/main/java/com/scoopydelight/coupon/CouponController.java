@@ -57,8 +57,8 @@ class CouponController {
     }
 
     @GetMapping("/api/coupons/{code}")
-    PublicCoupon check(@PathVariable String code) {
-        Coupon c = coupons.valid(code);
+    PublicCoupon check(@PathVariable String code, @AuthenticationPrincipal Jwt jwt) {
+        Coupon c = coupons.valid(code, CurrentUser.id(jwt));
         if (c.usageLimit() != null && c.used() >= c.usageLimit()) {
             throw ApiException.conflict("That coupon has been used up.");
         }

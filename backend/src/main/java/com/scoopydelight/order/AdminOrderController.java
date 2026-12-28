@@ -7,6 +7,7 @@ import com.scoopydelight.order.OrderDtos.OrderResponse;
 import com.scoopydelight.order.OrderDtos.StatusUpdate;
 import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
@@ -38,6 +39,12 @@ class AdminOrderController {
     PageResponse<OrderResponse> list(@RequestParam(required = false) String q,
             @RequestParam(required = false) OrderStatus status, Pageable page) {
         return service.search(q, status, page);
+    }
+
+    /** Orders to make now, for the screen in the kitchen. */
+    @GetMapping("/kitchen")
+    List<OrderResponse> kitchen() {
+        return service.kitchen();
     }
 
     @PatchMapping("/orders/status")

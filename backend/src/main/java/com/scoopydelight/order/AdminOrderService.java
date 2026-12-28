@@ -9,6 +9,7 @@ import com.scoopydelight.notification.Notifications;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
 import com.scoopydelight.points.PointsService;
 import com.scoopydelight.slot.SlotService;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -74,6 +75,12 @@ public class AdminOrderService {
     public PageResponse<OrderResponse> search(String q, OrderStatus status, Pageable page) {
         var sorted = PageResponse.sorted(page, NEWEST);
         return PageResponse.of(orders.findAll(matching(q, status), sorted), OrderResponse::of);
+    }
+
+    /** Open orders due in the last day or later. Older ones were forgotten, not waiting: they stay in the admin list. */
+    @Transactional(readOnly = true)
+    public List<OrderResponse> kitchen() {
+        return orders.findByDueTime(List.of(OrderStatus.PLACED, OrderStatus.PREPARING, OrderStatus.READY), Instant.now().minus(Duration.ofDays(1))).stream().map(OrderResponse::of).toList();
     }
 
     @Transactional
@@ -155,6 +162,7 @@ public class AdminOrderService {
     private record Pick(int qty, String size, String vessel, List<String> flavours, List<String> toppings) {
     }
 
+    private static final OrderDtos.Gift SAMPLE_GIFT = new OrderDtos.Gift("Nisha", "9876543211", "Happy birthday! Eat it before it melts.");
     private static final String[] SAMPLE_NAMES = {"Aarav", "Diya", "Kabir", "Meera", "Rohan", "Isha", "Vihaan", "Anaya", "Zoya", "Arjun"};
     private static final List<List<Pick>> SAMPLE_BASKETS = List.of(
             List.of(new Pick(1, "large", "cup", List.of("vanilla-bean", "rose-kulfi", "mint-chip"), List.of("cherry", "cream")),
@@ -168,12 +176,12 @@ public class AdminOrderService {
             List.of(new Pick(2, "small", "cone", List.of("chocolate-fudge"), List.of("caramel"))),
             List.of(new Pick(1, "large", "cone", List.of("mango-sorbet", "strawberry-swirl", "pistachio-dream"), List.of("cherry"))));
 
-    /** Demo data: three orders on their way now, the rest over the last six days. Does not touch stock, slots, coupons or points. */
+    /** Demo data: four open orders, the rest over the last six days. Does not touch stock, slots, coupons or points. */
     @Transactional
     public void addSamples(UUID actor) {
         var menu = stock.prices(SAMPLE_BASKETS.stream().flatMap(List::stream).flatMap(p -> p.flavours().stream()).distinct().toList());
         ZonedDateTime now = ZonedDateTime.now(SHOP_ZONE);
-        OrderStatus[] live = {OrderStatus.PLACED, OrderStatus.PREPARING, OrderStatus.OUT};
+        OrderStatus[] live = {OrderStatus.PLACED, OrderStatus.PREPARING, OrderStatus.READY, OrderStatus.OUT};
         for (int i = 0; i < 24; i++) {
             boolean today = i < live.length;
             Instant placedAt = today ? now.minusMinutes(4 + 11L * i).toInstant()
@@ -183,7 +191,7 @@ public class AdminOrderService {
             int subtotal = items.stream().mapToInt(item -> item.getUnitPrice() * item.getQty()).sum();
             orders.save(new CustomerOrder(OrderService.newCode(), null, UUID.randomUUID(), "sample", SAMPLE_NAMES[i % SAMPLE_NAMES.length],
                     "9876543210", "12 Sample Street, Demo Town", "560001", Pricing.totals(subtotal, 0), null,
-                    status, true, placedAt, null, items));
+                    status, true, placedAt, null, i == 1 ? SAMPLE_GIFT : null, items));
         }
         activity.log(actor, "Added 24 sample orders");
     }

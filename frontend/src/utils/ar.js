@@ -3,9 +3,13 @@
  * Android: Chrome's AR (WebXR). Nothing is uploaded, and the page never gets the camera picture.
  */
 
-/** 'ios', 'android' or null: which of the two this device has. */
+/** iPads say they are a Mac, but a Mac has no touch screen. */
+const isApplePhone = (nav) => /iPhone|iPad|iPod/.test(nav.userAgent) || (/Macintosh/.test(nav.userAgent) && nav.maxTouchPoints > 1)
+
+/** 'ios' or 'android': this browser can do it. 'safari': an iPhone or iPad, but another browser (Chrome, WhatsApp…): only Safari can. Or null. */
 export async function arKind(nav = navigator, link = document.createElement('a')) {
   if (link.relList?.supports?.('ar')) return 'ios'
+  if (isApplePhone(nav)) return 'safari'
   try { return (await nav.xr?.isSessionSupported('immersive-ar')) ? 'android' : null } catch { return null }
 }
 

@@ -61,6 +61,7 @@ test('admin page: guest goes to login, customer is refused', async ({ page }) =>
 
 // ---------- moving around ----------
 test('every link in the header, menu and footer opens a page', async ({ page }) => {
+  test.slow() // opens about 20 pages, one after the other
   await page.goto('/'); if (isPhone(page)) await page.getByRole('button', { name: 'Open menu' }).click()
   const links = [...new Set(await page.locator('a[href^="/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href').split('#')[0])))]
   expect(links.length).toBeGreaterThan(6)
@@ -223,7 +224,10 @@ test('sundae builder: build, price, order', async ({ page }) => {
   expect((await call('GET', `/api/orders/${await placed(page)}`)).json.subtotal).toBe(shown)
 })
 /** Only this browser sees these flavours as sold out, so other tests are not disturbed. */
-const soldOut = (page, ids) => page.route('**/api/flavours', async (r) => { const res = await r.fetch(), json = await res.json(); json.items.forEach((f) => { if (ids().includes(f.id)) f.soldOut = true }); await r.fulfill({ response: res, json }) })
+const soldOut = (page, ids) => page.route('**/api/flavours', async (r) => {
+  try { const res = await r.fetch(), json = await res.json(); json.items.forEach((f) => { if (ids().includes(f.id)) f.soldOut = true }); await r.fulfill({ response: res, json }) }
+  catch (e) { if (!/disposed/.test(e.message)) throw e } // the page moved on before the answer came: nobody waits for it
+})
 test('builder: sold-out flavours cannot be chosen, and the start flavours are in stock', async ({ page }) => {
   await soldOut(page, () => ['vanilla-bean', 'mint-chip']); await page.goto('/build')
   const chip = page.locator('.flav-chip', { hasText: 'Mint Chip' }); await expect(chip).toContainText('Sold out'); await expect(chip.locator('input')).toBeDisabled()
@@ -303,6 +307,11 @@ test('reviews: write one, see it after a reload, delete it', async ({ page }) =>
   await page.locator('.star').nth(3).click(); await page.locator('#rv-text').fill(text); await page.getByRole('button', { name: 'Submit review' }).click(); await expect(page.locator('.review-card', { hasText: text })).toBeVisible()
   await page.reload(); await expect(page.getByText(text).first()).toBeVisible(); expect((await call('GET', '/api/flavours/vanilla-bean/reviews')).text).toContain(text)
   await page.getByRole('button', { name: /Delete your review/ }).click(); await expect(page.getByText(text)).toHaveCount(0); expect((await call('GET', '/api/flavours/vanilla-bean/reviews')).text).not.toContain(text)
+})
+test('reviews: a tap on a star counts, also when the phone is busy and draws late', async ({ page }) => {
+  await asCustomer(page, 'Nila Iyer'); await page.goto('/menu/mint-chip'); await expect(page.locator('.star')).toHaveCount(5)
+  await page.evaluate(() => { const send = MessagePort.prototype.postMessage; MessagePort.prototype.postMessage = function (...a) { setTimeout(() => send.apply(this, a), 150) } }) // React draws 150 ms late: in the middle of the tap
+  await page.locator('.star').nth(3).click({ delay: 500 }); await expect(page.locator('.star input').nth(3)).toBeChecked()
 })
 test('after delivery: rate the order; the bell shows the news', async ({ page }) => {
   const c = await asCustomer(page); const o = (await place(order(), { token: c.token })).json; await setStatus(o.code, 'DELIVERED')

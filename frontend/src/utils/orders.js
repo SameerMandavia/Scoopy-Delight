@@ -8,6 +8,7 @@ import { CUSTOM_ID } from './pricing'
 export const STAGES = [
   { id: 'placed', label: 'Order placed', text: 'We have your order.', emoji: '🧾' },
   { id: 'preparing', label: 'Scooping', text: 'Our team is scooping and packing your order.', emoji: '🍨' },
+  { id: 'ready', label: 'Ready', text: 'Packed and waiting for the rider.', emoji: '🛍️' },
   { id: 'out', label: 'On the way', text: 'Your rider is heading to you.', emoji: '🛵' },
   { id: 'delivered', label: 'Delivered', text: 'Enjoy your scoops!', emoji: '🎉' },
 ]
@@ -28,12 +29,13 @@ export const toOrder = (o) => ({
   total: o.total,
   coupon: o.coupon ?? null,
   slotStart: o.slotStart ?? null, // null = deliver now
+  gift: o.gift ?? null, // { from, phone, message }; phone and message only for the sender and the shop
   sample: !!o.sample,
   userId: o.userId ?? null,
   items: o.items,
 })
 
-/** Effective status id of an order: placed | preparing | out | delivered | cancelled. */
+/** Effective status id of an order: placed | preparing | ready | out | delivered | cancelled. */
 export const statusId = (order) => order.status
 
 /** Where the order is on the road: stage index and 0..1 progress. */
@@ -74,8 +76,10 @@ export const shortLines = (lines) => {
   return result
 }
 
-/** Opens the builder with this sundae filled in; adding it there replaces the old one. */
-export const changeLink = (l) => `/build?${new URLSearchParams({ scoops: l.scoops.join(','), size: l.size, vessel: l.vessel, toppings: l.toppings.join(','), qty: l.qty, change: l.key })}`
+/** Opens the builder with this sundae filled in, for example for a friend. */
+export const sundaeLink = (l, more = {}) => `/build?${new URLSearchParams({ scoops: l.scoops.join(','), size: l.size, vessel: l.vessel, toppings: l.toppings.join(','), ...more })}`
+/** The same from the cart: adding it there replaces the old one. */
+export const changeLink = (l) => sundaeLink(l, { qty: l.qty, change: l.key })
 
 const read = (key, empty) => { try { return JSON.parse(localStorage.getItem(key)) ?? empty } catch { return empty } }
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* storage blocked */ } }

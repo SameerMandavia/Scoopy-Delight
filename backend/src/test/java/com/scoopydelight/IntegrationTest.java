@@ -33,9 +33,16 @@ public abstract class IntegrationTest {
         TestClock testClock() {
             return new TestClock();
         }
+
+        @Bean
+        @Primary
+        TestMailer testMailer() {
+            return new TestMailer();
+        }
     }
 
     @Autowired protected TestClock clock;
+    @Autowired protected TestMailer mailer;
     @Autowired protected MockMvc mvc;
     @Autowired protected ObjectMapper json;
     @Autowired protected JdbcTemplate jdbc;
@@ -51,6 +58,7 @@ public abstract class IntegrationTest {
         wipe();
         clock.setHour(12); // the shop is open
         throttle.clear();
+        mailer.clear();
         adminBootstrap.run(null);
     }
 

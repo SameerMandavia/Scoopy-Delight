@@ -14,6 +14,7 @@ import { slotLabel } from '../utils/slots'
 import { sundaeImage } from '../utils/sundaeImage'
 import SundaeCone from '../components/SundaeCone'
 import { getFlavour } from '../data/flavours'
+import ShareButton from '../components/ShareButton'
 import RateOrder from '../components/RateOrder'
 import { useT } from '../context/LanguageContext'
 import { useSound } from '../context/SoundContext'
@@ -106,6 +107,7 @@ export default function TrackOrder() {
     )
   }
   const stage = STAGES[state.idx]
+  const received = order.gift && !order.address // somebody opened the link to a gift: do not show what it cost
   const road = state.done ? 1 : (state.idx + 0.85 * (1 - Math.exp(-secs / 20))) / (STAGES.length - 1)
   return (
     <Container className="py-4 py-lg-5" style={{ maxWidth: 720 }}>
@@ -140,13 +142,14 @@ export default function TrackOrder() {
       <div className="panel">
         <h2 className="h5">{t('track.order', 'Order {code}', { code: order.id })}</h2>
         <p className="text-soft mb-3">{t('track.for', 'For {name}', { name: order.name })}</p>
+        {order.gift && <p className="gift-note"><strong>{t('gift.by', 'A gift from {name}', { name: order.gift.from })}</strong>{order.gift.message && <><br />“{order.gift.message}”</>}</p>}
         <ul className="list-unstyled mb-2">
-          {order.items.map((it, i) => <li key={i} className="d-flex justify-content-between"><span>{it.qty} × {tr(it.name)} ({sizeName(it.size, t)}){itemDetails(it, tr) && <small className="d-block text-soft">{itemDetails(it, tr)}</small>}</span><span>{formatINR(it.unit * it.qty)}</span></li>)}
-          <li className="d-flex justify-content-between border-top mt-2 pt-2 fw-bold"><span>{t('cart.total', 'Total')}</span><span>{formatINR(order.total)}</span></li>
+          {order.items.map((it, i) => <li key={i} className="d-flex justify-content-between"><span>{it.qty} × {tr(it.name)} ({sizeName(it.size, t)}){itemDetails(it, tr) && <small className="d-block text-soft">{itemDetails(it, tr)}</small>}</span>{!received && <span>{formatINR(it.unit * it.qty)}</span>}</li>)}
+          {!received && <li className="d-flex justify-content-between border-top mt-2 pt-2 fw-bold"><span>{t('cart.total', 'Total')}</span><span>{formatINR(order.total)}</span></li>}
         </ul>
         <p className="text-soft mb-0">{order.address ? t('track.to', 'Delivering to {address} ({pin}).', order) : t('track.toPin', 'Delivering to PIN {pin}. Log in to the account that ordered to see the full address.', order)}</p>
       </div>
-      <div className="mt-4 d-flex gap-2 flex-wrap"><Link to="/menu" className="btn btn-outline-scoop">{t('co.more', 'Order more')}</Link><Link to="/track" className="btn btn-outline-scoop">{t('track.other', 'Track another order')}</Link></div>
+      <div className="mt-4 d-flex gap-2 flex-wrap">{!state.done && !received && <ShareButton text={order.gift ? t('share.gift', 'I sent you ice cream from Scoopy Delight! See where it is:') : t('share.order', 'Our ice cream from Scoopy Delight is coming! See where it is:')} path={`/track/${order.id}`} />}<Link to="/menu" className="btn btn-outline-scoop">{t('co.more', 'Order more')}</Link><Link to="/track" className="btn btn-outline-scoop">{t('track.other', 'Track another order')}</Link></div>
     </Container>
   )
 }
