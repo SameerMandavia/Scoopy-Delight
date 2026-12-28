@@ -3,6 +3,7 @@
 import { api } from './api'
 import { TOPPINGS, VESSELS } from '../data/config'
 import { getFlavour } from '../data/flavours'
+import { CUSTOM_ID } from './pricing'
 
 export const STAGES = [
   { id: 'placed', label: 'Order placed', text: 'We have your order.', emoji: '🧾' },
@@ -49,6 +50,12 @@ export const itemDetails = (it, tr = english) => [
   (it.scoops ?? []).map((id) => tr(getFlavour(id)?.name ?? id)).join(' + '),
   (it.toppings ?? []).map((id) => tr(TOPPINGS.find((x) => x.id === id)?.label ?? id)).join(', '),
 ].filter(Boolean).join(' · ')
+
+/** Can this item of an old order be bought again? A sundae needs every one of its flavours. */
+export const canReorder = (it) => {
+  const ids = it.id === CUSTOM_ID ? it.scoops ?? [] : [it.id]
+  return ids.length > 0 && ids.every((id) => { const f = getFlavour(id); return !!f && !f.soldOut })
+}
 
 const read = (key, empty) => { try { return JSON.parse(localStorage.getItem(key)) ?? empty } catch { return empty } }
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* storage blocked */ } }

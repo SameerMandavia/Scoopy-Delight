@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { STAGES, guestOrderCodes, ratedFlavours, rememberGuestOrder, saveRated, stageAt, statusId, toOrder } from '../src/utils/orders'
+import { getFlavour } from '../src/data/flavours'
+import { STAGES, canReorder, guestOrderCodes, ratedFlavours, rememberGuestOrder, saveRated, stageAt, statusId, toOrder } from '../src/utils/orders'
 
 const server = (extra = {}) => ({ code: 'SDABC23456', status: 'PLACED', placedAt: '2026-01-02T03:04:05Z', customerName: 'Asha', pin: '560001', subtotal: 100, discount: 0, delivery: 49, total: 149, items: [], ...extra })
 
@@ -32,4 +33,14 @@ describe('remembered on this device', () => {
     expect(ratedFlavours('A')).toEqual({ mango: true })
     expect(ratedFlavours('B')).toEqual({})
   })
+})
+
+describe('order again', () => {
+  const sundae = (...scoops) => ({ id: 'custom-sundae', scoops })
+  it('a sundae needs all of its flavours', () => {
+    expect(canReorder(sundae('mint-chip', 'vanilla-bean'))).toBe(true); expect(canReorder(sundae('mint-chip', 'gone'))).toBe(false); expect(canReorder(sundae())).toBe(false)
+    const mint = getFlavour('mint-chip'); mint.soldOut = true
+    try { expect(canReorder(sundae('mint-chip', 'vanilla-bean'))).toBe(false); expect(canReorder({ id: 'mint-chip' })).toBe(false) } finally { mint.soldOut = false }
+  })
+  it('a plain flavour must still be on the menu', () => { expect(canReorder({ id: 'mint-chip', scoops: [] })).toBe(true); expect(canReorder({ id: 'gone' })).toBe(false) })
 })

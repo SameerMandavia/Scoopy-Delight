@@ -202,6 +202,14 @@ test('sundae in a cup: cart, order, order page and the shop all know it', async 
   const staff = await (await browser.newContext({ baseURL: process.env.E2E_URL, viewport: { width: 1280, height: 800 } })).newPage(); await asAdmin(staff)
   await staff.goto('/admin?tab=orders'); await staff.locator('#oq').fill(id); await staff.getByRole('button', { name: `View details for order ${id}` }).click(); await expect(staff.getByText(what).first()).toBeVisible(); await staff.context().close()
 })
+test('order again brings a custom sundae back: cup, scoops, toppings, amount and price', async ({ page }) => {
+  const c = await asCustomer(page), sundae = { flavourId: 'custom-sundae', vessel: 'cup', size: 'medium', qty: 2, toppings: ['nuts'], scoops: ['vanilla-bean', 'mint-chip'] }
+  const o = (await place(order({ items: [sundae, { flavourId: 'rose-kulfi', size: 'small', qty: 1 }] }), { token: c.token })).json
+  await page.goto('/account'); await page.getByRole('button', { name: 'Order again' }).click(); await expect(page.getByText(`Added 2 items from ${o.code} to your cart.`)).toBeVisible()
+  await page.goto('/cart'); await expect(page.getByText('Medium · Paper cup · Vanilla Bean + Mint Chip · Crushed Nuts').first()).toBeVisible()
+  await page.goto('/checkout'); await fillDelivery(page); await payButton(page).click()
+  const again = (await call('GET', `/api/orders/${await placed(page)}`)).json; expect(again.subtotal).toBe(o.subtotal); expect(again.items).toEqual(o.items)
+})
 test('invoice opens the print dialog with the receipt', async ({ page }) => {
   await page.addInitScript(() => { window.print = () => { window.printed = document.title } })
   await addFromMenu(page, 'Vanilla Bean'); await page.goto('/checkout'); await fillDelivery(page); await payButton(page).click(); const id = await placed(page)

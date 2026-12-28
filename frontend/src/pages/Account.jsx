@@ -4,7 +4,7 @@ import { Container } from 'react-bootstrap'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
-import { stageAt, STAGES, toOrder } from '../utils/orders'
+import { canReorder, stageAt, STAGES, toOrder } from '../utils/orders'
 import useApi from '../hooks/useApi'
 import LoadError from '../components/LoadError'
 import Addresses from '../components/Addresses'
@@ -13,7 +13,6 @@ import EmptyState from '../components/EmptyState'
 import { useT } from '../context/LanguageContext'
 import { formatINR } from '../utils/pricing'
 import { slotLabel } from '../utils/slots'
-import { getFlavour } from '../data/flavours'
 
 export default function Account() {
   const { user, isAdmin, logout } = useAuth()
@@ -32,8 +31,7 @@ export default function Account() {
   const reorder = (o) => {
     let added = 0
     o.items.forEach((it) => {
-      const f = it.id && getFlavour(it.id)
-      if (f && !f.soldOut) { addItem(it.id, it.size, it.toppings ?? [], it.qty, it.scoops ?? [], it.vessel); added++ }
+      if (canReorder(it)) { addItem(it.id, it.size, it.toppings ?? [], it.qty, it.scoops ?? [], it.vessel); added++ }
     })
     show({ message: added ? t('acc.added', added > 1 ? 'Added {n} items from {code} to your cart.' : 'Added {n} item from {code} to your cart.', { n: added, code: o.id }) : t('acc.gone', 'Those items are not available to reorder.'), actions: added ? [{ label: t('cart.view', 'View cart'), onClick: () => navigate('/cart') }] : [] })
   }
