@@ -23,6 +23,14 @@ describe('api client', () => {
     await expect(api('/x')).rejects.toMatchObject({ status: 0 })
   })
 
+  it('waits for the security cookie: Safari shows it a moment after the answer', async () => {
+    const page = { cookie: '' }; vi.stubGlobal('document', page)
+    const fetch = vi.fn().mockImplementationOnce(async () => { setTimeout(() => { page.cookie = 'XSRF-TOKEN=late' }, 30); return reply(204) }).mockResolvedValueOnce(reply(200, {}))
+    vi.stubGlobal('fetch', fetch)
+    await api('/auth/login', { method: 'POST', body: {} })
+    expect(fetch.mock.calls[1][1].headers['X-XSRF-TOKEN']).toBe('late')
+  })
+
   it('refreshes an expired access token once and retries', async () => {
     vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=abc' })
     setSession({ accessToken: 'old' })

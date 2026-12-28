@@ -18,13 +18,21 @@ const OFFLINE = 'We can’t reach the shop right now. Check your connection and 
 
 const readCookie = (name) => document.cookie.split('; ').find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1)
 
+/** Safari shows a new cookie to the page a moment after the answer arrived, so look again for up to a second. */
+async function csrfToken() {
+  if (!readCookie('XSRF-TOKEN')) {
+    const res = await fetch('/api/auth/csrf').catch(() => null)
+    for (let i = 0; res?.ok && i < 50 && !readCookie('XSRF-TOKEN'); i++) await new Promise((r) => setTimeout(r, 20))
+  }
+  return readCookie('XSRF-TOKEN') ?? ''
+}
+
 async function send(path, { method = 'GET', body, headers = {} } = {}) {
   const h = { ...headers }
   if (accessToken) h.Authorization = `Bearer ${accessToken}`
   if (body !== undefined) h['Content-Type'] = 'application/json'
   if (method !== 'GET' && path.startsWith('/auth/')) {
-    if (!readCookie('XSRF-TOKEN')) await fetch('/api/auth/csrf').catch(() => {})
-    h['X-XSRF-TOKEN'] = readCookie('XSRF-TOKEN') ?? ''
+    h['X-XSRF-TOKEN'] = await csrfToken()
   }
   try {
     return await fetch(`/api${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) })

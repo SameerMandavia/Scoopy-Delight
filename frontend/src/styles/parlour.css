@@ -36,8 +36,9 @@ html[lang='hi'] .front-title { line-height: 1.15; }
 .front-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
 .front-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--sd-ink); text-underline-offset: .25em; }
 
-.hero-cone-wrap { position: relative; display: grid; grid-template-columns: auto 1fr; justify-items: start; height: 330px; }
-.hero-cone { height: 100%; width: auto; filter: none; }
+/* the cone's width is written out: iPhones (Safari) make an "auto" column as wide as the page and push the names off the screen */
+.hero-cone-wrap { position: relative; display: grid; grid-template-columns: calc(200 / 552 * var(--cone-h)) 1fr; justify-items: start; height: 330px; }
+.hero-cone { height: 100%; width: 100%; filter: none; }
 [data-theme='dark'] .hero-cone { filter: none; }
 .cone-list { position: relative; height: 100%; width: 100%; }
 .cone-list li { position: absolute; left: 0; transform: translateY(-50%); white-space: nowrap; }
@@ -387,6 +388,7 @@ html[lang='hi'] :is(.front-title, .block-head h2, .menu-head h1, .offer h2, h1.d
 @media (max-width: 767.98px) {
   .fl-top { flex-direction: column; gap: .1rem; } /* the stars go under the name: long names have no room beside them */
   .footer .btn { max-width: 100%; padding-inline: .8rem; white-space: normal; }
+  .bottom-nav { background: var(--sd-cream); } /* solid: the page must not show through */
   .season-fx { opacity: .5; } /* fewer and paler decorations: on a small screen they cover the words */
   .season-fx span:nth-child(n + 8) { display: none; }
   html[data-season='christmas'] .cart-badge { top: auto; bottom: -4px; } /* the lights hang over the top corner */
