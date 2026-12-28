@@ -7,7 +7,7 @@ export default defineConfig({
   reporter: [['list'], ['json', { outputFile: 'results/report.json' }]],
   projects: [
     { name: 'api', testMatch: 'api.spec.js' },
-    { name: 'mobile', testMatch: ['ui.spec.js', 'a11y.spec.js'], use: { ...browser, viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true } },
-    { name: 'desktop', testMatch: ['ui.spec.js', 'a11y.spec.js'], use: { ...browser, viewport: { width: 1280, height: 800 } } },
+    { name: 'mobile', testMatch: ['ui.spec.js', 'a11y.spec.js', 'themes.spec.js'], use: { ...browser, viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true } },
+    { name: 'desktop', testMatch: ['ui.spec.js', 'a11y.spec.js', 'themes.spec.js'], use: { ...browser, viewport: { width: 1280, height: 800 } } },
   ],
 })
