@@ -42,7 +42,7 @@ const ART = {
     <Cone x={64} y={92} rot={-55} scale={0.9} />
     <Scoop x={116} y={122} r={24} />
     <path d="M100 138 q4 14 9 0 M122 140 q3 10 8 0" fill="var(--sd-pink)" />
-    <text x="100" y="52" textAnchor="middle" fontFamily="Fredoka, sans-serif" fontSize="46" fontWeight="600" fill="var(--sd-purple-deep)">404</text>
+    <text x="100" y="52" textAnchor="middle" fontFamily="Mukta, sans-serif" fontSize="46" fontWeight="600" fill="var(--sd-purple-deep)">404</text>
     <Sparkle x={36} y={36} /><Sparkle x={168} y={34} s={0.8} />
   </>, 'A dropped, melting scoop next to the number 404'),
   notfoundxmas: () => wrap(<>
@@ -50,7 +50,7 @@ const ART = {
     <Cone x={64} y={92} rot={-55} scale={0.9} />
     <Scoop x={116} y={120} r={24} />
     <path d="M94 112 Q98 78 124 76 Q140 78 142 112 Z" fill="#c8283c" /><rect x="90" y="108" width="56" height="10" rx="5" fill="#fff" stroke="#e8e0f0" /><circle cx="136" cy="82" r="7" fill="#fff" stroke="#e8e0f0" />
-    <text x="100" y="52" textAnchor="middle" fontFamily="Fredoka, sans-serif" fontSize="46" fontWeight="600" fill="#1f6b4a">404</text>
+    <text x="100" y="52" textAnchor="middle" fontFamily="Mukta, sans-serif" fontSize="46" fontWeight="600" fill="#1f6b4a">404</text>
     <Sparkle x={36} y={36} /><Sparkle x={168} y={34} s={0.8} />
     <circle cx="40" cy="70" r="3" fill="#fff" stroke="#bcd" /><circle cx="170" cy="76" r="3" fill="#fff" stroke="#bcd" /><circle cx="24" cy="110" r="2.5" fill="#fff" stroke="#bcd" />
   </>, 'A scoop in a Santa hat next to the number 404'),
@@ -61,7 +61,7 @@ const ART = {
     <Scoop x={116} y={122} r={24} />
     <path d="M116 68 V104" stroke="#6b5a7a" strokeWidth="3" strokeLinecap="round" />
     <path d="M80 92 Q84 60 116 58 Q148 60 152 92 Q142 84 134 92 Q125 84 116 92 Q107 84 98 92 Q90 84 80 92 Z" fill="#2f9cc4" />
-    <text x="100" y="40" textAnchor="middle" fontFamily="Fredoka, sans-serif" fontSize="40" fontWeight="600" fill="#2d4f7c">404</text>
+    <text x="100" y="40" textAnchor="middle" fontFamily="Mukta, sans-serif" fontSize="40" fontWeight="600" fill="#2d4f7c">404</text>
     <path d="M44 50 l-3 9 M60 38 l-3 9 M156 50 l-3 9 M176 64 l-3 9 M30 90 l-3 9" stroke="#3f9bbd" strokeWidth="2.5" strokeLinecap="round" />
   </>, 'A scoop under an umbrella in the rain next to the number 404'),
   chef: () => wrap(<>

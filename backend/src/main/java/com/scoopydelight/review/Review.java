@@ -36,6 +36,7 @@ public class Review {
     }
 
     public UUID getId() { return id; }
+    public String getFlavourId() { return flavourId; }
     public UUID getUserId() { return userId; }
     public String getAuthorName() { return authorName; }
     public int getRating() { return rating; }

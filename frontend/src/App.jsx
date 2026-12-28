@@ -17,14 +17,12 @@ import { SeasonProvider } from './context/SeasonContext'
 import SeasonFX from './components/SeasonFX'
 import ChristmasLights from './components/ChristmasLights'
 import RainLayer from './components/RainLayer'
-import SplashScreen from './components/SplashScreen'
 import ScoopChef from './components/ScoopChef'
 import { ThemeProvider } from './context/ThemeContext'
 import { WishlistProvider } from './context/WishlistContext'
 import { CatalogProvider, useCatalog } from './context/CatalogContext'
 import { SoundProvider } from './context/SoundContext'
 import NetworkStatus from './components/NetworkStatus'
-import RouteWipe from './components/RouteWipe'
 import QuickViewModal from './components/QuickViewModal'
 import { QuickViewProvider } from './context/QuickViewContext'
 import SprinkleTrail from './components/SprinkleTrail'
@@ -126,7 +124,6 @@ export default function App() {
           <CartDrawer />
           <ToastHost />
           <NetworkStatus />
-          <RouteWipe />
           <QuickViewModal />
           <SearchModal />
           <SprinkleTrail />
@@ -134,7 +131,6 @@ export default function App() {
           <ChristmasLights />
           <RainLayer />
           <ScoopChef />
-          <SplashScreen />
         </QuickViewProvider>
         </FlyProvider>
       </CartProvider>

@@ -13,6 +13,8 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
 
     Page<Review> findByFlavourIdOrderByCreatedAtDesc(String flavourId, Pageable page);
 
+    List<Review> findTop6ByOrderByCreatedAtDesc();
+
     boolean existsByUserIdAndFlavourId(UUID userId, String flavourId);
 
     /** One GROUP BY for the whole menu, instead of one query per flavour. */

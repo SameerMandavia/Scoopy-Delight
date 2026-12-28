@@ -13,7 +13,6 @@ import { FaSearch } from 'react-icons/fa'
 import { useT } from '../context/LanguageContext'
 import LanguageToggle from './LanguageToggle'
 import NotificationBell from './NotificationBell'
-import ScrollProgress from './ScrollProgress'
 import CartCone from './CartCone'
 import MotionToggle from './MotionToggle'
 
@@ -105,7 +104,7 @@ export default function Navbar() {
   return (
     <header className={`sd-nav-wrap ${scrolled ? 'scrolled' : ''}`}>
       <div className="container">
-        <motion.nav className="sd-nav" aria-label="Main" initial={{ y: -80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 20 }}>
+        <nav className="sd-nav" aria-label="Main">
           <Link to="/" className="sd-brand" aria-label="Scoopy Delight home">
             <motion.span className="brand-mark" aria-hidden="true" whileHover={{ rotate: [0, -14, 12, -8, 0], scale: 1.1 }} transition={{ duration: 0.5 }}>
               <FaIceCream />
@@ -138,7 +137,6 @@ export default function Navbar() {
               <NotificationBell />
               <LanguageToggle />
               <ThemeToggle />
-              <SoundToggle />
             </div>
 
             <button type="button" className="nav-icon nav-search" onClick={openSearch} aria-label={t('nav.search', 'Search')} aria-haspopup="dialog" data-tip={t('nav.search', 'Search')}><span className="swap-icon" aria-hidden="true"><FaSearch /></span></button>
@@ -175,8 +173,7 @@ export default function Navbar() {
               <span /><span /><span />
             </button>
           </div>
-          <ScrollProgress />
-        </motion.nav>
+        </nav>
       </div>
 
       <AnimatePresence>

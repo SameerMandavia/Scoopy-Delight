@@ -10,7 +10,7 @@ const DRIPS = Array.from({ length: 15 }, (_, i) => ({
   drop: i % 3 === 0,
 }))
 
-export default function DripDivider({ fill = 'var(--sd-pink)' }) {
+export default function DripDivider({ fill = 'var(--sd-pink)', still = false }) {
   const { season } = useSeason()
   if (season === 'rainy') {
     return (
@@ -40,7 +40,7 @@ export default function DripDivider({ fill = 'var(--sd-pink)' }) {
     )
   }
   return (
-    <div className="drip-divider" aria-hidden="true">
+    <div className={`drip-divider ${still ? 'is-still' : ''}`} aria-hidden="true">
       <svg viewBox="0 0 1440 120" preserveAspectRatio="xMidYMin slice" focusable="false">
         <rect x="0" y="-2" width="1440" height="30" fill={fill} />
         {DRIPS.map((d, i) => (
@@ -49,7 +49,7 @@ export default function DripDivider({ fill = 'var(--sd-pink)' }) {
               <rect x={d.x} y="20" width={d.w} height={d.len} rx={d.w / 2} fill={fill} />
               <ellipse cx={d.x + d.w * 0.3} cy="30" rx="3" ry="8" fill="#fff" opacity=".35" />
             </g>
-            {d.drop && <circle className="drop" cx={d.x + d.w / 2} cy={20 + d.len + 6} r="5" fill={fill} style={{ animationDelay: `${d.delay}s`, animationDuration: `${d.dur}s` }} />}
+            {!still && d.drop && <circle className="drop" cx={d.x + d.w / 2} cy={20 + d.len + 6} r="5" fill={fill} style={{ animationDelay: `${d.delay}s`, animationDuration: `${d.dur}s` }} />}
           </g>
         ))}
       </svg>

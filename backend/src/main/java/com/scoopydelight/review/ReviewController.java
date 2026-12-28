@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
@@ -35,6 +36,10 @@ class ReviewController {
         }
     }
 
+    /** For the home page: which flavour it is about, and no link to the reviewer's account. */
+    record RecentReview(UUID id, String flavourId, String name, int rating, String text, Instant createdAt) {
+    }
+
     record NewReview(@Min(value = 1, message = "Please choose a star rating.") @Max(5) int rating,
             @NotNull @Size(min = 10, max = 400, message = "Write 10 to 400 characters.") String text) {
         NewReview {
@@ -57,6 +62,14 @@ class ReviewController {
         UUID viewer = CurrentUser.id(jwt);
         return PageResponse.of(reviews.findByFlavourIdOrderByCreatedAtDesc(flavourId, PageResponse.unsorted(page)),
                 r -> ReviewResponse.of(r, viewer));
+    }
+
+    /** The six newest reviews of any flavour, good or bad. */
+    @GetMapping("/api/reviews/recent")
+    List<RecentReview> recent() {
+        return reviews.findTop6ByOrderByCreatedAtDesc().stream()
+                .map(r -> new RecentReview(r.getId(), r.getFlavourId(), r.getAuthorName(), r.getRating(), r.getText(), r.getCreatedAt()))
+                .toList();
     }
 
     @PostMapping("/api/flavours/{flavourId}/reviews")

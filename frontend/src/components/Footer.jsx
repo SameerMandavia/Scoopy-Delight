@@ -8,9 +8,11 @@ import InstallButton from './InstallButton'
 import { useEffects } from '../context/EffectsContext'
 import MotionToggle from './MotionToggle'
 import ChefToggle from './ChefToggle'
+import { useSound } from '../context/SoundContext'
 
 export default function Footer() {
   const { trail, toggleTrail } = useEffects()
+  const { enabled: sound, toggle: toggleSound } = useSound()
   const { t } = useT()
   const { season } = useSeason()
   return (
@@ -56,8 +58,11 @@ export default function Footer() {
                 <button type="button" className="btn btn-sm btn-outline-light d-none d-lg-inline-block" aria-pressed={trail} onClick={toggleTrail}>
                   ✨ Cursor sprinkles <span className="state-pill" aria-hidden="true">{trail ? 'On' : 'Off'}</span>
                 </button>
+                <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={sound} onClick={toggleSound}>
+                  {t('footer.sound', 'Sound')} <span className="state-pill" aria-hidden="true">{sound ? 'On' : 'Off'}</span>
+                </button>
                 <MotionToggle />
-                <ChefToggle />
+                <span className="chef-switch"><ChefToggle /></span>
               </div>
               <InstallButton />
             </Col>
