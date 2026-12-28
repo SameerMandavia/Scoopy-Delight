@@ -73,7 +73,7 @@ export default function SundaeBuilder() {
             <div ref={previewRef} className="sundae-stage">
               <SundaeCone colors={colors} toppings={toppings} vessel={vessel} onPick={setEditing} hint={t('bs.turn', 'Drag to turn. Tap a scoop to choose it.')} />
             </div>
-            <ArButton colors={colors} toppings={toppings} vessel={vessel} />
+            <ArButton colors={colors} toppings={toppings} vessel={vessel} path={sundaeLink({ scoops, size, vessel, toppings })} />
             <ShareButton className="w-100 mt-2" text={t('share.sundae', 'Look at my sundae: {what}! Make yours here:', { what: scoops.map((id) => tr(getFlavour(id).name)).join(' + ') })} path={sundaeLink({ scoops, size, vessel, toppings })} />
           </div>
         </Col>

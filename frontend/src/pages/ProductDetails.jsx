@@ -59,7 +59,7 @@ export default function ProductDetails() {
               <SafeImage src={flavour.image} alt={t('card.alt', '{name} ice cream', { name: tr(flavour.name) })} eager />
             </SundaeCone>
           </div>
-          <ArButton colors={Array(getSize(size).scoops).fill(flavour.color)} toppings={toppings} />
+          <ArButton colors={Array(getSize(size).scoops).fill(flavour.color)} toppings={toppings} path={`/menu/${flavour.id}`} />
         </Col>
         <Col lg={6}>
           <h1 className="display-6">{tr(flavour.name)}</h1>

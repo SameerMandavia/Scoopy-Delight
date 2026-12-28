@@ -25,7 +25,7 @@
 - **WhatsApp:** *Build a Sundae > Share on WhatsApp* sends the sundae to a friend.
 - **Birthday:** log in as a customer, *Account > Birthday treat*, choose today. The cart then offers 20% off.
 
-**If you have one more minute:** on a phone, *Build a Sundae > See it on your table* puts the sundae on a real table. Try it on that phone first. It needs https, so it does not work with `localhost` from another device.
+**If you have one more minute:** on a phone, *Build a Sundae > See it on your table* puts the sundae on a real table. On an iPhone use **Safari**: Chrome there cannot do it. Try it on that phone first. It needs https, so it does not work with `localhost` from another device.
 
 ## Good answers to have ready
 - **Payment:** pay on delivery only. Online payment is not built yet. That also matters for gifts: the shop has to call the sender about payment.

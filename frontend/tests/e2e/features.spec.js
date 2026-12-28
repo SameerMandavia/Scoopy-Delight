@@ -1,3 +1,4 @@
+import { AxeBuilder } from '@axe-core/playwright'
 import { adminToken, call, code, newCustomer, order, place } from './client.js'
 import { addFromMenu, asAdmin, asCustomer, expect, fillDelivery, payButton, placed, test } from './ui.js'
 
@@ -15,6 +16,17 @@ test('share: the link in the message opens the same sundae', async ({ page }) =>
   await expect(page.getByLabel('Paper cup')).toBeChecked(); await expect(page.locator('.scoop-tabs')).toContainText('Mint Chip'); await expect(page.locator('.scoop-tabs')).toContainText('Rose Kulfi'); await expect(page.getByTestId('live-price')).toHaveText(price)
 })
 
+test('AR: Chrome on an iPhone gets a link for Safari, other devices get no note', async ({ page }, info) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (x) => { if (window.refuse) throw new Error('no'); window.copied = x } } }))
+  await page.goto('/build?scoops=mint-chip,rose-kulfi&vessel=cup'); await expect(wa(page)).toBeVisible(); const copy = page.getByRole('button', { name: 'Copy link for Safari' })
+  if (info.project.name !== 'iphone') { await page.waitForTimeout(500); return expect(copy).toHaveCount(0) }
+  await expect(page.getByText('this works only in Safari')).toBeVisible(); await copy.click(); await expect(page.getByText('Link copied. Now paste it in Safari.')).toBeVisible()
+  await page.goto(await page.evaluate(() => window.copied)); await expect(page.locator('.scoop-tabs')).toContainText('Rose Kulfi'); await expect(page.locator('.flav-chip', { hasText: 'Paper cup' }).locator('input')).toBeChecked()
+  await page.evaluate(() => { window.refuse = true }); await copy.click(); await expect(page.getByText('We could not copy the link.')).toBeVisible()
+  await page.goto('/menu/mint-chip'); await copy.click(); expect(await page.evaluate(() => window.copied)).toMatch(/\/menu\/mint-chip$/)
+  expect((await copy.boundingBox()).height).toBeGreaterThanOrEqual(44)
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze(); expect(violations.map((v) => v.id)).toEqual([])
+})
 test('gift: checkout, card, link for the friend without price or message', async ({ page, browser }) => {
   await addFromMenu(page, 'Butterscotch Crunch'); await page.goto('/checkout')
   await page.getByLabel('This is a gift for someone').check(); await fillDelivery(page); await page.locator('#name').fill('Ravi Kumar')
