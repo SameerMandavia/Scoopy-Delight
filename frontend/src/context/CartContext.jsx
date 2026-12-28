@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useReducer } from 'react'
+import { createContext, useContext, useLayoutEffect, useMemo, useReducer } from 'react'
 import { FLAVOURS, getFlavour } from '../data/flavours'
 import { MAX_QTY, STORAGE_KEY, SIZES, TOPPINGS } from '../data/config'
 import { api } from '../utils/api'
@@ -73,7 +73,8 @@ export function CartProvider({ children }) {
 
   const { version } = useCatalog() // prices may change under the cart
 
-  useEffect(() => {
+  // layout effect: saved before the change is on screen, so a quick reload cannot lose it
+  useLayoutEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
     } catch {

@@ -384,13 +384,22 @@ html[lang='hi'] :is(.front-title, .block-head h2, .menu-head h1, .offer h2, h1.d
 .stock-note .btn { min-height: 44px; margin-top: .5rem; display: inline-flex; align-items: center; }
 .form-problem a { color: inherit; }
 
+/* ---- every size ---- */
+.bottom-nav { background: var(--sd-cream); } /* solid: the page must not show through */
+html[data-season='christmas'] .cart-badge { top: auto; bottom: -4px; } /* the lights hang over the top corner */
+.sd-brand, .qv-btn { white-space: nowrap; }
+@media (min-width: 992px) and (max-width: 1199.98px) { .sd-brand { font-size: 1.15rem; } } /* iPad on its side: one line beside the links */
+/* a phone on its side is very low: the top bar has the same links, so the bottom bar goes */
+@media (max-width: 991.98px) and (max-height: 480px) and (orientation: landscape) {
+  .bottom-nav { display: none; }
+  .sticky-add { bottom: 0; padding-block: .35rem calc(.35rem + env(safe-area-inset-bottom)); }
+}
+
 /* ---- phones ---- */
 @media (max-width: 767.98px) {
   .fl-top { flex-direction: column; gap: .1rem; } /* the stars go under the name: long names have no room beside them */
   .footer .btn { max-width: 100%; padding-inline: .8rem; white-space: normal; }
-  .bottom-nav { background: var(--sd-cream); } /* solid: the page must not show through */
   .season-fx { opacity: .5; } /* fewer and paler decorations: on a small screen they cover the words */
   .season-fx span:nth-child(n + 8) { display: none; }
-  html[data-season='christmas'] .cart-badge { top: auto; bottom: -4px; } /* the lights hang over the top corner */
 }
 @media (max-width: 349.98px) { .cone-pick { gap: .35rem; padding: 0; font-size: 1rem; } .cone-list .cone-go { right: 0; white-space: normal; } }

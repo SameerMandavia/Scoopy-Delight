@@ -136,6 +136,16 @@ for (const width of [320, 360, 412]) test(`phone ${width} wide: nothing sticks o
     const bar = page.locator('.sticky-add'); if (await bar.count() && await page.locator('.bottom-nav').count()) expect.soft((await bar.boundingBox()).y + (await bar.boundingBox()).height, `${p}: bar`).toBeLessThanOrEqual((await page.locator('.bottom-nav').boundingBox()).y + 1)
   }
 })
+for (const [name, width, height] of [['tablet', 820, 1180], ['tablet on its side', 1180, 820], ['small laptop', 1024, 768], ['phone on its side', 844, 390]]) test(`${name}: one-line shop name, solid bar, room for the page`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await addFromMenu(page, 'Vanilla Bean')
+  for (const p of ['/', '/menu', '/build', '/cart', '/checkout']) {
+    await page.goto(p); expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), p).toBeLessThanOrEqual(width)
+    expect.soft((await page.locator('.sd-brand').first().boundingBox()).height, `${p}: shop name`).toBeLessThan(50)
+    const bars = await page.evaluate(() => [...document.querySelectorAll('.bottom-nav, .sticky-add')].filter((e) => e.checkVisibility()).map((e) => ({ h: e.offsetHeight, solid: /^rgb\(/.test(getComputedStyle(e).backgroundColor) })))
+    expect.soft(bars.every((b) => b.solid), `${p}: solid`).toBe(true); expect.soft(bars.reduce((n, b) => n + b.h, 0), `${p}: height of the bars`).toBeLessThan(height * 0.2)
+  }
+  const links = await page.locator('header a, header button, .sd-nav a, .sd-nav button').evaluateAll((all) => all.filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right])); expect(links.every(([l, r]) => l >= 0 && r <= width)).toBe(true)
+})
 test('fonts come with the app: nothing is asked from another site, English and Hindi', async ({ page }) => {
   const outside = []; page.on('request', (r) => { if (/^https?:/.test(r.url()) && new URL(r.url()).origin !== new URL(process.env.E2E_URL).origin) outside.push(r.url()) })
   const loaded = () => page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family.replaceAll('"', '')} ${f.weight} ${f.unicodeRange.startsWith('U+900') ? 'hindi' : 'latin'}`) })
@@ -309,7 +319,7 @@ test('contact form: errors, then thanks', async ({ page }) => {
 
 // ---------- shop staff ----------
 test('admin: price, stock and sold out reach the customer', async ({ page, browser }, info) => {
-  const [id, name] = info.project.name === 'mobile' ? ['rose-kulfi', 'Rose Kulfi'] : ['kesar-pista-kulfi', 'Kesar Pista Kulfi']
+  const [id, name] = { mobile: ['rose-kulfi', 'Rose Kulfi'], iphone: ['coconut-cloud', 'Coconut Cloud'] }[info.project.name] ?? ['kesar-pista-kulfi', 'Kesar Pista Kulfi'] // one each: the projects run side by side
   const token = await asAdmin(page), old = await flavour(id)
   try {
     await page.goto('/admin?tab=menu'); const price = page.getByLabel(`Price for ${name}`), stock = page.getByLabel(`Stock for ${name}`)
