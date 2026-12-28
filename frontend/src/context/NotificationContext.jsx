@@ -10,6 +10,8 @@ const NotificationContext = createContext(null)
 const load = () => {
   try { const v = JSON.parse(localStorage.getItem(KEY)); return { list: Array.isArray(v?.list) ? v.list : [], known: v?.known && typeof v.known === 'object' ? v.known : {} } } catch { return { list: [], known: {} } }
 }
+const TOASTED = 'scoopy-delight:toasted' // this tab only, so a page reload doesn't repeat old messages
+const loadToasted = () => { try { return new Set(JSON.parse(sessionStorage.getItem(TOASTED)) || []) } catch { return new Set() } }
 const MESSAGES = {
   placed: (id) => `Order ${id} placed. We’ve got it!`,
   preparing: (id) => `Order ${id} is being scooped and packed.`,
@@ -32,7 +34,7 @@ export function NotificationProvider({ children }) {
   const { show } = useToast()
   const [state, setState] = useState(load)
   const [remote, setRemote] = useState([]) // signed-in users: kept on the server
-  const toasted = useRef(new Set())
+  const [toasted] = useState(loadToasted)
   const stateRef = useRef(state)
   stateRef.current = state
 
@@ -50,10 +52,12 @@ export function NotificationProvider({ children }) {
         if (!live) return
         const list = items.map((n) => ({ ...n, at: Date.parse(n.at), text: MESSAGES[n.status](n.orderId) }))
         setRemote(list)
-        list.filter((n) => !n.read && !toasted.current.has(n.id)).reverse().forEach((n) => {
-          toasted.current.add(n.id)
-          if (Date.now() - n.at < 5 * 60 * 1000) show({ message: n.text })
-        })
+        const fresh = list.filter((n) => !n.read && !toasted.has(n.id))
+        fresh.forEach((n) => toasted.add(n.id))
+        try { sessionStorage.setItem(TOASTED, JSON.stringify([...toasted].slice(-60))) } catch { /* ignore */ }
+        // newest first: only the latest step of each order is worth a toast
+        fresh.filter((n, i) => fresh.findIndex((x) => x.orderId === n.orderId) === i && Date.now() - n.at < 5 * 60 * 1000)
+          .reverse().forEach((n) => show({ message: n.text }))
         return
       }
       let orders
@@ -78,7 +82,7 @@ export function NotificationProvider({ children }) {
     const t = setInterval(tick, EVERY)
     window.addEventListener('sd:order', tick)
     return () => { live = false; clearInterval(t); window.removeEventListener('sd:order', tick) }
-  }, [user, isAdmin, ready, show])
+  }, [user, isAdmin, ready, show, toasted])
 
   const markAllRead = useCallback(() => {
     if (!user) return setState((c) => ({ ...c, list: c.list.map((n) => ({ ...n, read: true })) }))

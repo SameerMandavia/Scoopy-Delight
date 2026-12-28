@@ -4,8 +4,12 @@ import { Container, Row, Col } from 'react-bootstrap'
 import { motion } from 'framer-motion'
 import { FaCartPlus } from 'react-icons/fa'
 import QuantityStepper from '../components/QuantityStepper'
+import StickyBar from '../components/StickyBar'
+import { SizePicker, ToppingPicker } from '../components/Pickers'
 import { FLAVOURS, getFlavour } from '../data/flavours'
-import { SIZES, TOPPINGS } from '../data/config'
+import { SIZES } from '../data/config'
+import { useT } from '../context/LanguageContext'
+import useStickyBuy from '../hooks/useStickyBuy'
 import { unitPrice, sundaeBase, formatINR, getSize, CUSTOM_ID } from '../utils/pricing'
 import { useFly } from '../context/FlyContext'
 
@@ -57,14 +61,18 @@ export default function SundaeBuilder() {
   const [toppings, setToppings] = useState([])
   const [qty, setQty] = useState(1)
   const [added, setAdded] = useState(false)
+  const [editing, setEditing] = useState(0) // which scoop the flavour list changes
   const previewRef = useRef(null)
+  const buyRef = useRef(null)
+  const stickyOn = useStickyBuy(buyRef)
+  const { t } = useT()
   const { addToCart } = useFly()
 
   const n = getSize(size).scoops
+  const active = Math.min(editing, n - 1)
   const scoops = picks.slice(0, n)
   const unit = unitPrice(sundaeBase(scoops), size, toppings)
   const setPick = (i, id) => setPicks((p) => p.map((x, j) => (j === i ? id : x)))
-  const toggleTopping = (id) => setToppings((c) => (c.includes(id) ? c.filter((t) => t !== id) : [...c, id]))
 
   const add = () => {
     addToCart({ id: CUSTOM_ID, name: 'Custom Sundae', size, toppings, qty, scoops, sourceEl: previewRef.current, imageSrc: '/images/custom-sundae.svg' })
@@ -74,75 +82,55 @@ export default function SundaeBuilder() {
 
   return (
     <Container className="py-4 py-lg-5">
-      <header className="text-center mb-4">
-        <h1 className="display-6">Build your own sundae</h1>
-        <p className="text-soft mb-0">Choose a size, mix up to 3 flavours and pile on the toppings.</p>
-      </header>
+      <h1 className="display-6 mb-3">{t('bs.title', 'Build your own sundae')}</h1>
       <Row className="g-4 g-lg-5">
         <Col lg={5}>
-          <div className="position-sticky" style={{ top: 96 }}>
-            <div ref={previewRef} className="panel sundae-stage">
+          <div className="stick-lg">
+            <div ref={previewRef} className="sundae-stage">
               <SundaePreview colors={scoops.map((id) => getFlavour(id).color)} toppings={toppings} />
             </div>
           </div>
         </Col>
         <Col lg={7}>
-          <fieldset className="mb-4">
-            <legend className="h6">1. Pick a size</legend>
-            <div className="row g-2">
-              {SIZES.map((s) => (
-                <div className="col-12 col-sm-4" key={s.id}>
-                  <label className="opt h-100">
-                    <span className="d-flex align-items-center gap-2">
-                      <input type="radio" name="size" className="form-check-input mt-0" checked={size === s.id} onChange={() => setSize(s.id)} />
-                      <span><strong>{s.label}</strong><br /><span className="small text-soft">{s.volume}</span></span>
-                    </span>
-                    <span className="small fw-semibold">{s.extra ? `+${formatINR(s.extra)}` : 'Base'}</span>
-                  </label>
-                </div>
-              ))}
-            </div>
-          </fieldset>
-
-          <div className="mb-4">
-            <h2 className="h6">2. Choose your flavours</h2>
-            {scoops.map((pick, i) => (
-              <fieldset key={i} className="mb-3">
-                <legend className="small fw-semibold text-soft">Scoop {i + 1}</legend>
-                <div className="d-flex flex-wrap gap-2">
-                  {FLAVOURS.map((f) => (
-                    <label key={f.id} className="flav-chip">
-                      <input type="radio" name={`scoop-${i}`} className="visually-hidden" checked={pick === f.id} onChange={() => setPick(i, f.id)} />
-                      <span className="dot" style={{ background: f.color }} aria-hidden="true" />
-                      {f.name}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            ))}
-          </div>
+          <SizePicker legend={t('bs.size', '1. Pick a size')} value={size} onChange={setSize} />
 
           <fieldset className="mb-4">
-            <legend className="h6">3. Add toppings <span className="text-soft fw-normal small">(+₹20 each)</span></legend>
+            <legend className="pick-title">{n > 1 ? t('bs.flavours', '2. Choose a flavour for each scoop') : t('bs.flavour', '2. Choose your flavour')}</legend>
+            {n > 1 && (
+              <div className="scoop-tabs" role="group" aria-label={t('bs.which', 'Scoop to change')}>
+                {scoops.map((id, i) => (
+                  <button key={i} type="button" aria-pressed={active === i} onClick={() => setEditing(i)}>
+                    <span className="dot" style={{ background: getFlavour(id).color }} aria-hidden="true" />
+                    <span><small>{t('bs.scoop', 'Scoop {n}', { n: i + 1 })}</small>{getFlavour(id).name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="d-flex flex-wrap gap-2">
-              {TOPPINGS.map((t) => (
-                <label key={t.id} className="flav-chip">
-                  <input type="checkbox" className="visually-hidden" checked={toppings.includes(t.id)} onChange={() => toggleTopping(t.id)} />
-                  {t.label}
+              {FLAVOURS.map((f) => (
+                <label key={f.id} className="flav-chip">
+                  <input type="radio" name={`scoop-${active}`} className="visually-hidden" checked={scoops[active] === f.id} onChange={() => setPick(active, f.id)} />
+                  <span className="dot" style={{ background: f.color }} aria-hidden="true" />
+                  {f.name}
                 </label>
               ))}
             </div>
           </fieldset>
 
-          <div className="panel d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <ToppingPicker legend={t('bs.toppings', '3. Add toppings')} value={toppings} onChange={setToppings} />
+
+          <div ref={buyRef} className="buy-row">
             <div>
-              <div className="small text-soft">Your sundae</div>
+              <div className="small text-soft">{t('pd.total', 'Total')}</div>
               <div className="price fs-2" aria-live="polite" data-testid="live-price">{formatINR(unit * qty)}</div>
-              <div className="small text-soft">Scoops avg {formatINR(sundaeBase(scoops))} + size + toppings{qty > 1 ? ` · ${formatINR(unit)} each` : ''}</div>
+              {qty > 1 && <div className="small text-soft">{formatINR(unit)} each</div>}
             </div>
             <QuantityStepper value={qty} onChange={setQty} />
-            <button type="button" className="btn btn-scoop btn-lg" onClick={add}><FaCartPlus aria-hidden="true" /> Add to Cart</button>
+            <button type="button" className="btn btn-scoop btn-lg" onClick={add}><FaCartPlus aria-hidden="true" /> {t('card.add', 'Add to Cart')}</button>
           </div>
+          <StickyBar show={stickyOn} label={t('bs.yours', 'Your sundae')} amount={unit * qty}>
+            <button type="button" className="btn btn-scoop" onClick={add}><FaCartPlus aria-hidden="true" /> {t('card.add', 'Add to Cart')}</button>
+          </StickyBar>
           {added && <p className="mt-3 mb-0 text-success fw-semibold" role="status">Added! <Link to="/cart">View cart</Link></p>}
         </Col>
       </Row>

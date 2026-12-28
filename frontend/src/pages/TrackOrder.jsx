@@ -69,7 +69,7 @@ export default function TrackOrder() {
     return (
       <Container className="py-5" style={{ maxWidth: 560 }}>
         <h1 className="display-6">Order {order.id}</h1>
-        <p className="panel" role="status">❌ This order was cancelled by the shop. Please contact us if you have questions.</p>
+        <p className="panel" role="status">This order was cancelled by the shop. Please contact us if you have questions.</p>
         <Link to="/contact" className="btn btn-scoop">Contact us</Link>
       </Container>
     )
@@ -78,39 +78,39 @@ export default function TrackOrder() {
   const road = state.done ? 1 : (state.idx + 0.85 * (1 - Math.exp(-secs / 20))) / (STAGES.length - 1)
   return (
     <Container className="py-4 py-lg-5" style={{ maxWidth: 720 }}>
-      <h1 className="display-6 mb-1">Order {order.id}</h1>
-      <p className="text-soft">Placed for {order.name} · {formatINR(order.total)}</p>
-
-      <div className="panel mb-4">
+      <section className="track-now">
+        <h1>{t(`st.${stage.id}`, stage.label)}</h1>
+        <p className="fs-5 mb-0">{t(`st.${stage.id}.t`, stage.text)}</p>
+        {!state.done && <p className="mb-0"><strong>{t('track.next', 'Next:')}</strong> {t(`st.${STAGES[state.idx + 1].id}`, STAGES[state.idx + 1].label)}. {t('track.auto', 'This page updates by itself.')}</p>}
+        <p className="visually-hidden" role="status">{t(`st.${stage.id}`, stage.label)}</p>
         <div className={`track-road${xmas ? ' xmas' : rainy ? ' rainy' : ''}`} aria-hidden="true">
           <div className="track-fill" style={{ width: `${road * 100}%` }} />
           <motion.span className="track-rider" animate={{ left: `${road * 100}%` }} transition={{ type: 'spring', stiffness: 60, damping: 18 }}>
             <span className={state.done ? undefined : 'track-bob'}>{state.done ? (xmas ? '🎄' : '🏠') : (xmas ? '🛷' : rainy ? '☔🛵' : '🛵')}</span>
           </motion.span>
         </div>
-        <p className="h5 mt-4 mb-1" role="status" aria-live="polite">{stage.emoji} {t(`st.${stage.id}`, stage.label)}</p>
-        <p className="text-soft mb-0">{t(`st.${stage.id}.t`, stage.text)} {!state.done && <span>This page updates by itself.</span>}</p>
-      </div>
+        <ol className="track-steps list-unstyled" aria-label="Order progress">
+          {STAGES.map((s, i) => (
+            <li key={s.id} className={i < state.idx ? 'done' : i === state.idx ? 'current' : ''} aria-current={i === state.idx ? 'step' : undefined}>
+              <span className="dot" aria-hidden="true">{i <= state.idx ? <FaCheck /> : i + 1}</span>
+              <span>{t(`st.${s.id}`, s.label)}<span className="visually-hidden">{i < state.idx ? ' (complete)' : i === state.idx ? ' (current)' : ' (upcoming)'}</span></span>
+            </li>
+          ))}
+        </ol>
+      </section>
 
       {state.done && !state.cancelled && <RateOrder order={order} />}
 
-      <ol className="track-steps list-unstyled panel" aria-label="Order progress">
-        {STAGES.map((s, i) => (
-          <li key={s.id} className={i < state.idx ? 'done' : i === state.idx ? 'current' : ''} aria-current={i === state.idx ? 'step' : undefined}>
-            <span className="dot" aria-hidden="true">{i <= state.idx ? <FaCheck /> : i + 1}</span>
-            <span><strong>{t(`st.${s.id}`, s.label)}</strong><span className="visually-hidden">{i < state.idx ? ' (complete)' : i === state.idx ? ' (current)' : ' (upcoming)'}</span></span>
-          </li>
-        ))}
-      </ol>
-
       <div className="panel">
-        <h2 className="h5">Items</h2>
-        <ul className="list-unstyled small mb-2">
+        <h2 className="h5">{t('track.order', 'Order {code}', { code: order.id })}</h2>
+        <p className="text-soft mb-3">{t('track.for', 'For {name}', { name: order.name })}</p>
+        <ul className="list-unstyled mb-2">
           {order.items.map((it, i) => <li key={i} className="d-flex justify-content-between"><span>{it.qty} × {it.name} ({getSize(it.size).label})</span><span>{formatINR(it.unit * it.qty)}</span></li>)}
+          <li className="d-flex justify-content-between border-top mt-2 pt-2 fw-bold"><span>{t('cart.total', 'Total')}</span><span>{formatINR(order.total)}</span></li>
         </ul>
-        <p className="small text-soft mb-0">{order.address ? `Delivering to ${order.address} (${order.pin}).` : `Delivering to PIN ${order.pin}. Log in to the account that ordered to see the full address.`}</p>
+        <p className="text-soft mb-0">{order.address ? `Delivering to ${order.address} (${order.pin}).` : `Delivering to PIN ${order.pin}. Log in to the account that ordered to see the full address.`}</p>
       </div>
-      <div className="mt-4 d-flex gap-2 flex-wrap"><Link to="/menu" className="btn btn-scoop">Order more</Link><Link to="/track" className="btn btn-outline-scoop">Track another order</Link></div>
+      <div className="mt-4 d-flex gap-2 flex-wrap"><Link to="/menu" className="btn btn-outline-scoop">{t('co.more', 'Order more')}</Link><Link to="/track" className="btn btn-outline-scoop">{t('track.other', 'Track another order')}</Link></div>
     </Container>
   )
 }

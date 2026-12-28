@@ -1,7 +1,5 @@
 import { useMemo } from 'react'
-import { Row, Col } from 'react-bootstrap'
 import ProductCard from './ProductCard'
-import Reveal from './Reveal'
 import { FLAVOURS, getFlavour } from '../data/flavours'
 import { useReviews } from '../context/ReviewsContext'
 import { CUSTOM_ID } from '../utils/pricing'
@@ -22,12 +20,10 @@ export default function Recommendations({ exclude = [], seeds = [], title = 'You
   if (picks.length === 0) return null
   return (
     <section className="mt-5" aria-labelledby="reco-title">
-      <h2 id="reco-title" className="h3 mb-3">{title}</h2>
-      <Row className="g-4 row-cols-1 row-cols-sm-2 row-cols-lg-4">
-        {picks.map((f, i) => (
-          <Col key={f.id}><Reveal delay={i * 0.06} className="h-100"><ProductCard flavour={f} /></Reveal></Col>
-        ))}
-      </Row>
+      <h2 id="reco-title" className="section-title mb-4">{title}</h2>
+      <div className="flavour-grid">
+        {picks.map((f) => <ProductCard key={f.id} flavour={f} />)}
+      </div>
     </section>
   )
 }

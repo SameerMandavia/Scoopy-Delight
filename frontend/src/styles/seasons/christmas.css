@@ -6,7 +6,6 @@
 }
 [data-season='christmas'] { --sd-btn-a: #c8283c; --sd-btn-b: #a51d2f; }
 [data-season='christmas'][data-theme='dark'] { --sd-pink-soft: #4a1f26; --sd-mint-soft: #16382b; --sd-mango-soft: #4a3d14; --sd-purple-soft: #1d3a2e; }
-[data-season='christmas'] .hero { background: linear-gradient(160deg, var(--sd-pink-soft) 0%, var(--sd-cream) 45%, var(--sd-mint-soft) 100%); }
 
 /* ---- Christmas extras: lights, snow caps, banner ---- */
 .xmas-lights { position: fixed; top: 0; left: 0; right: 0; height: 26px; z-index: 1035; pointer-events: none; }

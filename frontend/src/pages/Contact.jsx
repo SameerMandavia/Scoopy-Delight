@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Container, Row, Col } from 'react-bootstrap'
 import { FaMapMarkerAlt, FaPhone, FaEnvelope } from 'react-icons/fa'
-import WaveDivider from '../components/WaveDivider'
+import { useT } from '../context/LanguageContext'
 import { validateContact } from '../utils/validation'
-
 import { HOURS } from '../data/config'
 
 export default function Contact() {
+  const { t } = useT()
   const [v, setV] = useState({ name: '', email: '', message: '' })
   const [errors, setErrors] = useState({})
   const [sent, setSent] = useState(false)
@@ -32,32 +32,32 @@ export default function Contact() {
 
   return (
     <>
-      <header className="position-relative text-center" style={{ background: 'linear-gradient(160deg, var(--sd-mint-soft), var(--sd-mango-soft))', padding: '3rem 0 5rem' }}>
-        <Container><h1 className="display-5">Contact Us</h1><p className="text-soft mb-0">Questions, party orders or just a hello - we’d love to hear it.</p></Container>
-        <WaveDivider className="wave-bottom" />
-      </header>
-      <Container className="py-4 py-lg-5">
-        <Row className="g-4">
+      <Container className="menu-head mb-4">
+        <h1>{t('contact.title', 'Contact us')}</h1>
+        <p className="mb-0">{t('contact.lead', 'Questions, party orders or just a hello.')}</p>
+      </Container>
+      <Container className="pb-5">
+        <Row className="g-4 g-lg-5">
           <Col lg={7}>
             <form className="panel" onSubmit={submit} noValidate>
-              <h2 className="h4 mb-3">Send us a message</h2>
-              <div className="mb-3"><label htmlFor="name" className="form-label fw-semibold">Your name</label><input {...f('name')} autoComplete="name" />{err('name')}</div>
-              <div className="mb-3"><label htmlFor="email" className="form-label fw-semibold">Email</label><input {...f('email')} type="email" autoComplete="email" />{err('email')}</div>
-              <div className="mb-3"><label htmlFor="message" className="form-label fw-semibold">Message</label><textarea {...f('message')} rows={5} />{err('message')}</div>
-              <button type="submit" className="btn btn-scoop">Send message</button>
-              <p role="status" className="text-success fw-semibold mt-3 mb-0">{sent ? 'Thanks! Your message was sent (demo - nothing is actually delivered).' : ''}</p>
+              <h2 className="h4 mb-3">{t('contact.form', 'Send us a message')}</h2>
+              <div className="mb-3"><label htmlFor="name" className="form-label fw-semibold">{t('contact.name', 'Your name')}</label><input {...f('name')} autoComplete="name" />{err('name')}</div>
+              <div className="mb-3"><label htmlFor="email" className="form-label fw-semibold">{t('contact.email', 'Email')}</label><input {...f('email')} type="email" autoComplete="email" />{err('email')}</div>
+              <div className="mb-3"><label htmlFor="message" className="form-label fw-semibold">{t('contact.message', 'Message')}</label><textarea {...f('message')} rows={5} />{err('message')}</div>
+              <button type="submit" className="btn btn-scoop">{t('contact.send', 'Send message')}</button>
+              <p role="status" className="text-success fw-semibold mt-3 mb-0">{sent ? t('contact.sent', 'Thanks! This is a demo, so your message was not really sent.') : ''}</p>
             </form>
           </Col>
           <Col lg={5}>
-            <div className="panel mb-4">
-              <h2 className="h4 mb-3">Visit us</h2>
+            <div className="mb-5">
+              <h2 className="h4 mb-3">{t('contact.visit', 'Visit us')}</h2>
               <p className="d-flex gap-2"><FaMapMarkerAlt className="mt-1 flex-shrink-0" aria-hidden="true" /> 12 Sweet Lane, Bandra West, Mumbai 400050</p>
               <p className="d-flex gap-2"><FaPhone className="mt-1 flex-shrink-0" aria-hidden="true" /> <a href="tel:+919800000000">+91 98000 00000</a></p>
               <p className="d-flex gap-2 mb-0"><FaEnvelope className="mt-1 flex-shrink-0" aria-hidden="true" /> <a href="mailto:hello@scoopydelight.example">hello@scoopydelight.example</a></p>
             </div>
-            <div className="panel">
-              <h2 className="h4">Opening hours</h2>
-              <dl className="mb-0">{HOURS.map(([d, h]) => <div className="d-flex justify-content-between flex-wrap border-bottom py-2" key={d}><dt className="fw-normal">{d}</dt><dd className="mb-0 fw-semibold">{h}</dd></div>)}</dl>
+            <div>
+              <h2 className="h4">{t('hours.title', 'Opening hours')}</h2>
+              <dl className="mb-0">{HOURS.map(([d, h]) => <div className="d-flex justify-content-between flex-wrap border-bottom py-2" key={d}><dt className="fw-normal">{t(`hours.${d}`, d)}</dt><dd className="mb-0 fw-semibold">{h}</dd></div>)}</dl>
             </div>
           </Col>
         </Row>

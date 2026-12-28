@@ -6,4 +6,3 @@
 }
 [data-season='ganesh'] { --sd-btn-a: #b34700; --sd-btn-b: #8f3900; }
 [data-season='ganesh'][data-theme='dark'] { --sd-pink-soft: #582e2f; --sd-mint-soft: #323934; --sd-mango-soft: #523a25; --sd-purple-soft: #4a2026; }
-[data-season='ganesh'] .hero { background: linear-gradient(160deg, var(--sd-pink-soft) 0%, var(--sd-cream) 45%, var(--sd-purple-soft) 100%); }

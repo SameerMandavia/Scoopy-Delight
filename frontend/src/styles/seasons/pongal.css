@@ -6,4 +6,3 @@
 }
 [data-season='pongal'] { --sd-btn-a: #8a5a00; --sd-btn-b: #6e4700; }
 [data-season='pongal'][data-theme='dark'] { --sd-pink-soft: #543b29; --sd-mint-soft: #353b33; --sd-mango-soft: #4f3e34; --sd-purple-soft: #4c2d2f; }
-[data-season='pongal'] .hero { background: linear-gradient(160deg, var(--sd-pink-soft) 0%, var(--sd-cream) 45%, var(--sd-purple-soft) 100%); }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Container, Row, Col } from 'react-bootstrap'
 import { FaTrash, FaTag } from 'react-icons/fa'
@@ -7,6 +7,8 @@ import QuantityStepper from '../components/QuantityStepper'
 import EmptyState from '../components/EmptyState'
 import CheckoutSteps from '../components/CheckoutSteps'
 import Recommendations from '../components/Recommendations'
+import StickyBar from '../components/StickyBar'
+import useStickyBuy from '../hooks/useStickyBuy'
 import DeliveryProgress from '../components/DeliveryProgress'
 import { useT } from '../context/LanguageContext'
 import { useCart } from '../context/CartContext'
@@ -40,6 +42,8 @@ export default function Cart() {
   const { lines, totals, coupon, setQty, removeItem, applyCoupon, removeCoupon } = useCart()
   const [code, setCode] = useState('')
   const [msg, setMsg] = useState(null) // {ok, text}
+  const payRef = useRef(null)
+  const stickyOn = useStickyBuy(payRef, lines.length > 0)
   const navigate = useNavigate()
   const { t } = useT()
 
@@ -65,9 +69,9 @@ export default function Cart() {
       <h1 className="display-6 mb-4">{t('cart.title', 'Your Cart')}</h1>
       <Row className="g-4">
         <Col lg={8}>
-          <ul className="list-unstyled d-grid gap-3 mb-0">
+          <ul className="list-unstyled line-list mb-0">
             {lines.map((l) => (
-              <li key={l.key} className="panel p-3">
+              <li key={l.key}>
                 <div className="d-flex gap-3">
                   <Link to={l.href} className="flex-shrink-0" style={{ width: 96 }} tabIndex={-1} aria-hidden="true">
                     <SafeImage src={l.flavour.image} alt="" className="rounded-4 w-100 h-auto" style={{ aspectRatio: '1', objectFit: 'cover' }} />
@@ -75,7 +79,7 @@ export default function Cart() {
                   <div className="flex-grow-1 min-w-0">
                     <div className="d-flex justify-content-between gap-2">
                       <h2 className="h5 mb-1"><Link to={l.href} className="text-reset text-decoration-none">{l.flavour.name}</Link></h2>
-                      <button type="button" className="btn btn-sm text-danger p-1" onClick={() => removeItem(l.key)} aria-label={`Remove ${l.flavour.name} (${getSize(l.size).label}) from cart`}>
+                      <button type="button" className="btn icon-btn" onClick={() => removeItem(l.key)} aria-label={`Remove ${l.flavour.name} (${getSize(l.size).label}) from cart`}>
                         <FaTrash aria-hidden="true" />
                       </button>
                     </div>
@@ -98,11 +102,11 @@ export default function Cart() {
         </Col>
 
         <Col lg={4}>
-          <div className="panel position-sticky" style={{ top: 96 }}>
-            <h2 className="h5 mb-3">Order summary</h2>
+          <div className="panel stick-lg">
+            <h2 className="h5 mb-3">{t('cart.summary', 'Order summary')}</h2>
 
             <form onSubmit={submitCoupon} className="mb-3" noValidate>
-              <label htmlFor="coupon" className="form-label small fw-semibold"><FaTag aria-hidden="true" /> Coupon code</label>
+              <label htmlFor="coupon" className="form-label small fw-semibold"><FaTag aria-hidden="true" /> {t('cart.coupon', 'Coupon code')}</label>
               {coupon ? (
                 <div className="d-flex justify-content-between align-items-center bg-success-subtle rounded-4 p-2 ps-3">
                   <span><strong>{coupon}</strong> applied</span>
@@ -111,7 +115,7 @@ export default function Cart() {
               ) : (
                 <div className="input-group">
                   <input id="coupon" className="form-control" style={{ borderRadius: '1rem 0 0 1rem' }} value={code} onChange={(e) => setCode(e.target.value)} placeholder="SCOOP10" autoComplete="off" aria-describedby="coupon-msg" />
-                  <button className="btn btn-scoop" style={{ borderRadius: '0 1rem 1rem 0' }} type="submit">Apply</button>
+                  <button className="btn btn-scoop" style={{ borderRadius: '0 1rem 1rem 0' }} type="submit">{t('cart.apply', 'Apply')}</button>
                 </div>
               )}
               <span id="coupon-msg" role="status" className={`small d-block mt-1 ${msg?.ok ? 'text-success' : 'invalid-msg'}`}>{msg?.text}</span>
@@ -119,11 +123,14 @@ export default function Cart() {
 
             <OrderSummary totals={totals} coupon={coupon} />
             <div className="mt-3"><DeliveryProgress afterDiscount={totals.afterDiscount} /></div>
-            <button type="button" className="btn btn-scoop w-100 mt-3" onClick={() => navigate('/checkout')}>{t('cart.checkout', 'Proceed to Checkout')}</button>
+            <button ref={payRef} type="button" className="btn btn-scoop btn-lg w-100 mt-3" onClick={() => navigate('/checkout')}>{t('cart.checkout', 'Proceed to Checkout')}</button>
           </div>
         </Col>
       </Row>
-      <Recommendations exclude={lines.map((l) => l.id)} seeds={lines.map((l) => l.id)} title="Add something more?" />
+      <Recommendations exclude={lines.map((l) => l.id)} seeds={lines.map((l) => l.id)} title={t('cart.moreTitle', 'Add something more?')} />
+      <StickyBar show={stickyOn} label={t('cart.total', 'Total')} amount={totals.total}>
+        <button type="button" className="btn btn-scoop" onClick={() => navigate('/checkout')}>{t('cart.go', 'Checkout')}</button>
+      </StickyBar>
     </Container>
   )
 }

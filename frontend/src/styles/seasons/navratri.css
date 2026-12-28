@@ -6,7 +6,6 @@
 }
 [data-season='navratri'] { --sd-btn-a: #c2185b; --sd-btn-b: #9c1349; }
 [data-season='navratri'][data-theme='dark'] { --sd-pink-soft: #57264a; --sd-mint-soft: #50352b; --sd-mango-soft: #524031; --sd-purple-soft: #471c46; }
-[data-season='navratri'] .hero { background: linear-gradient(160deg, var(--sd-pink-soft) 0%, var(--sd-cream) 45%, var(--sd-purple-soft) 100%); }
 
 /* Navratri loader: garba ring of dots spinning around a diya */
 .nav-ring { transform-box: view-box; transform-origin: 60px 52px; animation: spin 6s linear infinite; }

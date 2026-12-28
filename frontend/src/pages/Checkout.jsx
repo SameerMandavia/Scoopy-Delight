@@ -16,6 +16,8 @@ import { useCatalog } from '../context/CatalogContext'
 import CheckoutSteps from '../components/CheckoutSteps'
 import { downloadInvoice } from '../utils/invoice'
 import Receipt from '../components/Receipt'
+import StickyBar from '../components/StickyBar'
+import useStickyBuy from '../hooks/useStickyBuy'
 
 const COLORS = ['#ff8fb1', '#7fdcb5', '#ffc83d', '#8e7cf0']
 const CONFETTI = Array.from({ length: 30 }, (_, i) => ({
@@ -45,6 +47,12 @@ export default function Checkout() {
   const [errors, setErrors] = useState({})
   const [order, setOrder] = useState(null)
   const formRef = useRef(null)
+  const payRef = useRef(null)
+  const errRef = useRef(null)
+  const stickyOn = useStickyBuy(payRef, lines.length > 0 && !order)
+
+  // the button can be pressed from the bottom bar, far from the message: bring the message to the reader
+  useEffect(() => { if (formError) errRef.current?.scrollIntoView({ block: 'center' }) }, [formError])
 
   // after a reload the account arrives a moment later: fill in the name then
   useEffect(() => { if (user) setValues((v) => (v.name ? v : { ...v, name: user.name })) }, [user])
@@ -134,27 +142,30 @@ export default function Checkout() {
       <h1 className="display-6 mb-4">{t('co.title', 'Checkout')}</h1>
       <Row className="g-4">
         <Col lg={7}>
-          <form ref={formRef} className="panel" onSubmit={submit} noValidate>
+          <form ref={formRef} id="checkout-form" className="panel" onSubmit={submit} noValidate>
             <h2 className="h5 mb-3">{t('co.details', 'Delivery details')}</h2>
             <Field id="name" label={t('co.name', 'Full name')} error={errors.name}><input {...props('name')} autoComplete="name" /></Field>
             <Field id="phone" label={t('co.phone', 'Mobile number')} error={errors.phone}><input {...props('phone')} type="tel" inputMode="numeric" maxLength={10} autoComplete="tel-national" placeholder="10-digit number" /></Field>
             <Field id="address" label={t('co.address', 'Delivery address')} error={errors.address}><textarea {...props('address')} rows={3} autoComplete="street-address" /></Field>
             <Field id="pin" label={t('co.pin', 'PIN code')} error={errors.pin}><input {...props('pin')} inputMode="numeric" maxLength={6} autoComplete="postal-code" placeholder="6-digit PIN" /></Field>
             <p className="small text-soft">{t('co.pay', 'Payment: pay on delivery (demo only - no real payment).')}</p>
-            {formError && <p className="invalid-msg mb-3" role="alert">{formError}</p>}
-            <button type="submit" className="btn btn-scoop btn-lg w-100" disabled={busy}>{busy ? 'Placing your order…' : `${t('co.place', 'Place order')} · ${formatINR(totals.total)}`}</button>
+            {formError && <p ref={errRef} className="form-problem" role="alert">{formError}</p>}
+            <button ref={payRef} type="submit" className="btn btn-scoop btn-lg w-100" disabled={busy}>{busy ? t('co.busy', 'Placing your order…') : `${t('co.place', 'Place order')} ${formatINR(totals.total)}`}</button>
           </form>
         </Col>
         <Col lg={5}>
-          <div className="panel">
+          <div className="panel stick-lg">
             <h2 className="h5 mb-3">{t('co.yourOrder', 'Your order')}</h2>
-            <ul className="list-unstyled small mb-3">
+            <ul className="list-unstyled mb-3">
               {lines.map((l) => <li key={l.key} className="d-flex justify-content-between"><span>{l.qty} × {l.flavour.name}</span><span>{formatINR(l.unit * l.qty)}</span></li>)}
             </ul>
             <OrderSummary totals={totals} coupon={coupon} />
           </div>
         </Col>
       </Row>
+      <StickyBar show={stickyOn} label={t('cart.total', 'Total')} amount={totals.total}>
+        <button type="submit" form="checkout-form" className="btn btn-scoop" disabled={busy}>{busy ? t('co.busy', 'Placing your order…') : t('co.place', 'Place order')}</button>
+      </StickyBar>
     </Container>
   )
 }

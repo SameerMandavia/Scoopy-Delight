@@ -80,7 +80,7 @@ export default function ReviewsSection({ flavour }) {
 
   return (
     <section className="mt-5 pt-4" aria-labelledby="reviews-title">
-      <SectionTitle id="reviews-title" eyebrow="Reviews" className="mb-4">What people say about {flavour.name}</SectionTitle>
+      <SectionTitle id="reviews-title" className="mb-4">What people say about {flavour.name}</SectionTitle>
       <Row className="g-4">
         <Col lg={4}>
           <div className="panel text-center mb-4">
@@ -127,7 +127,7 @@ export default function ReviewsSection({ flavour }) {
                     </div>
                     <StarRow value={r.rating} />
                     {(r.mine || (isAdmin && r.createdAt)) && (
-                      <button type="button" className="btn btn-sm text-danger p-1" onClick={() => remove(r.id)} aria-label={r.mine ? 'Delete your review' : `Delete review by ${r.name}`}>
+                      <button type="button" className="btn icon-btn" onClick={() => remove(r.id)} aria-label={r.mine ? 'Delete your review' : `Delete review by ${r.name}`}>
                         <FaTrash aria-hidden="true" />
                       </button>
                     )}
