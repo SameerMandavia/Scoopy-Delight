@@ -35,7 +35,7 @@ const CONFETTI = Array.from({ length: 30 }, (_, i) => ({
 const NONE = []
 
 export default function Checkout() {
-  const { lines, totals: fullTotals, coupon, clear } = useCart()
+  const { lines, totals: fullTotals, coupon, clear, removeCoupon } = useCart()
   const { play } = useSound()
   const { user } = useAuth()
   const { refresh } = useCatalog()
@@ -131,7 +131,7 @@ export default function Checkout() {
     // no prices are sent; expectedTotal lets the server tell us if ours is out of date
     const body = {
       customerName: values.name.trim(), phone: values.phone, address: values.address.trim(), pin: values.pin,
-      coupon: coupon || null, expectedTotal: totals.total, slotStart: slot, usePoints: usePoints && usable > 0,
+      coupon: totals.discount ? coupon.code : null, expectedTotal: totals.total, slotStart: slot, usePoints: usePoints && usable > 0,
       items: lines.map((l) => ({ flavourId: l.id, size: l.size, qty: l.qty, toppings: l.toppings, scoops: l.scoops ?? [] })),
     }
     // the same order sent again (double click, retry after a lost reply) reuses the key; a changed one gets a new key
@@ -155,6 +155,7 @@ export default function Checkout() {
       setFormError(err.errors ? Object.values(err.errors).join(' ') : err.message)
       refresh()
       if (usePoints) reloadPoints()
+      if (/coupon/i.test(err.message)) removeCoupon() // it ended meanwhile: show the real total
       if (slot && err.message.includes('delivery time')) { setSlot(''); reloadSlots() } // it just filled up
     } finally {
       setBusy(false)

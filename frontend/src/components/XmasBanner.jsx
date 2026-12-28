@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Container } from 'react-bootstrap'
 import { useSeason } from '../context/SeasonContext'
+import useOffer from '../hooks/useOffer'
 import { useToast } from '../context/ToastContext'
 
 const CODE = 'XMAS10'
@@ -15,19 +16,20 @@ const daysToChristmas = () => {
 export default function XmasBanner() {
   const { season } = useSeason()
   const { show } = useToast()
+  const offer = useOffer(season === 'christmas' ? CODE : null)
   if (season !== 'christmas') return null
   const d = daysToChristmas()
   const headline = d === 0 ? 'Merry Christmas! 🎅 Treat yourself today' : d === 1 ? 'Christmas is tomorrow! 🎄' : `🎄 ${d} days to Christmas`
   const copy = async () => {
     try { await navigator.clipboard.writeText(CODE); show({ message: `Code ${CODE} copied. Apply it in your cart.` }) }
-    catch { show({ message: `Use code ${CODE} in your cart for 10% off.` }) }
+    catch { show({ message: `Use code ${CODE} in your cart for ${offer.percent}% off.` }) }
   }
   return (
     <section className="xmas-banner" aria-label="Christmas offer">
       <Container className="d-flex flex-wrap align-items-center justify-content-center gap-2 gap-md-4 text-center">
         <strong className="xmas-head">{headline}</strong>
-        <span>Festive offer: 10% off with code</span>
-        <button type="button" className="xmas-code" onClick={copy} aria-label={`Copy coupon code ${CODE}`}>{CODE}</button>
+        {offer && <span>Festive offer: {offer.percent}% off with code</span>}
+        {offer && <button type="button" className="xmas-code" onClick={copy} aria-label={`Copy coupon code ${CODE}`}>{CODE}</button>}
         <Link to="/menu" className="xmas-link">Order now</Link>
       </Container>
     </section>

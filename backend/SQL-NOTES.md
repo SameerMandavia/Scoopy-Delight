@@ -91,3 +91,13 @@ ON CONFLICT (slot_start) DO UPDATE SET booked = s.booked + 1 WHERE s.booked < :c
 SELECT u.email, u.points, sum(e.points) AS from_history   -- both numbers must match
   FROM users u LEFT JOIN point_entries e ON e.user_id = u.id GROUP BY u.id;
 ```
+
+## V15: coupon rules
+- New columns: `min_order`, `expires_on` (`NULL` = never ends), `usage_limit` (`NULL` = no limit), `used`.
+- **The last use goes to one order** (`CouponService.use`), the same idea as stock and slots:
+```sql
+UPDATE coupons SET used = used + 1 WHERE code = :code AND active AND (usage_limit IS NULL OR used < usage_limit);
+```
+- Watch out for `NULL`: `used < NULL` is neither true nor false, so `usage_limit IS NULL OR ...` must be written out.
+- The migration fills `used` for old orders with a **correlated subquery**: for each coupon, count its orders.
+- An order takes its locks always in the same order: points, slot, coupon, stock. Cancelling does the same. Different orders could make two transactions wait for each other forever (a deadlock).

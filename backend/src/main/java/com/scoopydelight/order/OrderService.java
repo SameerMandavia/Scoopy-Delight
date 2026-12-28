@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.scoopydelight.catalogue.StockService;
 import com.scoopydelight.common.ApiException;
 import com.scoopydelight.common.PageResponse;
+import com.scoopydelight.coupon.CouponService;
 import com.scoopydelight.notification.Notifications;
 import com.scoopydelight.order.OrderDtos.ItemRequest;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
@@ -43,7 +44,7 @@ public class OrderService {
     private static final String ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // no 0/O, 1/I
 
     private final OrderRepository orders;
-    private final CouponRepository coupons;
+    private final CouponService coupons;
     private final StockService stock;
     private final Notifications notifications;
     private final SlotService slots;
@@ -51,7 +52,7 @@ public class OrderService {
     private final ObjectMapper json;
     private final TransactionTemplate tx;
 
-    OrderService(OrderRepository orders, CouponRepository coupons, StockService stock, ObjectMapper json,
+    OrderService(OrderRepository orders, CouponService coupons, StockService stock, ObjectMapper json,
             PlatformTransactionManager txManager, Notifications notifications, SlotService slots, PointsService points) {
         this.points = points;
         this.slots = slots;
@@ -143,9 +144,9 @@ public class OrderService {
         String couponCode = null;
         int percent = 0;
         if (request.coupon() != null && !request.coupon().isBlank()) {
-            couponCode = request.coupon().trim().toUpperCase(Locale.ROOT);
-            percent = coupons.findById(couponCode).filter(Coupon::isActive).map(Coupon::getPercent)
-                    .orElseThrow(() -> ApiException.badRequest("That coupon code is not valid."));
+            var coupon = coupons.valid(request.coupon());
+            couponCode = coupon.code();
+            percent = coupons.percentFor(coupon, subtotal);
         }
         int discount = Pricing.discount(subtotal, percent);
         int pointsUsed = request.usePoints() ? points.usable(userId, subtotal - discount) : 0;
@@ -158,10 +159,13 @@ public class OrderService {
         CustomerOrder order = orders.saveAndFlush(new CustomerOrder(newCode(), userId, key, hash,
                 request.customerName().trim(), request.phone(), request.address().trim(), request.pin(), totals,
                 couponCode, OrderStatus.PLACED, false, Instant.now(), request.slotStart(), items));
-        // always in this order (points, slot, stock), here and when cancelling, so transactions cannot deadlock
+        // always in this order (points, slot, coupon, stock), here and when cancelling, so transactions cannot deadlock
         points.use(userId, order.getId(), pointsUsed);
         if (request.slotStart() != null) {
             slots.book(request.slotStart());
+        }
+        if (couponCode != null) {
+            coupons.use(couponCode);
         }
         stock.take(units, id -> menu.get(id).name());
         notifications.add(userId, order.getCode(), "placed");

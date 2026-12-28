@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer } from 'react'
 import { FLAVOURS, getFlavour } from '../data/flavours'
-import { COUPONS, MAX_QTY, STORAGE_KEY, SIZES, TOPPINGS } from '../data/config'
+import { MAX_QTY, STORAGE_KEY, SIZES, TOPPINGS } from '../data/config'
+import { api } from '../utils/api'
 import { useCatalog } from './CatalogContext'
 import { calcTotals, makeKey, unitPrice, sundaeBase, getSize, CUSTOM_ID } from '../utils/pricing'
 
@@ -24,7 +25,7 @@ function load() {
           Number.isInteger(i.qty),
       )
       .map((i) => ({ ...i, key: makeKey(i.id, i.size, i.toppings, i.scoops), qty: clampQty(i.qty) }))
-    return { items, coupon: COUPONS[raw.coupon] ? raw.coupon : null }
+    return { items, coupon: raw.coupon?.code && raw.coupon.percent > 0 ? raw.coupon : null }
   } catch {
     return { items: [], coupon: null }
   }
@@ -56,7 +57,7 @@ function reducer(state, action) {
     case 'REMOVE':
       return { ...state, items: state.items.filter((i) => i.key !== action.key) }
     case 'COUPON':
-      return { ...state, coupon: action.code }
+      return { ...state, coupon: action.coupon }
     case 'CLEAR':
       return { items: [], coupon: null }
     default:
@@ -95,7 +96,7 @@ export function CartProvider({ children }) {
     return {
       lines,
       count,
-      coupon: state.coupon,
+      coupon: state.coupon, // { code, percent, minOrder } or null
       totals: calcTotals(lines, state.coupon),
       addItem: (id, size = 'small', toppings = [], qty = 1, scoops = []) =>
         dispatch({ type: 'ADD', id, size, toppings, qty, scoops }),
@@ -103,14 +104,13 @@ export function CartProvider({ children }) {
       removeQty: (id, size, toppings, qty, scoops = []) => dispatch({ type: 'REMOVE_QTY', id, size, toppings, qty, scoops }),
       setQty: (key, qty) => dispatch({ type: 'SET_QTY', key, qty }),
       removeItem: (key) => dispatch({ type: 'REMOVE', key }),
-      /** returns true if the code is valid */
-      applyCoupon: (code) => {
-        const c = code.trim().toUpperCase()
-        if (!COUPONS[c]) return false
-        dispatch({ type: 'COUPON', code: c })
-        return true
+      /** Asks the shop; throws its message (not valid, expired, used up...) if the code cannot be used. */
+      applyCoupon: async (code) => {
+        const coupon = await api(`/coupons/${encodeURIComponent(code.trim())}`)
+        dispatch({ type: 'COUPON', coupon })
+        return coupon
       },
-      removeCoupon: () => dispatch({ type: 'COUPON', code: null }),
+      removeCoupon: () => dispatch({ type: 'COUPON', coupon: null }),
       clear: () => dispatch({ type: 'CLEAR' }),
     }
   }, [state, version])

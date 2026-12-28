@@ -41,6 +41,8 @@ public abstract class IntegrationTest {
     /** Tables that tests write to; grows with each migration. */
     protected void wipe() {
         jdbc.execute("truncate table order_items, orders, activity_log, refresh_tokens, users, shop_settings, delivery_slots restart identity cascade"); // cascade also empties reviews, favourites, notifications
+        jdbc.execute("delete from coupons where code not in ('SCOOP10', 'RAIN10', 'XMAS10')");
+        jdbc.execute("update coupons set percent = 10, active = true, min_order = 0, expires_on = null, usage_limit = null, used = 0");
         jdbc.execute("update flavours set price = default_price, stock = 40, sold_out = false");
     }
 

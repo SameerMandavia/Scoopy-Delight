@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { calcTotals, formatINR, getSize, makeKey, pointsEarned, sundaeBase, unitPrice, usablePoints, withPoints } from '../src/utils/pricing'
-import { COUPONS, DELIVERY_FEE, FREE_DELIVERY_ABOVE } from '../src/data/config'
+import { DELIVERY_FEE, FREE_DELIVERY_ABOVE } from '../src/data/config'
 
 describe('unitPrice', () => {
   it('Small is the base price', () => expect(unitPrice(100, 'small')).toBe(100))
@@ -32,6 +32,7 @@ describe('sundaeBase', () => {
 
 describe('calcTotals: delivery and coupons', () => {
   const lines = (n) => [{ unit: n, qty: 1 }]
+  const SCOOP10 = { code: 'SCOOP10', percent: 10, minOrder: 0 }
   it('charges delivery below the free-delivery limit', () => {
     const t = calcTotals(lines(400))
     expect(t).toMatchObject({ subtotal: 400, discount: 0, delivery: DELIVERY_FEE, total: 449 })
@@ -41,23 +42,20 @@ describe('calcTotals: delivery and coupons', () => {
     expect(calcTotals(lines(FREE_DELIVERY_ABOVE + 1)).delivery).toBe(0)
   })
   it('SCOOP10 takes 10% off the items', () => {
-    const t = calcTotals(lines(400), 'SCOOP10')
+    const t = calcTotals(lines(400), SCOOP10)
     expect(t).toMatchObject({ discount: 40, afterDiscount: 360, delivery: DELIVERY_FEE, total: 409 })
   })
   it('free delivery is judged after the discount', () => {
-    expect(calcTotals(lines(555), 'SCOOP10')).toMatchObject({ discount: 56, afterDiscount: 499, delivery: DELIVERY_FEE })
-    expect(calcTotals(lines(556), 'SCOOP10')).toMatchObject({ discount: 56, afterDiscount: 500, delivery: 0, total: 500 })
+    expect(calcTotals(lines(555), SCOOP10)).toMatchObject({ discount: 56, afterDiscount: 499, delivery: DELIVERY_FEE })
+    expect(calcTotals(lines(556), SCOOP10)).toMatchObject({ discount: 56, afterDiscount: 500, delivery: 0, total: 500 })
   })
-  it('an unknown coupon changes nothing', () => expect(calcTotals(lines(400), 'NOPE').discount).toBe(0))
-  it('an empty cart is free', () => expect(calcTotals([], 'SCOOP10')).toMatchObject({ subtotal: 0, delivery: 0, total: 0 }))
+  it('a coupon waits until the minimum order is reached', () => {
+    const c = { code: 'BIG', percent: 20, minOrder: 300 }
+    expect(calcTotals(lines(250), c)).toMatchObject({ discount: 0, short: 50, total: 299 })
+    expect(calcTotals(lines(300), c)).toMatchObject({ discount: 60, short: 0 })
+  })
+  it('an empty cart is free', () => expect(calcTotals([], SCOOP10)).toMatchObject({ subtotal: 0, delivery: 0, total: 0 }))
   it('multiplies by quantity', () => expect(calcTotals([{ unit: 120, qty: 3 }, { unit: 99, qty: 2 }]).subtotal).toBe(558))
-})
-
-describe('coupons', () => {
-  it('SCOOP10, RAIN10 and XMAS10 are each 10%', () => {
-    for (const code of ['SCOOP10', 'RAIN10', 'XMAS10']) expect(COUPONS[code].percent).toBe(10)
-  })
-  it('codes are upper case keys', () => expect(Object.keys(COUPONS).every((k) => k === k.toUpperCase())).toBe(true))
 })
 
 describe('formatINR', () => {

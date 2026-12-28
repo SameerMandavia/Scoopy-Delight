@@ -19,7 +19,7 @@ export function OrderSummary({ totals, coupon }) {
   const { t } = useT()
   const rows = [
     [t('cart.items', 'Items total'), formatINR(totals.subtotal)],
-    ...(coupon ? [[`${t('cart.discount', 'Discount')} (${coupon})`, `-${formatINR(totals.discount)}`]] : []),
+    ...(totals.discount ? [[`${t('cart.discount', 'Discount')} (${coupon.code})`, `-${formatINR(totals.discount)}`]] : []),
     ...(totals.pointsUsed ? [[t('pts.title', 'Scoop points'), `-${formatINR(totals.pointsUsed)}`]] : []),
     [t('cart.delivery', 'Delivery'), totals.delivery === 0 ? t('cart.free', 'FREE') : formatINR(totals.delivery)],
   ]
@@ -56,11 +56,14 @@ export default function Cart() {
     )
   }
 
-  const submitCoupon = (e) => {
+  const submitCoupon = async (e) => {
     e.preventDefault()
-    if (!code.trim()) return setMsg({ ok: false, text: 'Enter a coupon code first.' })
-    if (applyCoupon(code)) { setMsg({ ok: true, text: 'Coupon applied - 10% off your items!' }); setCode('') }
-    else setMsg({ ok: false, text: 'That coupon code is not valid.' })
+    if (!code.trim()) return setMsg({ ok: false, text: t('cart.codeFirst', 'Enter a coupon code first.') })
+    try {
+      const { percent } = await applyCoupon(code)
+      setMsg({ ok: true, text: t('cart.applied', '{p}% off your items.', { p: percent }) })
+      setCode('')
+    } catch (err) { setMsg({ ok: false, text: err.message }) }
   }
 
 
@@ -110,16 +113,16 @@ export default function Cart() {
               <label htmlFor="coupon" className="form-label small fw-semibold"><FaTag aria-hidden="true" /> {t('cart.coupon', 'Coupon code')}</label>
               {coupon ? (
                 <div className="d-flex justify-content-between align-items-center bg-success-subtle rounded-4 p-2 ps-3">
-                  <span><strong>{coupon}</strong> applied</span>
-                  <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => { removeCoupon(); setMsg(null) }}>Remove</button>
+                  <span><strong>{coupon.code}</strong> {t('cart.added', 'added')}</span>
+                  <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => { removeCoupon(); setMsg(null) }}>{t('cart.remove', 'Remove')}</button>
                 </div>
               ) : (
                 <div className="input-group">
-                  <input id="coupon" className="form-control" style={{ borderRadius: '1rem 0 0 1rem' }} value={code} onChange={(e) => setCode(e.target.value)} placeholder="SCOOP10" autoComplete="off" aria-describedby="coupon-msg" />
+                  <input id="coupon" className="form-control" style={{ borderRadius: '1rem 0 0 1rem' }} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" aria-describedby="coupon-msg" />
                   <button className="btn btn-scoop" style={{ borderRadius: '0 1rem 1rem 0' }} type="submit">{t('cart.apply', 'Apply')}</button>
                 </div>
               )}
-              <span id="coupon-msg" role="status" className={`small d-block mt-1 ${msg?.ok ? 'text-success' : 'invalid-msg'}`}>{msg?.text}</span>
+              <span id="coupon-msg" role="status" className={`small d-block mt-1 ${msg?.ok && !totals.short ? 'text-success' : 'invalid-msg'}`}>{totals.short ? t('cart.short', 'Add items worth {n} more to use this coupon.', { n: formatINR(totals.short) }) : msg?.text}</span>
             </form>
 
             <OrderSummary totals={totals} coupon={coupon} />

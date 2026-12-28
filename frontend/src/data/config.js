@@ -15,11 +15,6 @@ export const TOPPINGS = [
 
 export const DELIVERY_FEE = 49
 export const FREE_DELIVERY_ABOVE = 499
-export const COUPONS = {
-  SCOOP10: { percent: 10, label: '10% off your items' },
-  RAIN10: { percent: 10, label: 'Rainy-day offer: 10% off your items' },
-  XMAS10: { percent: 10, label: 'Christmas offer: 10% off your items' },
-}
 export const MAX_QTY = 10
 export const STORAGE_KEY = 'scoopy-delight:cart:v1'
 

@@ -11,7 +11,7 @@ const ROUTE_TIPS = {
   '/': 'Hi, I’m Scoop! Want to build your own sundae?',
   '/menu': 'Psst… Mango Sorbet is our top-rated scoop!',
   '/build': 'Mix and match any flavours you like!',
-  '/cart': 'Use code SCOOP10 for 10% off!',
+  '/cart': 'Got a coupon code? Type it in before you check out.',
   '/checkout': 'Almost there! Just your details to go.',
   '/wishlist': 'Your favourites are waiting for a scoop.',
 }

@@ -13,10 +13,11 @@ import { downloadInvoice } from '../utils/invoice'
 import { AdminSkeleton } from '../components/Skeleton'
 import Receipt from '../components/Receipt'
 import ThemedSelect from '../components/ThemedSelect'
+import AdminCoupons from '../components/AdminCoupons'
 import ThemesAdmin from '../components/ThemesAdmin'
 import { useToast } from '../context/ToastContext'
 
-const TABS = [['overview', 'Overview'], ['orders', 'Orders'], ['menu', 'Menu'], ['customers', 'Customers'], ['themes', 'Themes'], ['activity', 'Activity']]
+const TABS = [['overview', 'Overview'], ['orders', 'Orders'], ['menu', 'Menu'], ['coupons', 'Coupons'], ['customers', 'Customers'], ['themes', 'Themes'], ['activity', 'Activity']]
 const STATUS = [...STAGES.map((s) => ({ id: s.id, label: s.label })), { id: 'cancelled', label: 'Cancelled' }]
 const statusOf = statusId
 const STATUS_OPTS = STATUS.map((s) => ({ id: s.id, label: s.label, pill: s.id }))
@@ -57,6 +58,7 @@ export default function Admin() {
       {tab === 'overview' && <Overview send={send} />}
       {tab === 'orders' && <Orders send={send} />}
       {tab === 'menu' && <MenuTab />}
+      {tab === 'coupons' && <AdminCoupons />}
       {tab === 'customers' && <Customers />}
       {tab === 'themes' && <ThemesAdmin log={log} />}
       {tab === 'activity' && <Activity />}

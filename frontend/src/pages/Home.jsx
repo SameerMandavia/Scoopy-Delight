@@ -9,12 +9,13 @@ import ProductCard from '../components/ProductCard'
 import CustomerReviews from '../components/CustomerReviews'
 import { FLAVOURS } from '../data/flavours'
 import { CATEGORIES } from '../data/categories'
-import { COUPONS } from '../data/config'
+import useOffer from '../hooks/useOffer'
 import { useAuth } from '../context/AuthContext'
 import { useT } from '../context/LanguageContext'
 import { formatINR } from '../utils/pricing'
 
 export default function Home() {
+  const offer = useOffer('SCOOP10')
   const { t } = useT()
   const { isAdmin } = useAuth()
   const bestsellers = FLAVOURS.filter((f) => f.bestseller).slice(0, 4)
@@ -54,10 +55,10 @@ export default function Home() {
         </ul>
       </Container>
 
-      {!isAdmin && (
+      {!isAdmin && offer && (
         <section className="offer" aria-labelledby="offer-title">
           <Container>
-            <h2 id="offer-title">{t('home.offer', '{p}% off with code {code}', { p: COUPONS.SCOOP10.percent, code: 'SCOOP10' })}</h2>
+            <h2 id="offer-title">{t('home.offer', '{p}% off with code {code}', { p: offer.percent, code: offer.code })}</h2>
             <p className="mb-0">{t('home.offerHow', 'Type it in your cart before you check out.')}</p>
           </Container>
         </section>

@@ -1,5 +1,5 @@
 import { getFlavour } from '../data/flavours'
-import { SIZES, TOPPINGS, COUPONS, DELIVERY_FEE, FREE_DELIVERY_ABOVE } from '../data/config'
+import { SIZES, TOPPINGS, DELIVERY_FEE, FREE_DELIVERY_ABOVE } from '../data/config'
 
 export const CUSTOM_ID = 'custom-sundae'
 
@@ -25,13 +25,14 @@ export const unitPrice = (basePrice, sizeId, toppingIds = []) => {
 export const makeKey = (flavourId, sizeId, toppingIds = [], scoopIds = []) =>
   [flavourId, sizeId, [...toppingIds].sort().join('+'), [...scoopIds].sort().join('+')].join('|')
 
-export const calcTotals = (lines, couponCode) => {
+/** coupon: { code, percent, minOrder } from the server, or null. `short` = rupees missing to the coupon's minimum order. */
+export const calcTotals = (lines, coupon) => {
   const subtotal = lines.reduce((s, l) => s + l.unit * l.qty, 0)
-  const coupon = couponCode ? COUPONS[couponCode] : null
-  const discount = coupon ? Math.round((subtotal * coupon.percent) / 100) : 0
+  const short = coupon ? Math.max(0, coupon.minOrder - subtotal) : 0
+  const discount = coupon && !short ? Math.round((subtotal * coupon.percent) / 100) : 0
   const afterDiscount = subtotal - discount
   const delivery = subtotal === 0 || afterDiscount > FREE_DELIVERY_ABOVE ? 0 : DELIVERY_FEE
-  return { subtotal, discount, afterDiscount, delivery, total: afterDiscount + delivery }
+  return { subtotal, discount, afterDiscount, delivery, short, total: afterDiscount + delivery }
 }
 
 /** Scoop points: at most half the items' price. Only a preview, the server decides. */

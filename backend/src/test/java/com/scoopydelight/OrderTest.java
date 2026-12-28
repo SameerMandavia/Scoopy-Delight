@@ -318,4 +318,52 @@ class OrderTest extends IntegrationTest {
         assertThat(points(asha).get("balance").asInt()).isZero();
         assertThat(orderCount()).isEqualTo(2);
     }
+
+    private int saveCoupon(String token, String code, Map<String, Object> rules) throws Exception {
+        return mvc.perform(post("/api/admin/coupons").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                .content(body(Map.of("code", code, "rules", rules)))).andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    void couponRulesAreEnforcedByTheServer() throws Exception {
+        String admin = admin();
+        assertThat(saveCoupon(admin, "big20", Map.of("percent", 20, "active", true, "minOrder", 200))).isEqualTo(201);
+        assertThat(saveCoupon(admin, "BIG20", Map.of("percent", 20, "active", true, "minOrder", 0))).isEqualTo(409);
+        assertThat(saveCoupon(admin, "OLD", Map.of("percent", 20, "active", true, "minOrder", 0, "expiresOn", "2020-01-01"))).isEqualTo(400);
+        assertThat(saveCoupon(admin, "ALL", Map.of("percent", 100, "active", true, "minOrder", 0))).isEqualTo(400);
+        assertThat(saveCoupon(customer("asha@example.com"), "MINE", Map.of("percent", 90, "active", true, "minOrder", 0))).isEqualTo(403);
+        mvc.perform(get("/api/coupons/big20")).andExpect(jsonPath("$.percent").value(20)).andExpect(jsonPath("$.used").doesNotExist());
+
+        var small = cart(item("mint-chip", "small", 1)); // 109: below the minimum
+        small.put("coupon", "BIG20");
+        assertThat(place(null, UUID.randomUUID(), small).getResponse().getStatus()).isEqualTo(400);
+        var enough = cart(item("mint-chip", "small", 2));
+        enough.put("coupon", "BIG20");
+        assertThat(order(null, enough).get("discount").asInt()).isEqualTo(44);
+
+        for (String change : List.of("expires_on = current_date - 2", "expires_on = null, active = false")) {
+            jdbc.execute("update coupons set " + change + " where code = 'BIG20'");
+            assertThat(place(null, UUID.randomUUID(), enough).getResponse().getStatus()).as(change).isEqualTo(400);
+            mvc.perform(get("/api/coupons/BIG20")).andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
+    void theLastCouponUseGoesToOneOrderAndComesBackWhenCancelled() throws Exception {
+        String admin = admin();
+        saveCoupon(admin, "ONCE", Map.of("percent", 50, "active", true, "minOrder", 0, "usageLimit", 1));
+        var cart = cart(item("mint-chip", "small", 1));
+        cart.put("coupon", "ONCE");
+
+        assertThat(together(List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()), cart)).containsExactly(201, 409, 409);
+        assertThat(stockOf("mint-chip")).isEqualTo(39);
+        mvc.perform(get("/api/coupons/ONCE")).andExpect(status().isConflict());
+        // editing keeps the count
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/admin/coupons/ONCE").header("Authorization", admin)
+                .contentType(MediaType.APPLICATION_JSON).content(body(Map.of("percent", 40, "active", true, "minOrder", 0, "usageLimit", 1))))
+                .andExpect(jsonPath("$[0].percent").value(40)).andExpect(jsonPath("$[0].used").value(1));
+
+        setStatus(admin, jdbc.queryForObject("select code from orders", String.class), "CANCELLED", 200);
+        order(null, cart);
+    }
 }

@@ -4,6 +4,7 @@ import com.scoopydelight.activity.ActivityService;
 import com.scoopydelight.catalogue.StockService;
 import com.scoopydelight.common.ApiException;
 import com.scoopydelight.common.PageResponse;
+import com.scoopydelight.coupon.CouponService;
 import com.scoopydelight.notification.Notifications;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
 import com.scoopydelight.points.PointsService;
@@ -37,8 +38,10 @@ public class AdminOrderService {
     private final Notifications notifications;
     private final SlotService slots;
     private final PointsService points;
+    private final CouponService coupons;
 
-    AdminOrderService(OrderRepository orders, StockService stock, ActivityService activity, Notifications notifications, SlotService slots, PointsService points) {
+    AdminOrderService(OrderRepository orders, StockService stock, ActivityService activity, Notifications notifications, SlotService slots, PointsService points, CouponService coupons) {
+        this.coupons = coupons;
         this.points = points;
         this.slots = slots;
         this.notifications = notifications;
@@ -81,6 +84,7 @@ public class AdminOrderService {
         var done = new ArrayList<CustomerOrder>();
         var restock = new TreeMap<String, Integer>();
         var freed = new ArrayList<Instant>();
+        var couponUses = new ArrayList<String>();
         for (CustomerOrder order : found) {
             if (order.getStatus() == next) {
                 continue;
@@ -94,6 +98,9 @@ public class AdminOrderService {
             done.add(order);
             notifications.add(order.getUserId(), order.getCode(), next.name().toLowerCase(Locale.ROOT));
             if (next == OrderStatus.CANCELLED && !order.isSample()) {
+                if (order.getCouponCode() != null) {
+                    couponUses.add(order.getCouponCode());
+                }
                 if (order.getSlotStart() != null) {
                     freed.add(order.getSlotStart());
                 }
@@ -112,6 +119,7 @@ public class AdminOrderService {
             }
         });
         slots.release(freed);
+        coupons.giveBack(couponUses);
         stock.putBack(restock);
         if (!changed.isEmpty()) {
             activity.log(actor, "Marked " + String.join(", ", changed) + " as " + next.label());
