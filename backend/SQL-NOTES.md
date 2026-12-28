@@ -71,3 +71,13 @@ Try it: `SELECT flavour_id, count(*), avg(rating) FROM reviews GROUP BY flavour_
 - **`SELECT ... FOR UPDATE`** on the user's row makes two changes by the same user wait for each other. Without it, two requests could both see 9 addresses and both add a 10th.
 - Every query has `AND user_id = ?`. That is the security check: a guessed id of someone else's address matches 0 rows.
 - Orders keep their own copy of the address, so editing one never changes an old order.
+
+## V13: delivery slots
+- `orders.slot_start` is `NULL` for "deliver now". `delivery_slots` keeps one counter per booked hour.
+- **Never overbooked** (`SlotService.book`): insert, or add one *only if there is room*, in a single statement.
+```sql
+INSERT INTO delivery_slots AS s (slot_start, booked) VALUES (:start, 1)
+ON CONFLICT (slot_start) DO UPDATE SET booked = s.booked + 1 WHERE s.booked < :capacity;
+```
+  0 rows changed = the slot is full. `SELECT count(*)` first and `INSERT` later would let two people take the last place.
+- Cancelling an order gives its place back. The limit is `SLOT_CAPACITY` in `.env` (8 if missing).

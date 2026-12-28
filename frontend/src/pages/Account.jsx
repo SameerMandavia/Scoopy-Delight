@@ -11,6 +11,7 @@ import Addresses from '../components/Addresses'
 import EmptyState from '../components/EmptyState'
 import { useT } from '../context/LanguageContext'
 import { formatINR } from '../utils/pricing'
+import { slotLabel } from '../utils/slots'
 import { getFlavour } from '../data/flavours'
 
 export default function Account() {
@@ -64,7 +65,7 @@ export default function Account() {
                   <strong className="fs-5">{o.items.map((it) => `${it.qty} × ${it.name}`).join(', ')}</strong>
                   <span className={`status-pill s-${o.status}`}>{st.cancelled ? t('st.cancelled', 'Cancelled') : t(`st.${o.status}`, STAGES[st.idx].label)}</span>
                 </div>
-                <p className="text-soft mb-2">{formatINR(o.total)}, {new Date(o.placedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}<br />{t('track.order', 'Order {code}', { code: o.id })}</p>
+                <p className="text-soft mb-2">{formatINR(o.total)}, {new Date(o.placedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}<br />{t('track.order', 'Order {code}', { code: o.id })}{o.slotStart && !st.done && <><br />{t('slot.arrives', 'Delivery time:')} {slotLabel(o.slotStart)}</>}</p>
                 <div className="d-flex gap-2 flex-wrap">
                   <Link to={`/track/${o.id}`} className={`btn ${st.done ? 'btn-outline-scoop' : 'btn-scoop'}`}>{st.done ? t('acc.view', 'View order') : t('track.button', 'Track order')}</Link>
                   <button type="button" className="btn btn-outline-scoop" onClick={() => reorder(o)}>{t('acc.again', 'Order again')}</button>

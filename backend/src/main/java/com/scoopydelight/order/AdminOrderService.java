@@ -6,6 +6,7 @@ import com.scoopydelight.common.ApiException;
 import com.scoopydelight.common.PageResponse;
 import com.scoopydelight.notification.Notifications;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
+import com.scoopydelight.slot.SlotService;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -32,8 +33,10 @@ public class AdminOrderService {
     private final StockService stock;
     private final ActivityService activity;
     private final Notifications notifications;
+    private final SlotService slots;
 
-    AdminOrderService(OrderRepository orders, StockService stock, ActivityService activity, Notifications notifications) {
+    AdminOrderService(OrderRepository orders, StockService stock, ActivityService activity, Notifications notifications, SlotService slots) {
+        this.slots = slots;
         this.notifications = notifications;
         this.orders = orders;
         this.stock = stock;
@@ -72,6 +75,7 @@ public class AdminOrderService {
         }
         var changed = new ArrayList<String>();
         var restock = new TreeMap<String, Integer>();
+        var freed = new ArrayList<Instant>();
         for (CustomerOrder order : found) {
             if (order.getStatus() == next) {
                 continue;
@@ -84,12 +88,16 @@ public class AdminOrderService {
             changed.add(order.getCode());
             notifications.add(order.getUserId(), order.getCode(), next.name().toLowerCase(Locale.ROOT));
             if (next == OrderStatus.CANCELLED && !order.isSample()) {
+                if (order.getSlotStart() != null) {
+                    freed.add(order.getSlotStart());
+                }
                 for (OrderItem item : order.getItems()) {
                     var ids = item.getFlavourId() == null ? item.getScoops() : List.of(item.getFlavourId());
                     ids.forEach(id -> restock.merge(id, item.getQty(), Integer::sum));
                 }
             }
         }
+        slots.release(freed);
         stock.putBack(restock);
         if (!changed.isEmpty()) {
             activity.log(actor, "Marked " + String.join(", ", changed) + " as " + next.label());
@@ -134,7 +142,7 @@ public class AdminOrderService {
             orders.save(new CustomerOrder(OrderService.newCode(), null, UUID.randomUUID(), "sample", names[i % names.length],
                     "9876543210", "12 Sample Street, Demo Town", "560001", Pricing.totals(unit * qty, 0), null,
                     i % 11 == 5 ? OrderStatus.CANCELLED : OrderStatus.DELIVERED, true,
-                    Instant.now().minus(i % 7, ChronoUnit.DAYS).minus(i, ChronoUnit.HOURS), List.of(item)));
+                    Instant.now().minus(i % 7, ChronoUnit.DAYS).minus(i, ChronoUnit.HOURS), null, List.of(item)));
         }
         activity.log(actor, "Added 24 sample orders");
     }

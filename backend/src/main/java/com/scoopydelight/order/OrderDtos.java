@@ -32,6 +32,7 @@ public final class OrderDtos {
             @NotNull @Pattern(regexp = "[1-9]\\d{5}", message = "Enter a valid 6-digit PIN code.") String pin,
             @Size(max = 20) String coupon,
             Integer expectedTotal,
+            Instant slotStart, // null = deliver now
             @NotEmpty(message = "Your cart is empty.") @Size(max = 30) List<@Valid @NotNull ItemRequest> items) {
     }
 
@@ -44,18 +45,18 @@ public final class OrderDtos {
 
     public record OrderResponse(String code, OrderStatus status, Instant placedAt, String customerName, String phone,
             String address, String pin, int subtotal, int discount, int delivery, int total, String coupon,
-            boolean sample, UUID userId, List<ItemResponse> items) {
+            boolean sample, UUID userId, Instant slotStart, List<ItemResponse> items) {
         static OrderResponse of(CustomerOrder o) {
             return new OrderResponse(o.getCode(), o.getStatus(), o.getPlacedAt(), o.getCustomerName(), o.getPhone(),
                     o.getAddress(), o.getPin(), o.getSubtotal(), o.getDiscount(), o.getDelivery(), o.getTotal(),
-                    o.getCouponCode(), o.isSample(), o.getUserId(), o.getItems().stream().map(ItemResponse::of).toList());
+                    o.getCouponCode(), o.isSample(), o.getUserId(), o.getSlotStart(), o.getItems().stream().map(ItemResponse::of).toList());
         }
 
         /** For someone who only knows the order number: no phone, no address, first name only. */
         static OrderResponse limited(CustomerOrder o) {
             return new OrderResponse(o.getCode(), o.getStatus(), o.getPlacedAt(), o.getCustomerName().split("\\s+")[0], null,
                     null, o.getPin(), o.getSubtotal(), o.getDiscount(), o.getDelivery(), o.getTotal(),
-                    o.getCouponCode(), o.isSample(), null, o.getItems().stream().map(ItemResponse::of).toList());
+                    o.getCouponCode(), o.isSample(), null, o.getSlotStart(), o.getItems().stream().map(ItemResponse::of).toList());
         }
     }
 

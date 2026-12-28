@@ -217,6 +217,11 @@ body:has(.sticky-add) .toast-host { bottom: calc(150px + env(safe-area-inset-bot
 .opt-lines { justify-content: flex-start; align-items: flex-start; gap: .75rem; padding: .7rem .9rem; line-height: 1.4; text-align: left; overflow-wrap: anywhere; }
 .opt-lines strong { font-weight: 700; }
 
+.slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: .5rem; }
+.slot { justify-content: center; min-height: 48px; padding: .35rem .5rem; text-align: center; line-height: 1.2; }
+.slot small { display: block; color: var(--sd-ink-soft); }
+.slot:has(input:disabled) { border-style: dashed; background: none; color: var(--sd-ink-soft); cursor: not-allowed; }
+
 /* about, contact */
 .about-top { display: grid; gap: 1.5rem; padding-block: 2rem; }
 .about-top img { width: 100%; max-height: 380px; object-fit: cover; border-radius: 1.25rem; }

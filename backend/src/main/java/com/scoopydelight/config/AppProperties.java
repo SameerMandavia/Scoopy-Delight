@@ -1,5 +1,6 @@
 package com.scoopydelight.config;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.Duration;
@@ -17,5 +18,6 @@ public record AppProperties(
         boolean cookieSecure,
         List<String> corsOrigins,
         String adminEmail,
-        String adminPassword) {
+        String adminPassword,
+        @Min(value = 1, message = "SLOT_CAPACITY must be 1 or more.") int slotCapacity) {
 }

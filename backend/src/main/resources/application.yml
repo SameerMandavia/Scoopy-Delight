@@ -43,3 +43,4 @@ app:
   cors-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:4173}
   admin-email: ${ADMIN_EMAIL:admin@scoopy.demo}
   admin-password: ${ADMIN_PASSWORD:}
+  slot-capacity: ${SLOT_CAPACITY:8}   # orders per one-hour delivery slot

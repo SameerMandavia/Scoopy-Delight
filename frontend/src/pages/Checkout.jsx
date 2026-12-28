@@ -11,6 +11,8 @@ import { useToast } from '../context/ToastContext'
 import { useCart } from '../context/CartContext'
 import { useSound } from '../context/SoundContext'
 import Field from '../components/Field'
+import DeliveryTime from '../components/DeliveryTime'
+import { slotLabel } from '../utils/slots'
 import DeliveryFields from '../components/DeliveryFields'
 import useApi from '../hooks/useApi'
 import { api } from '../utils/api'
@@ -46,6 +48,9 @@ export default function Checkout() {
   const [errors, setErrors] = useState({})
   const saved = useApi(user ? '/me/addresses' : null).data ?? NONE
   const [picked, setPicked] = useState(null) // id of a saved address, or null for the form
+  const { data: slots, reload: reloadSlots } = useApi('/slots')
+  const [slot, setSlot] = useState(null) // see DeliveryTime
+  const [slotError, setSlotError] = useState('')
   const [keep, setKeep] = useState(false)
   const [label, setLabel] = useState('Home')
   const canSave = !!user && saved.length < 10
@@ -81,7 +86,7 @@ export default function Checkout() {
         </motion.div>
         <h1 className="display-6">{t('co.placed', 'Order placed!')}</h1>
         <p className="visually-hidden" role="status">Your order {order.id} has been placed.</p>
-        <p className="text-soft">Thank you, {order.name}. Your order <strong>{order.id}</strong> of {formatINR(order.total)} will reach {order.address} ({order.pin}) in about 30 minutes.</p>
+        <p className="text-soft">Thank you, {order.name}. Your order <strong>{order.id}</strong> of {formatINR(order.total)} will reach {order.address} ({order.pin}) {order.slotStart ? <>on <strong>{slotLabel(order.slotStart)}</strong></> : 'in about 30 minutes'}.</p>
         <p className="small text-soft">This is a demo - no real payment was taken.</p>
         <div className="text-start mb-2"><Receipt order={order} /></div>
         <p className="small text-soft mb-4">“Download invoice” opens your print window. Choose <strong>Save as PDF</strong> to keep a copy.</p>
@@ -114,10 +119,14 @@ export default function Checkout() {
     setErrors(errs)
     const first = Object.keys(errs)[0]
     if (first) return formRef.current.querySelector(`[name="${first}"]`)?.focus()
+    if (slot === '') {
+      setSlotError(t('slot.pick', 'Please pick a delivery time.'))
+      return formRef.current.querySelector('[name="slot"]:not(:disabled)')?.focus()
+    }
     // no prices are sent; expectedTotal lets the server tell us if ours is out of date
     const body = {
       customerName: values.name.trim(), phone: values.phone, address: values.address.trim(), pin: values.pin,
-      coupon: coupon || null, expectedTotal: totals.total,
+      coupon: coupon || null, expectedTotal: totals.total, slotStart: slot,
       items: lines.map((l) => ({ flavourId: l.id, size: l.size, qty: l.qty, toppings: l.toppings, scoops: l.scoops ?? [] })),
     }
     // the same order sent again (double click, retry after a lost reply) reuses the key; a changed one gets a new key
@@ -140,6 +149,7 @@ export default function Checkout() {
     } catch (err) {
       setFormError(err.errors ? Object.values(err.errors).join(' ') : err.message)
       refresh()
+      if (slot && err.message.includes('delivery time')) { setSlot(''); reloadSlots() } // it just filled up
     } finally {
       setBusy(false)
     }
@@ -171,6 +181,7 @@ export default function Checkout() {
                 {keep && <Field id="label" label={t('adr.label', 'Address name')}><input id="label" className="form-control" maxLength={30} value={label} onChange={(e) => setLabel(e.target.value)} /></Field>}
               </>}
             </>}
+            <DeliveryTime slots={slots ?? NONE} value={slot} error={slotError} onChange={(v) => { setSlot(v); setSlotError('') }} />
             <p className="small text-soft">{t('co.pay', 'Payment: pay on delivery (demo only - no real payment).')}</p>
             {formError && <p ref={errRef} className="form-problem" role="alert">{formError}</p>}
             <button ref={payRef} type="submit" className="btn btn-scoop btn-lg w-100" disabled={busy}>{busy ? t('co.busy', 'Placing your order…') : `${t('co.place', 'Place order')} ${formatINR(totals.total)}`}</button>

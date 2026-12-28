@@ -10,6 +10,7 @@ import useApi from '../hooks/useApi'
 import LoadError from '../components/LoadError'
 import { formatINR, getSize } from '../utils/pricing'
 import { TrackSkeleton } from '../components/Skeleton'
+import { slotLabel } from '../utils/slots'
 import RateOrder from '../components/RateOrder'
 import { useT } from '../context/LanguageContext'
 import { useSound } from '../context/SoundContext'
@@ -82,6 +83,7 @@ export default function TrackOrder() {
         <h1>{t(`st.${stage.id}`, stage.label)}</h1>
         <p className="fs-5 mb-0">{t(`st.${stage.id}.t`, stage.text)}</p>
         {!state.done && <p className="mb-0"><strong>{t('track.next', 'Next:')}</strong> {t(`st.${STAGES[state.idx + 1].id}`, STAGES[state.idx + 1].label)}. {t('track.auto', 'This page updates by itself.')}</p>}
+        {!state.done && order.slotStart && <p className="mb-0"><strong>{t('slot.arrives', 'Delivery time:')}</strong> {slotLabel(order.slotStart)}</p>}
         <p className="visually-hidden" role="status">{t(`st.${stage.id}`, stage.label)}</p>
         <div className={`track-road${xmas ? ' xmas' : rainy ? ' rainy' : ''}`} aria-hidden="true">
           <div className="track-fill" style={{ width: `${road * 100}%` }} />

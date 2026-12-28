@@ -212,4 +212,40 @@ class OrderTest extends IntegrationTest {
                 .header("Authorization", admin)).andExpect(status().isNoContent());
         assertThat(orderCount()).isZero();
     }
+
+    private JsonNode lastSlot() throws Exception {
+        JsonNode slots = read(mvc.perform(get("/api/slots")).andExpect(status().isOk()).andReturn());
+        return slots.get(slots.size() - 1);
+    }
+
+    @Test
+    void aSlotNeverTakesMoreOrdersThanItsLimit() throws Exception {
+        String start = lastSlot().get("start").asText();
+        int limit = lastSlot().get("left").asInt();
+        jdbc.update("insert into delivery_slots values (?::timestamptz, ?)", start, limit - 1); // one place left
+        var cart = cart(item("mint-chip", "small", 1));
+        cart.put("slotStart", start);
+
+        assertThat(together(List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()), cart)).containsExactly(201, 409, 409);
+        assertThat(lastSlot().get("left").asInt()).isZero();
+        assertThat(orderCount()).isEqualTo(1);
+        assertThat(stockOf("mint-chip")).isEqualTo(39);
+
+        String code = jdbc.queryForObject("select code from orders", String.class);
+        mvc.perform(get("/api/orders/" + code)).andExpect(jsonPath("$.slotStart").value(start));
+        String admin = admin();
+        setStatus(admin, code, "CANCELLED", 200);
+        setStatus(admin, code, "CANCELLED", 200); // the place comes back once
+        assertThat(lastSlot().get("left").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void madeUpDeliveryTimesAreRefused() throws Exception {
+        for (String start : List.of("2020-01-01T06:00:00Z", "2099-01-01T06:00:00Z", lastSlot().get("start").asText().replace(":30:00Z", ":31:00Z"))) {
+            var cart = cart(item("mint-chip", "small", 1));
+            cart.put("slotStart", start);
+            assertThat(place(null, UUID.randomUUID(), cart).getResponse().getStatus()).as(start).isEqualTo(409);
+        }
+        assertThat(orderCount()).isZero();
+    }
 }

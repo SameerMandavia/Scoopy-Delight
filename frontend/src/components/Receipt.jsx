@@ -1,3 +1,4 @@
+import { slotLabel } from '../utils/slots'
 import { formatINR, getSize } from '../utils/pricing'
 
 /** Printable order receipt. On screen it is a normal card; `window.print()` prints only `.receipt` (see theme.css). */
@@ -12,7 +13,7 @@ export default function Receipt({ order, hiddenOnScreen = false }) {
         <div><strong className="fs-5">Scoopy Delight</strong><div className="small text-soft">Order receipt</div></div>
         <div className="text-end small"><strong>{order.id}</strong><div>{new Date(order.placedAt).toLocaleString('en-IN')}</div></div>
       </div>
-      <p className="small mb-2">{order.name}{order.phone ? ` · ${order.phone}` : ''}<br />{order.address}, PIN {order.pin}</p>
+      <p className="small mb-2">{order.name}{order.phone ? ` · ${order.phone}` : ''}<br />{order.address}, PIN {order.pin}{order.slotStart && <><br />Delivery time: {slotLabel(order.slotStart)}</>}</p>
       <table className="receipt-table small w-100">
         <thead><tr><th scope="col" className="text-start">Item</th><th scope="col">Qty</th><th scope="col" className="text-end">Amount</th></tr></thead>
         <tbody>

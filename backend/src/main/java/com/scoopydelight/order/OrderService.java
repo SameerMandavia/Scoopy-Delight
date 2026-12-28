@@ -9,6 +9,7 @@ import com.scoopydelight.notification.Notifications;
 import com.scoopydelight.order.OrderDtos.ItemRequest;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
 import com.scoopydelight.order.OrderDtos.PlaceOrderRequest;
+import com.scoopydelight.slot.SlotService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -44,11 +45,13 @@ public class OrderService {
     private final CouponRepository coupons;
     private final StockService stock;
     private final Notifications notifications;
+    private final SlotService slots;
     private final ObjectMapper json;
     private final TransactionTemplate tx;
 
     OrderService(OrderRepository orders, CouponRepository coupons, StockService stock, ObjectMapper json,
-            PlatformTransactionManager txManager, Notifications notifications) {
+            PlatformTransactionManager txManager, Notifications notifications, SlotService slots) {
+        this.slots = slots;
         this.notifications = notifications;
         this.orders = orders;
         this.coupons = coupons;
@@ -148,7 +151,11 @@ public class OrderService {
         // save first: a duplicate request stops here on the unique key, before it can touch stock
         CustomerOrder order = orders.saveAndFlush(new CustomerOrder(newCode(), userId, key, hash,
                 request.customerName().trim(), request.phone(), request.address().trim(), request.pin(), totals,
-                couponCode, OrderStatus.PLACED, false, Instant.now(), items));
+                couponCode, OrderStatus.PLACED, false, Instant.now(), request.slotStart(), items));
+        // always in this order (slot, then stock), here and when cancelling, so transactions cannot deadlock
+        if (request.slotStart() != null) {
+            slots.book(request.slotStart());
+        }
         stock.take(units, id -> menu.get(id).name());
         notifications.add(userId, order.getCode(), "placed");
         return OrderResponse.of(order);

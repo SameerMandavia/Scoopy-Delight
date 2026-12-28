@@ -23,6 +23,7 @@ export const toOrder = (o) => ({
   delivery: o.delivery,
   total: o.total,
   coupon: o.coupon ?? null,
+  slotStart: o.slotStart ?? null, // null = deliver now
   sample: !!o.sample,
   userId: o.userId ?? null,
   items: o.items,

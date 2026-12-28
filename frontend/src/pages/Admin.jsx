@@ -8,6 +8,7 @@ import useApi from '../hooks/useApi'
 import LoadError from '../components/LoadError'
 import { STAGES, statusId, toOrder } from '../utils/orders'
 import { formatINR, getSize } from '../utils/pricing'
+import { slotLabel } from '../utils/slots'
 import { downloadInvoice } from '../utils/invoice'
 import { AdminSkeleton } from '../components/Skeleton'
 import Receipt from '../components/Receipt'
@@ -246,6 +247,7 @@ function Orders({ send }) {
                       <button type="button" className="btn btn-link p-0 fw-semibold" onClick={() => setOpenId(o.id)} aria-haspopup="dialog" aria-label={`View details for order ${o.id}`}>{o.id}</button>
                       {o.sample && <span className="tag ms-1">sample</span>}
                       <div className="small text-soft fw-normal">{new Date(o.placedAt).toLocaleString()}</div>
+                      {o.slotStart && <div className="small">Deliver {slotLabel(o.slotStart)}</div>}
                     </th>
                     <td data-label="Customer">{o.name}<div className="small text-soft">{o.phone ?? ''}</div></td>
                     <td data-label="Items">{o.items.map((i) => `${i.qty}× ${i.name}`).join(', ')}</td>
@@ -272,6 +274,7 @@ function Orders({ send }) {
               <dl className="mb-3 small">
                 <dt>Customer</dt><dd>{open.name} · {open.phone ?? 'no phone'}</dd>
                 <dt>Placed</dt><dd>{new Date(open.placedAt).toLocaleString()}</dd>
+                <dt>Delivery time</dt><dd>{open.slotStart ? slotLabel(open.slotStart) : 'As soon as possible'}</dd>
                 <dt>Delivery address</dt><dd className="mb-0">{open.address}, PIN {open.pin}</dd>
               </dl>
               <h3 className="h6">Items</h3>

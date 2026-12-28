@@ -56,4 +56,5 @@ export const HI = {
   'adr.title': 'सेव किए पते', 'adr.none': 'अगली बार जल्दी ऑर्डर करने के लिए पता सेव करें।', 'adr.add': 'पता जोड़ें', 'adr.new': 'नया पता', 'adr.edit': 'पता बदलें', 'adr.editBtn': 'बदलें', 'adr.delete': 'हटाएँ', 'adr.default': 'मुख्य',
   'adr.label': 'पते का नाम', 'adr.labelHint': 'घर, ऑफ़िस…', 'adr.makeDefault': 'इसे मुख्य पता बनाएँ', 'adr.save': 'पता सेव करें', 'adr.cancel': 'रद्द करें', 'adr.removed': '{name} हटा दिया गया।', 'adr.undo': 'वापस लाएँ',
   'adr.pick': 'कहाँ पहुँचाएँ?', 'adr.other': 'दूसरा पता', 'adr.keep': 'यह पता अगली बार के लिए सेव करें',
+  'slot.when': 'कब पहुँचाएँ?', 'slot.now': 'अभी', 'slot.nowText': 'लगभग 30 मिनट में', 'slot.later': 'समय चुनें', 'slot.day': 'दिन', 'slot.today': 'आज', 'slot.tomorrow': 'कल', 'slot.full': 'भर गया', 'slot.left': '{n} बाकी', 'slot.arrives': 'डिलीवरी का समय:', 'slot.pick': 'डिलीवरी का समय चुनें।',
 }
