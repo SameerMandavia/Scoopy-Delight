@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Container, Row, Col } from 'react-bootstrap'
 import { FaCartPlus } from 'react-icons/fa'
 import QuantityStepper from '../components/QuantityStepper'
 import StickyBar from '../components/StickyBar'
 import { SizePicker, ToppingPicker, VesselPicker } from '../components/Pickers'
 import { FLAVOURS, getFlavour } from '../data/flavours'
-import { SIZES } from '../data/config'
+import { MAX_QTY, SIZES, TOPPINGS } from '../data/config'
 import { useT } from '../context/LanguageContext'
 import useStickyBuy from '../hooks/useStickyBuy'
 import { unitPrice, sundaeBase, formatINR, getSize, CUSTOM_ID } from '../utils/pricing'
@@ -14,6 +14,7 @@ import SundaeCone from '../components/SundaeCone'
 import ArButton from '../components/ArButton'
 import { sundaeImage } from '../utils/sundaeImage'
 import { useCatalog } from '../context/CatalogContext'
+import { useCart } from '../context/CartContext'
 import { useFly } from '../context/FlyContext'
 
 const START = ['vanilla-bean', 'strawberry-swirl', 'chocolate-fudge']
@@ -31,9 +32,9 @@ export default function SundaeBuilder() {
   const [chosen, setChosen] = useState(() => START.map((_, i) => fromUrl[i])) // undefined = not chosen yet
   useCatalog() // stock may change while the page is open
   const picks = fillPicks(chosen)
-  const [toppings, setToppings] = useState([])
-  const [vessel, setVessel] = useState('cone')
-  const [qty, setQty] = useState(1)
+  const [toppings, setToppings] = useState(() => TOPPINGS.map((x) => x.id).filter((id) => (params.get('toppings') ?? '').split(',').includes(id)))
+  const [vessel, setVessel] = useState(params.get('vessel') === 'cup' ? 'cup' : 'cone')
+  const [qty, setQty] = useState(() => Math.max(1, Math.min(MAX_QTY, Math.trunc(Number(params.get('qty'))) || 1)))
   const [added, setAdded] = useState(false)
   const [editing, setEditing] = useState(0) // which scoop the flavour list changes
   const previewRef = useRef(null)
@@ -41,6 +42,9 @@ export default function SundaeBuilder() {
   const stickyOn = useStickyBuy(buyRef)
   const { t, tr } = useT()
   const { addToCart } = useFly()
+  const navigate = useNavigate()
+  const { lines, removeItem } = useCart()
+  const old = lines.find((l) => l.key === params.get('change') && l.scoops) // "Change this sundae" in the cart
 
   const n = getSize(size).scoops
   const active = Math.min(editing, n - 1)
@@ -52,6 +56,7 @@ export default function SundaeBuilder() {
   const colors = scoops.map((id) => getFlavour(id).color)
 
   const add = () => {
+    if (old) { removeItem(old.key); navigate('/cart') } // the new one takes its place
     addToCart({ id: CUSTOM_ID, name: 'Custom Sundae', size, toppings, qty, scoops, vessel, sourceEl: previewRef.current, imageSrc: sundaeImage({ scoops, toppings, vessel }) })
     setAdded(true)
     setTimeout(() => setAdded(false), 1800)
@@ -111,10 +116,10 @@ export default function SundaeBuilder() {
               {qty > 1 && <div className="small text-soft">{t('cart.each', '{p} each', { p: formatINR(unit) })}</div>}
             </div>
             <QuantityStepper value={qty} onChange={setQty} />
-            <button type="button" className="btn btn-scoop btn-lg" onClick={add} disabled={soldOut >= 0}><FaCartPlus aria-hidden="true" /> {t('card.add', 'Add to Cart')}</button>
+            <button type="button" className="btn btn-scoop btn-lg" onClick={add} disabled={soldOut >= 0}><FaCartPlus aria-hidden="true" /> {old ? t('bs.save', 'Save changes') : t('card.add', 'Add to Cart')}</button>
           </div>
           <StickyBar show={stickyOn} label={t('bs.yours', 'Your sundae')} amount={unit * qty}>
-            <button type="button" className="btn btn-scoop" onClick={add} disabled={soldOut >= 0}><FaCartPlus aria-hidden="true" /> {t('card.add', 'Add to Cart')}</button>
+            <button type="button" className="btn btn-scoop" onClick={add} disabled={soldOut >= 0}><FaCartPlus aria-hidden="true" /> {old ? t('bs.save', 'Save changes') : t('card.add', 'Add to Cart')}</button>
           </StickyBar>
           {added && <p className="mt-3 mb-0 text-success fw-semibold" role="status">{t('bs.added', 'Added!')} <Link to="/cart">{t('cart.view', 'View cart')}</Link></p>}
         </Col>

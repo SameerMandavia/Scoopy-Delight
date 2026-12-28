@@ -206,6 +206,31 @@ test('builder: a chosen flavour that sells out is not changed in secret', async 
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze(); expect(violations.map((v) => v.id)).toEqual([])
   await page.getByRole('button', { name: 'Go to scoop 2' }).click(); await page.locator('.flav-chip', { hasText: 'Mango Sorbet' }).click(); await expect(page.locator('.sold-note')).toHaveCount(0); await expect(add).toBeEnabled()
 })
+test('cart: says what has sold out, stops the checkout, and lets the customer change the sundae', async ({ page }) => {
+  let gone = []; await soldOut(page, () => gone); const look = () => page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  const axe = async () => expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)).toEqual([])
+  await addFromMenu(page, 'Vanilla Bean'); await page.goto('/build?scoops=mint-chip,rose-kulfi&vessel=cup&toppings=nuts&qty=2'); await page.locator('.buy-row .btn-scoop').click()
+  await page.goto('/checkout'); await expect(payButton(page)).toBeEnabled(); await expect(page.locator('.stock-note')).toHaveCount(0)
+  gone = ['rose-kulfi']; await look(); await expect(payButton(page)).toBeDisabled(); await expect(page.locator('.stock-note')).toHaveText(/Rose Kulfi is sold out right now\./); await axe()
+  await page.locator('.form-problem').getByRole('link', { name: 'View full cart' }).click()
+  const go = page.getByRole('button', { name: 'Proceed to Checkout' }); await expect(go).toBeDisabled(); await expect(page.locator('.stock-note')).toHaveCount(1); await expect(page.getByText('Some of your items are not available.')).toBeVisible(); await axe()
+  await page.getByRole('link', { name: 'Change this sundae' }).click(); await expect(page.locator('.sold-note')).toContainText('Rose Kulfi')
+  await page.locator('.scoop-tabs button').nth(1).click(); await page.locator('.flav-chip', { hasText: 'Mango Sorbet' }).click(); await page.locator('.buy-row').getByRole('button', { name: 'Save changes' }).click()
+  await expect(page).toHaveURL(/\/cart$/); await expect(page.locator('.line-list > li')).toHaveCount(2); await expect(page.getByText('Medium · Paper cup · Mint Chip + Mango Sorbet · Crushed Nuts')).toBeVisible(); await expect(page.locator('.stock-note')).toHaveCount(0); await expect(go).toBeEnabled()
+  gone = ['vanilla-bean']; await look(); await expect(go).toBeDisabled(); await page.getByRole('button', { name: /^Remove Vanilla Bean/ }).click(); await expect(go).toBeEnabled()
+})
+test('cart: not enough left is counted over all lines; side cart too', async ({ page }) => {
+  await page.route('**/api/flavours', async (r) => { const res = await r.fetch(), json = await res.json(); json.items.find((f) => f.id === 'mint-chip').stock = 2; await r.fulfill({ response: res, json }) })
+  await addFromMenu(page, 'Mint Chip'); await page.goto('/build?scoops=mint-chip,mint-chip'); await page.locator('.buy-row .btn-scoop').click()
+  await page.getByRole('button', { name: 'View cart' }).last().click(); const side = page.locator('.cart-drawer')
+  await expect(side.locator('.stock-note')).toHaveCount(2); await expect(side.locator('.stock-note').first()).toContainText('Only 2 Mint Chip left, but your cart needs 3.'); await expect(side.getByRole('button', { name: 'Checkout' })).toBeDisabled()
+  await side.getByRole('button', { name: 'Remove Mint Chip (Small)' }).click(); await expect(side.locator('.stock-note')).toHaveCount(0); await expect(side.getByRole('link', { name: 'Checkout' })).toBeVisible()
+})
+test('checkout: when the answer got lost, the same order can be sent again even if it took the last scoops', async ({ page, watch }) => {
+  watch.allow(/orders/); let gone = [], first = true; await soldOut(page, () => gone); await addFromMenu(page, 'Mint Chip'); await page.goto('/checkout'); await fillDelivery(page)
+  await page.route('**/api/orders', async (r) => { if (r.request().method() !== 'POST' || !first) return r.fallback(); first = false; await r.fetch(); gone = ['mint-chip']; await r.abort() })
+  await payButton(page).click(); await expect(page.getByRole('alert')).toContainText('reach the shop'); await expect(payButton(page)).toBeEnabled(); await payButton(page).click(); await placed(page)
+})
 test('sundae in a cup: cart, order, order page and the shop all know it', async ({ page, browser }) => {
   await page.goto('/build'); await page.locator('.buy-row .btn-scoop').click() // first the same one in a cone
   await page.locator('.flav-chip', { hasText: 'Paper cup' }).click(); await page.locator('.buy-row .btn-scoop').click()

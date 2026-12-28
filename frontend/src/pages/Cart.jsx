@@ -7,6 +7,7 @@ import QuantityStepper from '../components/QuantityStepper'
 import EmptyState from '../components/EmptyState'
 import CheckoutSteps from '../components/CheckoutSteps'
 import Recommendations from '../components/Recommendations'
+import StockNote, { StockStop } from '../components/StockNote'
 import StickyBar from '../components/StickyBar'
 import useStickyBuy from '../hooks/useStickyBuy'
 import DeliveryProgress from '../components/DeliveryProgress'
@@ -40,7 +41,7 @@ export function OrderSummary({ totals, coupon }) {
 }
 
 export default function Cart() {
-  const { lines, totals, coupon, setQty, removeItem, applyCoupon, removeCoupon } = useCart()
+  const { lines, totals, coupon, blocked, setQty, removeItem, applyCoupon, removeCoupon } = useCart()
   const [code, setCode] = useState('')
   const [msg, setMsg] = useState(null) // {ok, text}
   const payRef = useRef(null)
@@ -97,6 +98,7 @@ export default function Cart() {
                         {l.qty > 1 && <div className="small text-soft">{t('cart.each', '{p} each', { p: formatINR(l.unit) })}</div>}
                       </div>
                     </div>
+                    <StockNote line={l} />
                   </div>
                 </div>
               </li>
@@ -126,13 +128,14 @@ export default function Cart() {
 
             <OrderSummary totals={totals} coupon={coupon} />
             <div className="mt-3"><DeliveryProgress afterDiscount={totals.afterDiscount} /></div>
-            <button ref={payRef} type="button" className="btn btn-scoop btn-lg w-100 mt-3" onClick={() => navigate('/checkout')}>{t('cart.checkout', 'Proceed to Checkout')}</button>
+            <StockStop blocked={blocked} />
+            <button ref={payRef} type="button" className="btn btn-scoop btn-lg w-100 mt-3" disabled={blocked} onClick={() => navigate('/checkout')}>{t('cart.checkout', 'Proceed to Checkout')}</button>
           </div>
         </Col>
       </Row>
       <Recommendations exclude={lines.map((l) => l.id)} seeds={lines.map((l) => l.id)} title={t('cart.moreTitle', 'Add something more?')} />
       <StickyBar show={stickyOn} label={t('cart.total', 'Total')} amount={totals.total}>
-        <button type="button" className="btn btn-scoop" onClick={() => navigate('/checkout')}>{t('cart.go', 'Checkout')}</button>
+        <button type="button" className="btn btn-scoop" disabled={blocked} onClick={() => navigate('/checkout')}>{t('cart.go', 'Checkout')}</button>
       </StickyBar>
     </Container>
   )

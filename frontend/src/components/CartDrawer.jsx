@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { Offcanvas } from 'react-bootstrap'
 import { FaTrash } from 'react-icons/fa'
 import SafeImage from './SafeImage'
+import StockNote, { StockStop } from './StockNote'
 import QuantityStepper from './QuantityStepper'
 import DeliveryProgress from './DeliveryProgress'
 import { useCart } from '../context/CartContext'
@@ -14,7 +15,7 @@ import { itemDetails } from '../utils/orders'
 
 export default function CartDrawer() {
   const { cartOpen, closeCart } = useUI()
-  const { lines, totals, count, setQty, removeItem } = useCart()
+  const { lines, totals, count, blocked, setQty, removeItem } = useCart()
   const { pathname } = useLocation()
   const { clear } = useToast()
   const { t, tr } = useT()
@@ -54,6 +55,7 @@ export default function CartDrawer() {
                       <QuantityStepper value={l.qty} onChange={(q) => setQty(l.key, q)} label={t('cart.qtyOf', '{name} quantity', { name: tr(l.flavour.name) })} />
                       <span className="price fs-6">{formatINR(l.unit * l.qty)}</span>
                     </div>
+                    <StockNote line={l} />
                   </div>
                 </li>
               ))}
@@ -61,8 +63,11 @@ export default function CartDrawer() {
             <div className="border-top pt-3">
               <DeliveryProgress afterDiscount={totals.afterDiscount} />
               <div className="d-flex justify-content-between my-3"><span className="fw-semibold">{t('cart.items', 'Items total')}</span><span className="price">{formatINR(totals.subtotal)}</span></div>
-              <div className="d-grid gap-2">
-                <Link to="/checkout" className="btn btn-scoop" onClick={closeCart}>{t('cart.go', 'Checkout')}</Link>
+              <StockStop blocked={blocked} />
+              <div className="d-grid gap-2 mt-3">
+                {blocked
+                  ? <button type="button" className="btn btn-scoop" disabled>{t('cart.go', 'Checkout')}</button>
+                  : <Link to="/checkout" className="btn btn-scoop" onClick={closeCart}>{t('cart.go', 'Checkout')}</Link>}
                 <Link to="/cart" className="btn btn-outline-scoop" onClick={closeCart}>{t('cart.full', 'View full cart')}</Link>
               </div>
             </div>

@@ -367,3 +367,9 @@ html[lang='hi'] :is(.front-title, .block-head h2, .menu-head h1, .offer h2, h1.d
 .flav-chip.is-out .dot { opacity: .45; }
 .flav-chip.is-out:active { transform: none; }
 .sold-note { margin: 0 0 1.5rem; padding: .75rem 1rem; border: 1px solid var(--sd-accent); border-radius: 1rem; font-weight: 600; }
+
+/* a cart line the shop cannot make right now */
+.stock-note { margin: .75rem 0; padding-left: .75rem; border-left: 4px solid var(--sd-error); }
+.stock-note p { margin: 0; color: var(--sd-error); font-size: .9rem; font-weight: 600; }
+.stock-note .btn { min-height: 44px; margin-top: .5rem; display: inline-flex; align-items: center; }
+.form-problem a { color: inherit; }

@@ -24,6 +24,7 @@ import { useCatalog } from '../context/CatalogContext'
 import CheckoutSteps from '../components/CheckoutSteps'
 import { downloadInvoice } from '../utils/invoice'
 import Receipt from '../components/Receipt'
+import StockNote, { StockStop } from '../components/StockNote'
 import StickyBar from '../components/StickyBar'
 import useStickyBuy from '../hooks/useStickyBuy'
 
@@ -35,7 +36,7 @@ const CONFETTI = Array.from({ length: 30 }, (_, i) => ({
 const NONE = []
 
 export default function Checkout() {
-  const { lines, totals: fullTotals, coupon, clear, removeCoupon } = useCart()
+  const { lines, totals: fullTotals, coupon, blocked: short, clear, removeCoupon } = useCart()
   const { play } = useSound()
   const { user } = useAuth()
   const { refresh } = useCatalog()
@@ -43,6 +44,9 @@ export default function Checkout() {
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState('')
   const attempt = useRef({ body: null, key: null })
+  // no answer came back: the order may be placed and may have taken the last scoops, so sending it again must stay possible
+  const [noReply, setNoReply] = useState(false)
+  const blocked = short && !noReply && !busy
   const { t, tr, locale } = useT()
   const [values, setValues] = useState({ name: user?.name ?? '', phone: '', address: '', pin: '' })
   const [errors, setErrors] = useState({})
@@ -127,6 +131,7 @@ export default function Checkout() {
 
   const submit = async (e) => {
     e.preventDefault()
+    if (blocked) return
     const errs = validateCheckout(values)
     setErrors(errs)
     const first = Object.keys(errs)[0]
@@ -160,6 +165,7 @@ export default function Checkout() {
       refresh()
     } catch (err) {
       setFormError(errorText(err, tr))
+      setNoReply(!err.status || err.status >= 500)
       refresh()
       if (usePoints) reloadPoints()
       if (/coupon/i.test(err.message)) removeCoupon() // it ended meanwhile: show the real total
@@ -199,21 +205,22 @@ export default function Checkout() {
             {usable > 0 && <label className="check-row mb-2"><input type="checkbox" className="form-check-input" checked={usePoints} onChange={(e) => setUsePoints(e.target.checked)} />{t('pts.use', 'Use {n} scoop points, save ₹{n}', { n: usable })}</label>}
             <p className="small text-soft">{t('co.pay', 'Payment: pay on delivery (demo only - no real payment).')}</p>
             {formError && <p ref={errRef} className="form-problem" role="alert">{formError}</p>}
-            <button ref={payRef} type="submit" className="btn btn-scoop btn-lg w-100" disabled={busy}>{busy ? t('co.busy', 'Placing your order…') : `${t('co.place', 'Place order')} ${formatINR(totals.total)}`}</button>
+            <StockStop blocked={blocked}> <Link to="/cart" className="alert-link">{t('cart.full', 'View full cart')}</Link></StockStop>
+            <button ref={payRef} type="submit" className="btn btn-scoop btn-lg w-100 mt-3" disabled={busy || blocked}>{busy ? t('co.busy', 'Placing your order…') : `${t('co.place', 'Place order')} ${formatINR(totals.total)}`}</button>
           </form>
         </Col>
         <Col lg={5}>
           <div className="panel stick-lg">
             <h2 className="h5 mb-3">{t('co.yourOrder', 'Your order')}</h2>
             <ul className="list-unstyled mb-3">
-              {lines.map((l) => <li key={l.key} className="d-flex justify-content-between"><span>{l.qty} × {tr(l.flavour.name)}</span><span>{formatINR(l.unit * l.qty)}</span></li>)}
+              {lines.map((l) => <li key={l.key}><div className="d-flex justify-content-between"><span>{l.qty} × {tr(l.flavour.name)}</span><span>{formatINR(l.unit * l.qty)}</span></div>{blocked && <StockNote line={l} />}</li>)}
             </ul>
             <OrderSummary totals={totals} coupon={coupon} />
           </div>
         </Col>
       </Row>
       <StickyBar show={stickyOn} label={t('cart.total', 'Total')} amount={totals.total}>
-        <button type="submit" form="checkout-form" className="btn btn-scoop" disabled={busy}>{busy ? t('co.busy', 'Placing your order…') : t('co.place', 'Place order')}</button>
+        <button type="submit" form="checkout-form" className="btn btn-scoop" disabled={busy || blocked}>{busy ? t('co.busy', 'Placing your order…') : t('co.place', 'Place order')}</button>
       </StickyBar>
     </Container>
   )

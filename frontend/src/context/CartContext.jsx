@@ -3,6 +3,7 @@ import { FLAVOURS, getFlavour } from '../data/flavours'
 import { MAX_QTY, STORAGE_KEY, SIZES, TOPPINGS } from '../data/config'
 import { api } from '../utils/api'
 import { sundaeImage } from '../utils/sundaeImage'
+import { shortLines } from '../utils/orders'
 import { useCatalog } from './CatalogContext'
 import { calcTotals, makeKey, unitPrice, sundaeBase, getSize, CUSTOM_ID } from '../utils/pricing'
 
@@ -81,22 +82,24 @@ export function CartProvider({ children }) {
   }, [state])
 
   const value = useMemo(() => {
+    const short = shortLines(state.items)
     const lines = state.items
       .map((i) => {
         if (i.id === CUSTOM_ID) {
           const flavour = { id: CUSTOM_ID, name: 'Custom Sundae', image: sundaeImage(i), custom: true }
           return {
-            ...i, flavour, href: '/build',
+            ...i, flavour, href: '/build', short: short[i.key],
             unit: unitPrice(sundaeBase(i.scoops), i.size, i.toppings),
           }
         }
         const flavour = FLAVOURS.find((f) => f.id === i.id)
-        return { ...i, flavour, href: `/menu/${i.id}`, unit: unitPrice(flavour.price, i.size, i.toppings) }
+        return { ...i, flavour, short: short[i.key], href: `/menu/${i.id}`, unit: unitPrice(flavour.price, i.size, i.toppings) }
       })
     const count = lines.reduce((s, l) => s + l.qty, 0)
     return {
       lines,
       count,
+      blocked: Object.keys(short).length > 0, // something cannot be made right now: see line.short
       coupon: state.coupon, // { code, percent, minOrder } or null
       totals: calcTotals(lines, state.coupon),
       addItem: (id, size = 'small', toppings = [], qty = 1, scoops = [], vessel) =>
