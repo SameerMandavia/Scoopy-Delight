@@ -97,8 +97,13 @@ class GiftKitchenBirthdayTest extends IntegrationTest {
 
         send(patch("/api/admin/orders/status"), admin, Map.of("codes", List.of(first), "status", "PREPARING"));
         assertThat(kitchen(admin)).containsExactly(first, second, later);
+        assertThat(status(send(patch("/api/admin/orders/status"), admin, Map.of("codes", List.of(first), "status", "READY")))).isEqualTo(200);
+        assertThat(kitchen(admin)).containsExactly(first, second, later); // still on the counter, until the rider takes it
         send(patch("/api/admin/orders/status"), admin, Map.of("codes", List.of(first), "status", "OUT"));
         assertThat(kitchen(admin)).containsExactly(second, later);
+
+        jdbc.update("update orders set placed_at = now() - interval '25 hours' where code = ?", second); // forgotten yesterday
+        assertThat(kitchen(admin)).containsExactly(later);
 
         assertThat(status(send(get("/api/admin/kitchen"), null, null))).isEqualTo(401);
         assertThat(status(send(get("/api/admin/kitchen"), customer("asha@example.com"), null))).isEqualTo(403);

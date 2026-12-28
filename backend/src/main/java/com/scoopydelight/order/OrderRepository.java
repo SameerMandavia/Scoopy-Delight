@@ -1,6 +1,7 @@
 package com.scoopydelight.order;
 
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -20,8 +21,8 @@ public interface OrderRepository extends JpaRepository<CustomerOrder, Long>, Jpa
     Page<CustomerOrder> findByUserIdOrderByPlacedAtDesc(UUID userId, Pageable page);
 
     /** The kitchen's list: what has to be ready first comes first. */
-    @Query("select o from CustomerOrder o where o.status in :statuses order by coalesce(o.slotStart, o.placedAt), o.id")
-    List<CustomerOrder> findByDueTime(Collection<OrderStatus> statuses, Pageable page);
+    @Query("select o from CustomerOrder o where o.status in :statuses and coalesce(o.slotStart, o.placedAt) > :since order by coalesce(o.slotStart, o.placedAt), o.id")
+    List<CustomerOrder> findByDueTime(Collection<OrderStatus> statuses, Instant since);
 
     /** Locked, so two admins cannot cancel (and restock) the same order twice. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
