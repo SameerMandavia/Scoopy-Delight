@@ -220,7 +220,7 @@ body:has(.sticky-add) .toast-host { bottom: calc(150px + env(safe-area-inset-bot
 .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: .5rem; }
 .slot { justify-content: center; min-height: 48px; padding: .35rem .5rem; text-align: center; line-height: 1.2; }
 .slot small { display: block; color: var(--sd-ink-soft); }
-.slot:has(input:disabled) { border-style: dashed; background: none; color: var(--sd-ink-soft); cursor: not-allowed; }
+.slot:has(input:disabled), .opt-lines:has(input:disabled) { border-style: dashed; background: none; color: var(--sd-ink-soft); cursor: not-allowed; }
 
 .points-now { padding: 1.1rem 1.25rem; margin-bottom: 1rem; border-radius: 1.25rem; background: var(--sd-mint-soft); }
 .points-now strong { font-size: 1.4rem; }

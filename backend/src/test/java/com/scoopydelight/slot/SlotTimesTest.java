@@ -12,6 +12,17 @@ class SlotTimesTest {
     }
 
     @Test
+    void openExactlyDuringOpeningHours() {
+        // 2 January 2026 is a Friday, then Saturday and Sunday
+        for (String open : new String[] {"2026-01-02T11:00:00", "2026-01-02T21:59:59", "2026-01-03T10:00:00", "2026-01-03T23:29:59", "2026-01-04T22:59:59"}) {
+            assertThat(SlotService.isOpen(at(open))).as(open).isTrue();
+        }
+        for (String closed : new String[] {"2026-01-02T10:59:59", "2026-01-02T22:00:00", "2026-01-03T09:59:59", "2026-01-03T23:30:00", "2026-01-04T23:00:00", "2026-01-05T00:30:00"}) {
+            assertThat(SlotService.isOpen(at(closed))).as(closed).isFalse();
+        }
+    }
+
+    @Test
     void slotsStayInsideOpeningHoursAndGiveTheShopTime() {
         // Friday 20:20: 21:00 is only 40 minutes away, so Friday is over; Saturday runs 10:00 to 23:00
         var late = SlotService.starts(at("2026-01-02T20:20:00"));

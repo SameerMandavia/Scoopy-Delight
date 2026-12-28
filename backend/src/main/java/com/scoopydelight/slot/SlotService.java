@@ -8,6 +8,7 @@ import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -23,6 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SlotService {
     public record Slot(Instant start, Instant end, int left) {
+    }
+
+    /** openNow: whether "deliver now" is possible. */
+    public record Times(boolean openNow, List<Slot> slots) {
     }
 
     public static final ZoneId SHOP_ZONE = ZoneId.of("Asia/Kolkata");
@@ -57,18 +62,42 @@ public class SlotService {
         return starts;
     }
 
+    /** Opening hours as in frontend/src/data/config.js: Mon-Fri 11:00-22:00, Sat 10:00-23:30, Sun 10:00-23:00. */
+    static boolean isOpen(Instant now) {
+        var local = now.atZone(SHOP_ZONE);
+        LocalTime opens = LocalTime.of(11, 0);
+        LocalTime closes = LocalTime.of(22, 0);
+        if (local.getDayOfWeek() == DayOfWeek.SATURDAY) {
+            opens = LocalTime.of(10, 0);
+            closes = LocalTime.of(23, 30);
+        } else if (local.getDayOfWeek() == DayOfWeek.SUNDAY) {
+            opens = LocalTime.of(10, 0);
+            closes = LocalTime.of(23, 0);
+        }
+        LocalTime time = local.toLocalTime();
+        return !time.isBefore(opens) && time.isBefore(closes);
+    }
+
+    /** "Deliver now" only works while the shop is open. */
+    public void requireOpen() {
+        if (!isOpen(clock.instant())) {
+            throw ApiException.conflict("The shop is closed right now. Please pick a delivery time.");
+        }
+    }
+
     @Transactional(readOnly = true)
-    public List<Slot> open() {
-        List<Instant> starts = starts(clock.instant());
+    public Times times() {
+        Instant now = clock.instant();
+        List<Instant> starts = starts(now);
         var booked = new HashMap<Instant, Integer>();
         db.sql("SELECT slot_start, booked FROM delivery_slots WHERE slot_start >= :from")
                 .param("from", Timestamp.from(starts.get(0)))
                 .query(rs -> {
                     booked.put(rs.getTimestamp("slot_start").toInstant(), rs.getInt("booked"));
                 });
-        return starts.stream()
+        return new Times(isOpen(now), starts.stream()
                 .map(s -> new Slot(s, s.plus(LENGTH), Math.max(0, capacity - booked.getOrDefault(s, 0))))
-                .toList();
+                .toList());
     }
 
     /** Takes one place in the slot, or fails the whole order. Count and check are one statement, so a slot cannot be overbooked. */

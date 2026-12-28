@@ -218,7 +218,7 @@ class OrderTest extends IntegrationTest {
     }
 
     private JsonNode lastSlot() throws Exception {
-        JsonNode slots = read(mvc.perform(get("/api/slots")).andExpect(status().isOk()).andReturn());
+        JsonNode slots = read(mvc.perform(get("/api/slots")).andExpect(status().isOk()).andReturn()).get("slots");
         return slots.get(slots.size() - 1);
     }
 
@@ -393,5 +393,21 @@ class OrderTest extends IntegrationTest {
         report = read(mvc.perform(get("/api/admin/reports/overview").header("Authorization", admin)).andReturn());
         assertThat(report.at("/lowStock/1/id").asText()).isEqualTo("mint-chip");
         assertThat(report.at("/lowStock/1/daysLeft").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void whenTheShopIsClosedOnlyALaterTimeWorks() throws Exception {
+        var cart = cart(item("mint-chip", "small", 1));
+        UUID key = UUID.randomUUID();
+        assertThat(place(null, key, cart).getResponse().getStatus()).isEqualTo(201);
+
+        clock.setHour(3);
+        mvc.perform(get("/api/slots")).andExpect(jsonPath("$.openNow").value(false));
+        assertThat(place(null, UUID.randomUUID(), cart).getResponse().getStatus()).isEqualTo(409);
+        assertThat(place(null, key, cart).getResponse().getStatus()).isEqualTo(200); // a retry of the earlier order still gets its answer
+        assertThat(stockOf("mint-chip")).isEqualTo(39);
+
+        cart.put("slotStart", lastSlot().get("start").asText());
+        order(null, cart);
     }
 }

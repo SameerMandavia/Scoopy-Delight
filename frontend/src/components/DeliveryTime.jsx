@@ -3,19 +3,19 @@ import { byDay, slotTime } from '../utils/slots'
 import { useT } from '../context/LanguageContext'
 
 /** "Now" or a one-hour slot. value: null = now, '' = later but not picked yet, otherwise the slot's start. */
-export default function DeliveryTime({ slots, value, onChange, error }) {
+export default function DeliveryTime({ slots, openNow, value, onChange, error }) {
   const { t } = useT()
   const days = byDay(slots)
   const names = { today: t('slot.today', 'Today'), tomorrow: t('slot.tomorrow', 'Tomorrow') }
   const later = value !== null
-  const [day, setDay] = useState(() => (days.today.length ? 'today' : 'tomorrow'))
-  const shown = days[day].length ? day : 'tomorrow'
+  const [day, setDay] = useState(null) // null = not chosen: the first day with times
+  const shown = day && days[day].length ? day : days.today.length ? 'today' : 'tomorrow'
   const wait = !slots.length
   return (
     <fieldset className="mb-3">
       <legend className="form-label fw-semibold fs-6">{t('slot.when', 'When should we deliver?')}</legend>
       <div className="d-grid gap-2">
-        <label className="opt opt-lines"><input type="radio" name="when" checked={!later} onChange={() => onChange(null)} /><span><strong>{t('slot.now', 'Now')}</strong><br />{t('slot.nowText', 'In about 30 minutes')}</span></label>
+        <label className="opt opt-lines"><input type="radio" name="when" checked={!later} disabled={!openNow} onChange={() => onChange(null)} /><span><strong>{t('slot.now', 'Now')}</strong><br />{openNow ? t('slot.nowText', 'In about 30 minutes') : t('slot.closed', 'The shop is closed right now')}</span></label>
         <label className="opt opt-lines"><input type="radio" name="when" checked={later} disabled={wait} onChange={() => onChange('')} /><strong>{t('slot.later', 'Pick a time')}</strong></label>
       </div>
       {later && !wait && (

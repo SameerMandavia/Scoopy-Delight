@@ -48,9 +48,11 @@ export default function Checkout() {
   const [errors, setErrors] = useState({})
   const saved = useApi(user ? '/me/addresses' : null).data ?? NONE
   const [picked, setPicked] = useState(null) // id of a saved address, or null for the form
-  const { data: slots, reload: reloadSlots } = useApi('/slots')
+  const { data: times, reload: reloadSlots } = useApi('/slots', { every: 60000 })
+  const openNow = times?.openNow ?? true // until we know, the server decides
   const [slot, setSlot] = useState(null) // see DeliveryTime
   const [slotError, setSlotError] = useState('')
+  useEffect(() => { if (!openNow) setSlot((s) => s ?? '') }, [openNow]) // closed: "now" is not a choice
   const { data: points, reload: reloadPoints } = useApi(user ? '/me/points' : null)
   const [usePoints, setUsePoints] = useState(false)
   const usable = usablePoints(points?.balance ?? 0, fullTotals)
@@ -156,7 +158,7 @@ export default function Checkout() {
       refresh()
       if (usePoints) reloadPoints()
       if (/coupon/i.test(err.message)) removeCoupon() // it ended meanwhile: show the real total
-      if (slot && err.message.includes('delivery time')) { setSlot(''); reloadSlots() } // it just filled up
+      if (err.message.includes('delivery time')) { setSlot(''); reloadSlots() } // it just filled up, or the shop just closed
     } finally {
       setBusy(false)
     }
@@ -188,7 +190,7 @@ export default function Checkout() {
                 {keep && <Field id="label" label={t('adr.label', 'Address name')}><input id="label" className="form-control" maxLength={30} value={label} onChange={(e) => setLabel(e.target.value)} /></Field>}
               </>}
             </>}
-            <DeliveryTime slots={slots ?? NONE} value={slot} error={slotError} onChange={(v) => { setSlot(v); setSlotError('') }} />
+            <DeliveryTime slots={times?.slots ?? NONE} openNow={openNow} value={slot} error={slotError} onChange={(v) => { setSlot(v); setSlotError('') }} />
             {usable > 0 && <label className="check-row mb-2"><input type="checkbox" className="form-check-input" checked={usePoints} onChange={(e) => setUsePoints(e.target.checked)} />{t('pts.use', 'Use {n} scoop points, save ₹{n}', { n: usable })}</label>}
             <p className="small text-soft">{t('co.pay', 'Payment: pay on delivery (demo only - no real payment).')}</p>
             {formError && <p ref={errRef} className="form-problem" role="alert">{formError}</p>}

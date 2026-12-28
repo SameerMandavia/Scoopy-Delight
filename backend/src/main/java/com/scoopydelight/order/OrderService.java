@@ -101,6 +101,9 @@ public class OrderService {
 
     /** One transaction: the order, its items and the stock change all happen, or none of them. */
     private OrderResponse create(PlaceOrderRequest request, UUID key, String hash, UUID userId) {
+        if (request.slotStart() == null) {
+            slots.requireOpen();
+        }
         var wanted = new LinkedHashSet<String>();
         for (ItemRequest item : request.items()) {
             if (Pricing.CUSTOM_SUNDAE.equals(item.flavourId())) {

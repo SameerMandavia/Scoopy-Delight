@@ -1,6 +1,5 @@
 package com.scoopydelight.slot;
 
-import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -13,7 +12,7 @@ class SlotController {
     }
 
     @GetMapping("/api/slots")
-    List<SlotService.Slot> open() {
-        return slots.open();
+    SlotService.Times times() {
+        return slots.times();
     }
 }
