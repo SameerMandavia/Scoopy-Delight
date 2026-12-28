@@ -49,7 +49,7 @@ export default function Admin() {
 
   return (
     <Container className="py-4 py-lg-5">
-      <h1 className="display-6 mb-3">Admin dashboard</h1>
+      <h1 className="display-6 mb-3 plain-title">Admin dashboard</h1>
       <nav ref={tabsRef} aria-label="Admin sections" className="admin-tabs">
         {TABS.map(([id, label]) => (
           <Link key={id} to={`/admin?tab=${id}`} className="chip text-decoration-none" aria-current={tab === id ? 'page' : undefined} data-active={tab === id}>{label}{id === 'menu' && lowCount > 0 && <span className="tab-badge" aria-label={` (${lowCount} low on stock)`}>{lowCount}</span>}</Link>

@@ -8,7 +8,7 @@
   --sd-ink: #35152c; --sd-ink-soft: #67435a;
   --sd-surface: #fff; --sd-border: #ecdbd6; --sd-control: #8f7282; --sd-accent: #b01e52; --sd-tag-ink: #5a2455;
   --sd-star: #8a5a00; --sd-focus: #5a2455; --sd-error: #b3002f; --sd-nav-bg: rgba(255, 253, 250, .97);
-  --sd-font-display: 'Baloo 2', 'Poppins', system-ui, sans-serif; /* page titles, one weight (700) */
+  --sd-font-display: 'Playpen Sans Deva', 'Poppins', system-ui, sans-serif; /* page titles, one weight (700) */
   --sd-font-head: 'Poppins', system-ui, sans-serif; --sd-font-body: 'Poppins', system-ui, sans-serif;
   --sd-skel-a: #f3e6df; --sd-skel-b: #fdf8f4;
   /* design tokens: radius, spacing, state colours, gradients, focus */
