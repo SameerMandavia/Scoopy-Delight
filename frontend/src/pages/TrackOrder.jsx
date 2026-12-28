@@ -8,9 +8,11 @@ import { stageAt, STAGES, toOrder } from '../utils/orders'
 import { useAuth } from '../context/AuthContext'
 import useApi from '../hooks/useApi'
 import LoadError from '../components/LoadError'
-import { formatINR, sizeName } from '../utils/pricing'
+import { formatINR, getSize, sizeName } from '../utils/pricing'
 import { TrackSkeleton } from '../components/Skeleton'
 import { slotLabel } from '../utils/slots'
+import SundaeCone from '../components/SundaeCone'
+import { getFlavour } from '../data/flavours'
 import RateOrder from '../components/RateOrder'
 import { useT } from '../context/LanguageContext'
 import { useSound } from '../context/SoundContext'
@@ -31,6 +33,15 @@ function Lookup({ notFound }) {
       </form>
     </Container>
   )
+}
+
+/** The first sundae of the order, built up as the order moves on: empty cone, scoops, toppings and a sleeve for the road, confetti. Decoration: the text beside it says the same. */
+function OrderCone({ order, step }) {
+  const it = order.items[0]
+  if (!it) return null
+  const ids = it.scoops?.length ? it.scoops : Array(getSize(it.size).scoops).fill(it.id)
+  const colors = ids.slice(0, 3).map((id) => getFlavour(id)?.color ?? '#f6dfa4')
+  return <div className="order-cone" aria-hidden="true"><SundaeCone scoops={colors.length} colors={step > 0 ? colors : []} toppings={step > 1 ? it.toppings ?? [] : []} wrapped={step > 1} party={step === STAGES.length - 1} /></div>
 }
 
 export default function TrackOrder() {
@@ -80,11 +91,14 @@ export default function TrackOrder() {
   return (
     <Container className="py-4 py-lg-5" style={{ maxWidth: 720 }}>
       <section className="track-now">
+        <div className="track-text">
         <h1>{t(`st.${stage.id}`, stage.label)}</h1>
         <p className="fs-5 mb-0">{t(`st.${stage.id}.t`, stage.text)}</p>
         {!state.done && <p className="mb-0"><strong>{t('track.next', 'Next:')}</strong> {t(`st.${STAGES[state.idx + 1].id}`, STAGES[state.idx + 1].label)}. {t('track.auto', 'This page updates by itself.')}</p>}
         {!state.done && order.slotStart && <p className="mb-0"><strong>{t('slot.arrives', 'Delivery time:')}</strong> {slotLabel(order.slotStart, locale)}</p>}
         <p className="visually-hidden" role="status">{t(`st.${stage.id}`, stage.label)}</p>
+        </div>
+        <OrderCone key={order.id} order={order} step={state.idx} />
         <div className={`track-road${xmas ? ' xmas' : rainy ? ' rainy' : ''}`} aria-hidden="true">
           <div className="track-fill" style={{ width: `${road * 100}%` }} />
           <motion.span className="track-rider" animate={{ left: `${road * 100}%` }} transition={{ type: 'spring', stiffness: 60, damping: 18 }}>

@@ -1,4 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright'
+import { adminToken, call, order, place } from './client.js'
 import { expect, isPhone, test } from './ui.js'
 
 /** The animations a visitor sees without "Reduce animations". The 3D tests are skipped on a computer without graphics. */
@@ -69,12 +70,18 @@ test('flavour pictures lean towards the mouse and go back', async ({ page }) => 
 
 // the sundae builder: y places in the 3D picture (-62 to 556), bottom scoop first, for 2 and 3 scoops
 const PLACES = { Medium: [258, 175], Large: [300, 217, 134] }
-async function build3D(page) {
-  await page.goto('/build')
+async function ready3D(page, box = '.sundae-stage') {
   const able = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }))
   test.skip(!able, 'no 3D graphics here')
-  await expect(cone(page)).toHaveClass(/is-on/, { timeout: 15000 }); await page.locator('.sundae-stage').scrollIntoViewIfNeeded(); await page.waitForTimeout(500)
+  await expect(cone(page)).toHaveClass(/is-on/, { timeout: 15000 }); await page.locator(box).scrollIntoViewIfNeeded(); await page.waitForTimeout(500)
 }
+const build3D = async (page) => { await page.goto('/build'); await ready3D(page) }
+/** How much of the 3D picture is filled, in percent: 0 means that nothing is drawn. */
+const filled = (page) => page.evaluate(async () => {
+  const from = document.querySelector('.cone-3d canvas'), to = document.createElement('canvas'); to.width = 60; to.height = 110; const g = to.getContext('2d', { willReadFrequently: true }); let best = 0
+  for (let n = 0; n < 6; n++) { await new Promise(requestAnimationFrame); g.clearRect(0, 0, 60, 110); g.drawImage(from, 0, 0, 60, 110); const d = g.getImageData(0, 0, 60, 110).data; let c = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 128) c++; best = Math.max(best, c) }
+  return Math.round((best / 66))
+})
 const chosen = (page) => page.locator('.scoop-tabs button').evaluateAll((all) => all.findIndex((b) => b.getAttribute('aria-pressed') === 'true'))
 const size = async (page, name) => { await page.locator('fieldset').first().locator('label', { hasText: name }).click(); await page.waitForTimeout(900); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300) }
 const tapScoop = async (page, y) => { const b = await cone(page).locator('canvas').boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + (b.height * (y + 62)) / 618) }
@@ -107,4 +114,35 @@ test('builder in 3D: no accessibility problems, and "Reduce animations" brings t
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([])
   await page.locator('footer').getByRole('button', { name: /Reduce animations/ }).click()
   await expect(cone(page).locator('canvas')).toHaveCount(0); await expect(page.locator('.sundae-flat')).not.toHaveClass(/is-away/); await expect(page.locator('.stage-hint')).toHaveCount(0)
+})
+
+test('flavour page in 3D: the cone follows size and toppings, the price and cart still work, no accessibility problems', async ({ page }) => {
+  await page.goto('/menu/mint-chip'); await ready3D(page, '.photo-3d')
+  const small = await filled(page); expect(small).toBeGreaterThan(5)
+  await page.locator('.opt').nth(2).click(); await page.waitForTimeout(1800); expect(await filled(page)).toBeGreaterThan(small + 5)
+  for (let i = 0; i < 6; i++) await page.locator('.flav-chip').nth(i).click()
+  await page.waitForTimeout(500); await expect(page.locator('.photo-3d img')).toHaveAttribute('alt', /Mint Chip/)
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([])
+  await page.locator('.buy-row').getByRole('button', { name: 'Add to Cart' }).click(); await expect(page.getByText('Mint Chip added!')).toBeVisible()
+  await page.locator('footer').getByRole('button', { name: /Reduce animations/ }).click(); await expect(page.locator('canvas')).toHaveCount(0); await expect(page.locator('.photo-3d .sundae-flat')).toHaveCSS('opacity', '1')
+})
+for (const [name, item] of [['one scoop, no toppings', { size: 'small' }], ['three scoops with toppings', { size: 'large', toppings: ['sprinkles', 'cream', 'cherry'] }]])
+  test(`order page in 3D: the sundae is built while the order moves (${name})`, async ({ page }) => {
+    const o = (await place(order({ items: [{ flavourId: 'mint-chip', qty: 1, ...item }] }))).json; await page.goto(`/track/${o.code}`); await ready3D(page, '.order-cone')
+    const token = await adminToken(), empty = await filled(page); expect(empty).toBeGreaterThan(3); let last = empty
+    for (const [i, status] of ['PREPARING', 'OUT', 'DELIVERED'].entries()) {
+      await call('PATCH', '/api/admin/orders/status', { token, body: { codes: [o.code], status } })
+      await expect(page.locator('.track-steps li').nth(i + 1)).toHaveClass('current', { timeout: 12000 }); await page.waitForTimeout(4200); last = await filled(page); expect(last, status).toBeGreaterThan(empty + 4)
+    }
+    await expect(page.locator('.order-cone canvas')).toHaveCount(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([])
+  })
+test('order page with "Reduce animations": the flat drawing shows the same steps', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); const o = (await place(order())).json; await page.goto(`/track/${o.code}`)
+  const scoops = page.locator('.order-cone .sundae-svg circle'); await expect(page.locator('.order-cone .sundae-svg')).toBeVisible(); await expect(scoops).toHaveCount(0)
+  await call('PATCH', '/api/admin/orders/status', { token: await adminToken(), body: { codes: [o.code], status: 'PREPARING' } })
+  await expect(scoops).toHaveCount(1, { timeout: 12000 }); await expect(page.locator('canvas')).toHaveCount(0)
 })
