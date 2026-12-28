@@ -13,17 +13,24 @@ import { unitPrice, sundaeBase, formatINR, getSize, CUSTOM_ID } from '../utils/p
 import SundaeCone from '../components/SundaeCone'
 import ArButton from '../components/ArButton'
 import { sundaeImage } from '../utils/sundaeImage'
+import { useCatalog } from '../context/CatalogContext'
 import { useFly } from '../context/FlyContext'
+
+const START = ['vanilla-bean', 'strawberry-swirl', 'chocolate-fudge']
+/** Scoops nobody has chosen yet start with a flavour that is in stock. A chosen one is never changed in secret. */
+function fillPicks(chosen) {
+  const spare = FLAVOURS.filter((f) => !f.soldOut && !START.includes(f.id)).map((f) => f.id)
+  return START.map((start, i) => chosen[i] ?? (getFlavour(start).soldOut ? spare[i] ?? spare[0] ?? start : start))
+}
 
 export default function SundaeBuilder() {
   // the home-page hero links here with ?scoops=a,b,c to pre-fill the builder
   const [params] = useSearchParams()
   const fromUrl = (params.get('scoops') ?? '').split(',').filter((id) => getFlavour(id)).slice(0, 3)
   const [size, setSize] = useState(() => SIZES.find((s) => s.id === params.get('size'))?.id ?? SIZES.find((s) => s.scoops === fromUrl.length)?.id ?? 'medium')
-  const [picks, setPicks] = useState(() => {
-    const defaults = ['vanilla-bean', 'strawberry-swirl', 'chocolate-fudge']
-    return defaults.map((d, i) => fromUrl[i] ?? d)
-  })
+  const [chosen, setChosen] = useState(() => START.map((_, i) => fromUrl[i])) // undefined = not chosen yet
+  useCatalog() // stock may change while the page is open
+  const picks = fillPicks(chosen)
   const [toppings, setToppings] = useState([])
   const [vessel, setVessel] = useState('cone')
   const [qty, setQty] = useState(1)
@@ -39,7 +46,8 @@ export default function SundaeBuilder() {
   const active = Math.min(editing, n - 1)
   const scoops = picks.slice(0, n)
   const unit = unitPrice(sundaeBase(scoops), size, toppings)
-  const setPick = (i, id) => setPicks((p) => p.map((x, j) => (j === i ? id : x)))
+  const setPick = (i, id) => setChosen((p) => p.map((x, j) => (j === i ? id : x)))
+  const soldOut = scoops.findIndex((id) => getFlavour(id).soldOut) // first scoop that cannot be made, or -1
 
   const colors = scoops.map((id) => getFlavour(id).color)
 
@@ -79,14 +87,20 @@ export default function SundaeBuilder() {
             )}
             <div className="d-flex flex-wrap gap-2">
               {FLAVOURS.map((f) => (
-                <label key={f.id} className="flav-chip">
-                  <input type="radio" name={`scoop-${active}`} className="visually-hidden" checked={scoops[active] === f.id} onChange={() => setPick(active, f.id)} />
+                <label key={f.id} className={`flav-chip ${f.soldOut ? 'is-out' : ''}`}>
+                  <input type="radio" name={`scoop-${active}`} className="visually-hidden" checked={scoops[active] === f.id} disabled={f.soldOut} onChange={() => setPick(active, f.id)} />
                   <span className="dot" style={{ background: f.color }} aria-hidden="true" />
-                  {tr(f.name)}
+                  <span className="flav-name">{tr(f.name)}</span>{f.soldOut && <small>{t('card.sold', 'Sold out')}</small>}
                 </label>
               ))}
             </div>
           </fieldset>
+
+          <div role="status">{soldOut >= 0 && (
+            <p className="sold-note">{t('bs.sold', '{name} is sold out right now. Please choose another flavour for scoop {n}.', { name: tr(getFlavour(scoops[soldOut]).name), n: soldOut + 1 })}
+              {n > 1 && active !== soldOut && <> <button type="button" className="btn btn-outline-scoop btn-sm" onClick={() => setEditing(soldOut)}>{t('bs.fix', 'Go to scoop {n}', { n: soldOut + 1 })}</button></>}
+            </p>
+          )}</div>
 
           <ToppingPicker legend={t('bs.toppings', '4. Add toppings')} value={toppings} onChange={setToppings} />
 
@@ -97,10 +111,10 @@ export default function SundaeBuilder() {
               {qty > 1 && <div className="small text-soft">{t('cart.each', '{p} each', { p: formatINR(unit) })}</div>}
             </div>
             <QuantityStepper value={qty} onChange={setQty} />
-            <button type="button" className="btn btn-scoop btn-lg" onClick={add}><FaCartPlus aria-hidden="true" /> {t('card.add', 'Add to Cart')}</button>
+            <button type="button" className="btn btn-scoop btn-lg" onClick={add} disabled={soldOut >= 0}><FaCartPlus aria-hidden="true" /> {t('card.add', 'Add to Cart')}</button>
           </div>
           <StickyBar show={stickyOn} label={t('bs.yours', 'Your sundae')} amount={unit * qty}>
-            <button type="button" className="btn btn-scoop" onClick={add}><FaCartPlus aria-hidden="true" /> {t('card.add', 'Add to Cart')}</button>
+            <button type="button" className="btn btn-scoop" onClick={add} disabled={soldOut >= 0}><FaCartPlus aria-hidden="true" /> {t('card.add', 'Add to Cart')}</button>
           </StickyBar>
           {added && <p className="mt-3 mb-0 text-success fw-semibold" role="status">{t('bs.added', 'Added!')} <Link to="/cart">{t('cart.view', 'View cart')}</Link></p>}
         </Col>

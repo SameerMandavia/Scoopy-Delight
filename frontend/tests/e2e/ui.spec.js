@@ -1,3 +1,4 @@
+import { AxeBuilder } from '@axe-core/playwright'
 import fs from 'node:fs'
 import { PASSWORD, adminToken, auth, call, code, email, newCustomer, order, place, rules } from './client.js'
 import { addFromMenu, asAdmin, asCustomer, expect, fillDelivery, flavour, isPhone, payButton, placed, test } from './ui.js'
@@ -189,6 +190,21 @@ test('sundae builder: build, price, order', async ({ page }) => {
   const shown = +(await price.textContent()).replace(/\D/g, ''); await page.locator('.buy-row .btn, .btn-lg').filter({ hasText: 'Add to Cart' }).first().click(); await expect(page.getByText('Added!')).toBeVisible()
   await page.goto('/checkout'); await fillDelivery(page); await payButton(page).click()
   expect((await call('GET', `/api/orders/${await placed(page)}`)).json.subtotal).toBe(shown)
+})
+/** Only this browser sees these flavours as sold out, so other tests are not disturbed. */
+const soldOut = (page, ids) => page.route('**/api/flavours', async (r) => { const res = await r.fetch(), json = await res.json(); json.items.forEach((f) => { if (ids().includes(f.id)) f.soldOut = true }); await r.fulfill({ response: res, json }) })
+test('builder: sold-out flavours cannot be chosen, and the start flavours are in stock', async ({ page }) => {
+  await soldOut(page, () => ['vanilla-bean', 'mint-chip']); await page.goto('/build')
+  const chip = page.locator('.flav-chip', { hasText: 'Mint Chip' }); await expect(chip).toContainText('Sold out'); await expect(chip.locator('input')).toBeDisabled()
+  await expect(page.locator('.scoop-tabs')).not.toContainText('Vanilla Bean'); await expect(page.locator('.sold-note')).toHaveCount(0)
+  await page.locator('.buy-row .btn-scoop').click(); await page.goto('/checkout'); await fillDelivery(page); await payButton(page).click(); await placed(page)
+})
+test('builder: a chosen flavour that sells out is not changed in secret', async ({ page }) => {
+  let gone = []; await soldOut(page, () => gone); await page.goto('/build?scoops=mint-chip,rose-kulfi'); const add = page.locator('.buy-row .btn-scoop'); await expect(add).toBeEnabled()
+  gone = ['rose-kulfi']; await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.locator('.sold-note')).toContainText('Rose Kulfi is sold out right now. Please choose another flavour for scoop 2.'); await expect(add).toBeDisabled(); await expect(page.locator('.scoop-tabs')).toContainText('Rose Kulfi')
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze(); expect(violations.map((v) => v.id)).toEqual([])
+  await page.getByRole('button', { name: 'Go to scoop 2' }).click(); await page.locator('.flav-chip', { hasText: 'Mango Sorbet' }).click(); await expect(page.locator('.sold-note')).toHaveCount(0); await expect(add).toBeEnabled()
 })
 test('sundae in a cup: cart, order, order page and the shop all know it', async ({ page, browser }) => {
   await page.goto('/build'); await page.locator('.buy-row .btn-scoop').click() // first the same one in a cone

@@ -360,3 +360,10 @@ html[lang='hi'] :is(.front-title, .block-head h2, .menu-head h1, .offer h2, h1.d
 .ar-ui { position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 1.25rem 1rem 2rem; pointer-events: none; }
 .ar-ui p { margin: 0; padding: .6rem 1rem; border-radius: 1rem; background: #2b1226; color: #fff; text-align: center; }
 .ar-ui .btn { pointer-events: auto; min-height: 48px; min-width: 140px; }
+
+/* ---- builder: sold-out flavours ---- */
+.flav-chip.is-out { cursor: not-allowed; border-style: dashed; background: transparent; color: var(--sd-ink-soft); }
+.flav-chip.is-out .flav-name { text-decoration: line-through; }
+.flav-chip.is-out .dot { opacity: .45; }
+.flav-chip.is-out:active { transform: none; }
+.sold-note { margin: 0 0 1.5rem; padding: .75rem 1rem; border: 1px solid var(--sd-accent); border-radius: 1rem; font-weight: 600; }
