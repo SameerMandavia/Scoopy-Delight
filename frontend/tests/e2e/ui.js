@@ -7,7 +7,7 @@ export const test = base.extend({
     const problems = [], allowed = []
     page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) problems.push(`console: ${m.text()}`) })
     page.on('pageerror', (e) => problems.push(`page error: ${e.message}`))
-    page.on('requestfailed', (r) => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') problems.push(`request failed: ${r.method()} ${r.url()} ${r.failure()?.errorText}`) })
+    page.on('requestfailed', (r) => { if (!['net::ERR_ABORTED', 'Load request cancelled'].includes(r.failure()?.errorText)) problems.push(`request failed: ${r.method()} ${r.url()} ${r.failure()?.errorText}`) })
     page.on('response', (r) => { if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.request().method()} ${r.url()}`) })
     // wait until the page is quiet, so a test never leaves in the middle of a request it checks later
     for (const name of ['goto', 'reload']) { const go = page[name].bind(page); page[name] = async (...args) => { const r = await go(...args); if (args.at(-1)?.waitUntil !== 'commit') await page.waitForLoadState('networkidle'); return r } }
