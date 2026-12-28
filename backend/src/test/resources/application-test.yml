@@ -4,6 +4,8 @@ spring:
     url: ${TEST_DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/scoopy_test}
 
 app:
+  cors-origins: http://localhost:5173   # fixed, so your own .env cannot change the result
+  slot-capacity: 8
   jwt-secret: test-only-secret-test-only-secret-test-only
   admin-email: admin@scoopy.demo
   admin-password: test-only-Admin1

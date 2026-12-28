@@ -70,7 +70,7 @@ public class AdminOrderService {
 
     @Transactional(readOnly = true)
     public PageResponse<OrderResponse> search(String q, OrderStatus status, Pageable page) {
-        var sorted = PageRequest.of(page.getPageNumber(), page.getPageSize(), NEWEST);
+        var sorted = PageResponse.sorted(page, NEWEST);
         return PageResponse.of(orders.findAll(matching(q, status), sorted), OrderResponse::of);
     }
 

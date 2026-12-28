@@ -100,7 +100,9 @@ class AddressController {
     @Transactional
     public List<Address> remove(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
         UUID user = lock(jwt);
-        db.sql("DELETE FROM addresses WHERE id = :id AND user_id = :user").param("id", id).param("user", user).update();
+        if (db.sql("DELETE FROM addresses WHERE id = :id AND user_id = :user").param("id", id).param("user", user).update() == 0) {
+            throw ApiException.notFound("We could not find that address.");
+        }
         List<Address> left = find(user);
         if (!left.isEmpty() && left.stream().noneMatch(Address::isDefault)) {
             makeDefault(user, left.get(0).id()); // the default was deleted: the newest one takes over

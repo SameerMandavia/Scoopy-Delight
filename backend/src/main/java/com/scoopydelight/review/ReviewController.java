@@ -59,6 +59,9 @@ class ReviewController {
 
     @GetMapping("/api/flavours/{flavourId}/reviews")
     PageResponse<ReviewResponse> list(@PathVariable String flavourId, @AuthenticationPrincipal Jwt jwt, Pageable page) {
+        if (!flavours.existsById(flavourId)) {
+            throw ApiException.notFound("No such flavour.");
+        }
         UUID viewer = CurrentUser.id(jwt);
         return PageResponse.of(reviews.findByFlavourIdOrderByCreatedAtDesc(flavourId, PageResponse.unsorted(page)),
                 r -> ReviewResponse.of(r, viewer));

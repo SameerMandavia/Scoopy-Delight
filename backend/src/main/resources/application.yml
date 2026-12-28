@@ -8,6 +8,9 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:scoopy}
     username: ${DB_USER:scoopy}
     password: ${DB_PASSWORD:}
+  jackson:
+    deserialization:
+      accept-float-as-int: false   # 99.5 is an error, not 99
   jpa:
     open-in-view: false
     hibernate:

@@ -36,6 +36,9 @@ class CouponController {
             LocalDate expiresOn,
             @Min(value = 1, message = "The usage limit must be 1 or more, or empty.") Integer usageLimit) {
         Coupon as(String code) {
+            if (expiresOn != null && expiresOn.getYear() > 2100) {
+                throw ApiException.badRequest("The last day is too far away. Leave it empty for no end.");
+            }
             return new Coupon(code, percent, active, minOrder, expiresOn, usageLimit, 0);
         }
     }

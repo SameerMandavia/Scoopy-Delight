@@ -52,7 +52,7 @@ class AddressTest extends IntegrationTest {
         long id = call(post("/api/me/addresses"), asha, address("Home", true), 201).get(0).get("id").asLong();
         assertThat(call(get("/api/me/addresses"), ravi, null, 200)).isEmpty();
         call(put("/api/me/addresses/" + id), ravi, address("Mine now", true), 404);
-        call(delete("/api/me/addresses/" + id), ravi, null, 200);
+        call(delete("/api/me/addresses/" + id), ravi, null, 404);
         assertThat(call(get("/api/me/addresses"), asha, null, 200).findValuesAsText("label")).containsExactly("Home");
         assertThat(mvc.perform(get("/api/me/addresses")).andReturn().getResponse().getStatus()).isEqualTo(401);
     }
