@@ -29,4 +29,9 @@ public record AppProperties(
     public String siteUrl() {
         return corsOrigins.getFirst();
     }
+
+    /** A developer's own computer, not the real shop. */
+    public boolean onLocalhost() {
+        return siteUrl().startsWith("http://localhost");
+    }
 }

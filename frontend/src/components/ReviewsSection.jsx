@@ -13,7 +13,6 @@ import useApi from '../hooks/useApi'
 import { deleteReview, postReview, reviewsPath } from '../utils/reviews'
 import { useToast } from '../context/ToastContext'
 import { useSound } from '../context/SoundContext'
-import { getSampleReviews } from '../data/sampleReviews'
 
 const validate = (v) => {
   const e = {}
@@ -40,7 +39,6 @@ export default function ReviewsSection({ flavour }) {
 
   const written = data?.items ?? []
   const reviewed = written.some((r) => r.mine)
-  const all = [...written, ...getSampleReviews(flavour)]
   const { value: avg, count } = ratingOf(flavour)
 
   const set = (k, val) => {
@@ -86,9 +84,11 @@ export default function ReviewsSection({ flavour }) {
       <Row className="g-4">
         <Col lg={4}>
           <div className="panel text-center mb-4">
-            <div className="display-3 font-display" aria-label={t('rev.avg', 'Average rating {n} out of 5', { n: avg })}>{avg.toFixed(1)}</div>
-            <StarRow value={Math.round(avg)} />
-            <p className="small text-soft mt-2 mb-0">{t('rev.count', 'Based on {n} reviews', { n: count })}</p>
+            {count > 0 ? <>
+              <div className="display-3 font-display" aria-label={t('rev.avg', 'Average rating {n} out of 5', { n: avg })}>{avg.toFixed(1)}</div>
+              <StarRow value={Math.round(avg)} />
+              <p className="small text-soft mt-2 mb-0">{count === 1 ? t('rev.one', 'Based on 1 review') : t('rev.count', 'Based on {n} reviews', { n: count })}</p>
+            </> : <p className="mb-0">{t('rev.none', 'No reviews yet. Be the first to write one!')}</p>}
           </div>
 
           {!user && <p className="panel"><Link to="/login" state={{ from: pathname }}>{t('auth.do', 'Log in')}</Link>{t('rev.login', ' to write a review.')}</p>}
@@ -111,7 +111,7 @@ export default function ReviewsSection({ flavour }) {
         <Col lg={8}>
           <ul className="list-unstyled d-grid gap-3 mb-0">
             <AnimatePresence initial={false}>
-              {all.map((r) => (
+              {written.map((r) => (
                 <motion.li
                   key={r.id}
                   layout
@@ -124,11 +124,11 @@ export default function ReviewsSection({ flavour }) {
                   <div className="d-flex align-items-center gap-3 mb-2">
                     <span className="avatar" aria-hidden="true">{r.name[0]}</span>
                     <div className="flex-grow-1">
-                      <strong>{r.name}</strong> {r.mine && <span className="tag ms-1">{t('rev.yours', 'Your review')}</span>}{r.sample && <span className="tag ms-1">{t('rev.sample', 'Sample review')}</span>}
-                      <div className="small text-soft">{r.createdAt ? new Date(r.createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : tr(r.when)}</div>
+                      <strong>{r.name}</strong> {r.mine && <span className="tag ms-1">{t('rev.yours', 'Your review')}</span>}
+                      <div className="small text-soft">{new Date(r.createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}</div>
                     </div>
                     <StarRow value={r.rating} />
-                    {(r.mine || (isAdmin && r.createdAt)) && (
+                    {(r.mine || isAdmin) && (
                       <button type="button" className="btn icon-btn" onClick={() => remove(r.id)} aria-label={r.mine ? t('rev.delete', 'Delete your review') : t('rev.deleteBy', 'Delete review by {name}', { name: r.name })}>
                         <FaTrash aria-hidden="true" />
                       </button>
@@ -139,7 +139,7 @@ export default function ReviewsSection({ flavour }) {
               ))}
             </AnimatePresence>
           </ul>
-          <p className="small text-soft mt-3">{t('rev.demo', 'Older reviews are demo content.')}{error && ` ${t('rev.failed', 'We could not load customers’ reviews just now.')}`}</p>
+          {error && <p className="small text-soft mt-3">{t('rev.failed', 'We could not load customers’ reviews just now.')}</p>}
         </Col>
       </Row>
     </section>

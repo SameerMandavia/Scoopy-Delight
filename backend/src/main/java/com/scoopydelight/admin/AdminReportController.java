@@ -3,6 +3,7 @@ package com.scoopydelight.admin;
 import com.scoopydelight.common.ApiException;
 import com.scoopydelight.common.PageResponse;
 import com.scoopydelight.common.Zones;
+import com.scoopydelight.config.AppProperties;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -17,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/admin")
 class AdminReportController {
     record Overview(List<ReportRepository.Point> points, Map<String, Long> statusCounts,
-            List<ReportRepository.TopFlavour> topFlavours, Instant firstOrderAt, boolean hasSamples, long customers,
+            List<ReportRepository.TopFlavour> topFlavours, Instant firstOrderAt, boolean hasSamples, boolean samplesAllowed, long customers,
             ReportRepository.Savings savings, List<ReportRepository.LowStock> lowStock) {
     }
 
@@ -25,8 +26,10 @@ class AdminReportController {
     private static final int FEW = 10; // same as LOW_STOCK in the frontend
 
     private final ReportRepository reports;
+    private final AppProperties props;
 
-    AdminReportController(ReportRepository reports) {
+    AdminReportController(ReportRepository reports, AppProperties props) {
+        this.props = props;
         this.reports = reports;
     }
 
@@ -42,7 +45,7 @@ class AdminReportController {
         }
         Instant since = from == null || from.isBefore(Instant.EPOCH) ? Instant.EPOCH : from;
         return new Overview(reports.revenue(since, unit, zone), reports.statusCounts(since), reports.topFlavours(since),
-                reports.firstOrderAt(), reports.hasSamples(), reports.customerCount(),
+                reports.firstOrderAt(), reports.hasSamples(), props.onLocalhost(), reports.customerCount(),
                 reports.savings(since), reports.lowStock(FEW, Instant.now().minus(7, ChronoUnit.DAYS)));
     }
 

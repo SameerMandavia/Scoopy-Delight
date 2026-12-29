@@ -19,10 +19,9 @@ const TEXT = {
   'Tart and jammy black currant with a purple swirl.': 'खट्टा-मीठा ब्लैक करंट, बैंगनी लहरों के साथ।',
   'Slow-simmered milk kulfi perfumed with rose petals.': 'धीमी आँच पर पके दूध की कुल्फ़ी, गुलाब की ख़ुशबू के साथ।',
   'Saffron-infused kulfi loaded with chopped pistachios.': 'केसर वाली कुल्फ़ी, कटे पिस्तों से भरी हुई।',
-  // toppings, opening hours, demo reviews
+  // toppings, opening hours
   'Choose a cone or a cup.': 'कोन या कप चुनें।', 'Waffle cone': 'वॉफ़ल कोन', 'Paper cup': 'पेपर कप', 'Rainbow Sprinkles': 'रंगीन स्प्रिंकल्स', 'Choco Chips': 'चॉको चिप्स', 'Crushed Nuts': 'कुटे मेवे', 'Caramel Drizzle': 'कैरेमल सॉस', 'Whipped Cream': 'व्हिप्ड क्रीम', 'Cherry on Top': 'ऊपर चेरी',
   '11:00 AM – 10:00 PM': 'सुबह 11:00 – रात 10:00', '10:00 AM – 11:30 PM': 'सुबह 10:00 – रात 11:30', '10:00 AM – 11:00 PM': 'सुबह 10:00 – रात 11:00',
-  '2 days ago': '2 दिन पहले', '1 week ago': '1 हफ़्ते पहले', '3 weeks ago': '3 हफ़्ते पहले', '2 months ago': '2 महीने पहले',
   // page names (browser tab, screen readers)
   Home: 'होम', Menu: 'मेन्यू', 'Build a Sundae': 'अपना सन्डे बनाएँ', 'Your Cart': 'आपका कार्ट', Checkout: 'चेकआउट', 'About Us': 'हमारे बारे में', 'Contact Us': 'संपर्क करें', 'Your Favourites': 'आपके पसंदीदा',
   'Track Order': 'ऑर्डर ट्रैक करें', 'Order Tracking': 'ऑर्डर ट्रैकिंग', 'Log in': 'लॉग इन', 'Sign up': 'साइन अप', 'Your Account': 'आपका खाता', 'Admin Dashboard': 'एडमिन डैशबोर्ड', 'Flavour not found': 'फ्लेवर नहीं मिला', 'Page not found': 'पेज नहीं मिला',
@@ -61,7 +60,7 @@ const TEXT = {
   'Give this address a name, like Home.': 'इस पते को एक नाम दें, जैसे घर।', 'Address name can be 30 characters at most.': 'पते का नाम ज़्यादा से ज़्यादा 30 अक्षर का हो।',
   'Please write a message.': 'अपना संदेश लिखें।', 'Message must be at least 10 characters.': 'संदेश कम से कम 10 अक्षर का हो।',
   'Please choose a star rating.': 'स्टार चुनकर रेटिंग दें।', 'Please write at least 10 characters.': 'कम से कम 10 अक्षर लिखें।', 'Please write a few words about this flavour.': 'इस फ्लेवर के बारे में कुछ शब्द लिखें।',
-  'Review must be at least 10 characters.': 'रिव्यू कम से कम 10 अक्षर का हो।', 'Review must be 400 characters or fewer.': 'रिव्यू 400 अक्षर से ज़्यादा न हो।', 'Write 10 to 400 characters.': '10 से 400 अक्षर लिखें।',
+  'Review must be at least 10 characters.': 'रिव्यू कम से कम 10 अक्षर का हो।', 'Review must be 400 characters or fewer.': 'रिव्यू 400 अक्षर से ज़्यादा न हो।', 'Write 10 to 400 characters.': '10 से 400 अक्षर लिखें।', 'Write 10 to 1000 characters.': '10 से 1000 अक्षर लिखें।',
   'Please check the highlighted fields.': 'लाल निशान वाली जानकारी ठीक करें।', 'The text contains a character that is not allowed.': 'इसमें एक ऐसा अक्षर है जो इस्तेमाल नहीं हो सकता।',
   // connection and session
   'We can’t reach the shop right now. Check your connection and try again.': 'अभी दुकान से संपर्क नहीं हो पा रहा। अपना इंटरनेट देखें और फिर कोशिश करें।', 'That did not work.': 'यह नहीं हो पाया।', 'Something went wrong on our side.': 'हमारी तरफ़ कुछ गड़बड़ हो गई।',

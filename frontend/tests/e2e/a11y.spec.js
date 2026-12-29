@@ -19,5 +19,5 @@ test('axe: gift checkout and kitchen, light and dark', async ({ page }) => {
   await place(order({ gift: { from: 'Asha Rao', phone: '9876500000', message: 'Hi!' } })); await asAdmin(page)
   for (const colorScheme of ['light', 'dark']) { await page.emulateMedia({ colorScheme }); await page.goto('/kitchen'); await expect(page.locator('.ticket').first()).toBeVisible(); await scan(page, `kitchen ${colorScheme}`) }
 })
-for (const tab of ['overview', 'orders', 'menu', 'coupons', 'customers', 'themes', 'activity']) test(`axe: admin ${tab}`, async ({ page }) => { await asAdmin(page); await page.goto(`/admin?tab=${tab}`); await scan(page, tab) })
+for (const tab of ['overview', 'orders', 'menu', 'coupons', 'customers', 'messages', 'themes', 'activity']) test(`axe: admin ${tab}`, async ({ page }) => { await asAdmin(page); await page.goto(`/admin?tab=${tab}`); await scan(page, tab) })
 test('keyboard: skip link first, then the header', async ({ page }) => { await newCustomer(); await page.goto('/'); await page.keyboard.press('Tab'); expect(await page.evaluate(() => document.activeElement.textContent)).toMatch(/skip/i) })

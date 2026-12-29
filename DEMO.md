@@ -29,8 +29,8 @@
 
 ## Good answers to have ready
 - **Payment:** pay on delivery only. Online payment is not built yet. That also matters for gifts: the shop has to call the sender about payment.
-- **Photos and reviews:** the pictures are drawings. Reviews marked "Sample review" are examples; real ones come from customers.
-- **Ratings:** the star numbers on the menu start with example values.
+- **Photos:** the pictures are drawings.
+- **Reviews and ratings:** only from real customers. A flavour without a review shows no stars.
 
 ## After the demo
 1. **Admin > Overview > Remove sample orders.** Your own test order stays; you can mark it as cancelled only before it is delivered.

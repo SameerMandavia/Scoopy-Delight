@@ -22,7 +22,7 @@ cd frontend && npm run dev            # http://localhost:5173  <- open this
 
 **Showing the shop to someone?** Follow [DEMO.md](DEMO.md) (5 minutes).
 
-**Demo admin:** `admin@scoopy.demo`, password = `ADMIN_PASSWORD` in `backend/.env`.
+**Admin on your computer:** `admin@scoopy.demo` (or your `ADMIN_EMAIL`), password = `ADMIN_PASSWORD` in `backend/.env`.
 The admin is created on the first start. Changing the variable later does not change the password.
 
 Other links: API docs http://localhost:8080/swagger-ui.html (log in via `/api/auth/login`, then press *Authorize*),
@@ -73,8 +73,17 @@ Where things live (under `frontend/`): `src/data/seasons.js` (registry: names, p
 
 The setting is stored on the server (`/api/theme`), so every visitor sees it within a minute.
 
+## Before the real opening
+- **Contact details:** fill in `SHOP` in `frontend/src/data/config.js` (address, phone, email, social links). Empty ones are not shown.
+- **Allergies:** check vegan, eggless and nut-free for every flavour against the real recipes. They are in `frontend/src/data/flavours.js` and in the table `flavours`; change both (the table with a new migration).
+- **Texts:** check that the story and promises on the About page (`frontend/src/pages/About.jsx`) and the opening hours are true.
+- **Sample orders:** press **Admin > Overview > Remove sample orders** if any are left. They can only be added on localhost.
+
+## Messages
+The contact form saves to the database. Read and answer them in **Admin > Messages**; the tab shows how many are open. No email is sent to the shop.
+
 ## Reviews, favourites, notifications
-Only signed-in customers can write reviews, one per flavour; the admin can delete any. The reviews marked "Sample review" come from `frontend/src/data/sampleReviews.js`; take them out before a real opening. Favourites and order notifications follow the account to any device.
+Only signed-in customers can write reviews, one per flavour; the admin can delete any. A flavour's rating is the average of these reviews; without one, no rating is shown. Favourites and order notifications follow the account to any device.
 
 ## Deploy (Neon + Render + Vercel)
 1. **Neon:** create a PostgreSQL database.
@@ -85,6 +94,7 @@ Only signed-in customers can write reviews, one per flavour; the admin can delet
 | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://<neon host>/<database>?sslmode=require` |
 | `DB_USER`, `DB_PASSWORD` | from Neon |
 | `JWT_SECRET` | at least 32 random characters |
+| `ADMIN_EMAIL` | your real email, needed for "Forgot your password?". Only used when the first admin is created |
 | `ADMIN_PASSWORD` | your own, at least 8 characters with a letter and a number |
 | `COOKIE_SECURE` | `true` |
 | `CORS_ORIGINS` | your Vercel address, no slash at the end |

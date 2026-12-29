@@ -7,18 +7,18 @@ const COLORS = {
   'rose-kulfi': '#f06292', 'kesar-pista-kulfi': '#f2b632',
 }
 
-// Illustrative dietary info for this demo - confirm real allergen data before launch.
+// Must match the real recipes: people with allergies rely on it. The server has its own copy (vegan, eggless, nut_free in table flavours).
 const VEGAN = ['mango-sorbet', 'coconut-cloud']
 const NOT_EGGLESS = ['vanilla-bean', 'butterscotch-crunch']
 const HAS_NUTS = ['pistachio-dream', 'butterscotch-crunch', 'kesar-pista-kulfi']
 
-const make = (slug, name, category, price, rating, reviews, description, bestseller = false) => ({
+const make = (slug, name, category, price, description, bestseller = false) => ({
   id: slug,
   name,
   category,
   price,
-  rating,
-  reviews,
+  rating: 0, // both come from the server: only customers' reviews count
+  reviews: 0,
   description,
   bestseller,
   image: img(slug),
@@ -36,20 +36,20 @@ export const DIETS = [
 
 
 export const FLAVOURS = [
-  make('vanilla-bean', 'Vanilla Bean', 'Classic', 99, 4.7, 312, 'Madagascan vanilla bean in a silky, slow-churned custard base.', true),
-  make('strawberry-swirl', 'Strawberry Swirl', 'Fruity', 109, 4.6, 268, 'Fresh strawberry ribbons folded through sweet cream.', true),
-  make('chocolate-fudge', 'Chocolate Fudge', 'Chocolate', 119, 4.8, 401, 'Dark cocoa ice cream with thick, gooey fudge swirls.', true),
-  make('mint-chip', 'Mint Chip', 'Classic', 109, 4.4, 187, 'Cool mint cream studded with crunchy dark chocolate chips.'),
-  make('mango-sorbet', 'Mango Sorbet', 'Fruity', 99, 4.9, 455, 'Alphonso mango pulp, nothing else. Dairy-free and sunny.', true),
-  make('blueberry-bliss', 'Blueberry Bliss', 'Fruity', 129, 4.5, 143, 'Wild blueberry compote blended into tangy yoghurt cream.'),
-  make('pistachio-dream', 'Pistachio Dream', 'Nutty', 139, 4.6, 209, 'Roasted pistachios ground fresh for a nutty, earthy scoop.'),
-  make('butterscotch-crunch', 'Butterscotch Crunch', 'Nutty', 119, 4.5, 176, 'Buttery caramel cream with crunchy praline brittle.'),
-  make('cookies-and-cream', 'Cookies & Cream', 'Chocolate', 119, 4.7, 338, 'Chunks of chocolate sandwich cookies in vanilla cream.', true),
-  make('salted-caramel', 'Salted Caramel', 'Classic', 129, 4.8, 372, 'Burnt-sugar caramel with a pinch of sea salt.', true),
-  make('coconut-cloud', 'Coconut Cloud', 'Classic', 109, 4.3, 121, 'Tender coconut cream with toasted coconut flakes.'),
-  make('black-currant', 'Black Currant', 'Fruity', 119, 4.4, 98, 'Tart and jammy black currant with a purple swirl.'),
-  make('rose-kulfi', 'Rose Kulfi', 'Kulfi', 129, 4.5, 154, 'Slow-simmered milk kulfi perfumed with rose petals.'),
-  make('kesar-pista-kulfi', 'Kesar Pista Kulfi', 'Kulfi', 139, 4.7, 245, 'Saffron-infused kulfi loaded with chopped pistachios.'),
+  make('vanilla-bean', 'Vanilla Bean', 'Classic', 99, 'Madagascan vanilla bean in a silky, slow-churned custard base.', true),
+  make('strawberry-swirl', 'Strawberry Swirl', 'Fruity', 109, 'Fresh strawberry ribbons folded through sweet cream.', true),
+  make('chocolate-fudge', 'Chocolate Fudge', 'Chocolate', 119, 'Dark cocoa ice cream with thick, gooey fudge swirls.', true),
+  make('mint-chip', 'Mint Chip', 'Classic', 109, 'Cool mint cream studded with crunchy dark chocolate chips.'),
+  make('mango-sorbet', 'Mango Sorbet', 'Fruity', 99, 'Alphonso mango pulp, nothing else. Dairy-free and sunny.', true),
+  make('blueberry-bliss', 'Blueberry Bliss', 'Fruity', 129, 'Wild blueberry compote blended into tangy yoghurt cream.'),
+  make('pistachio-dream', 'Pistachio Dream', 'Nutty', 139, 'Roasted pistachios ground fresh for a nutty, earthy scoop.'),
+  make('butterscotch-crunch', 'Butterscotch Crunch', 'Nutty', 119, 'Buttery caramel cream with crunchy praline brittle.'),
+  make('cookies-and-cream', 'Cookies & Cream', 'Chocolate', 119, 'Chunks of chocolate sandwich cookies in vanilla cream.', true),
+  make('salted-caramel', 'Salted Caramel', 'Classic', 129, 'Burnt-sugar caramel with a pinch of sea salt.', true),
+  make('coconut-cloud', 'Coconut Cloud', 'Classic', 109, 'Tender coconut cream with toasted coconut flakes.'),
+  make('black-currant', 'Black Currant', 'Fruity', 119, 'Tart and jammy black currant with a purple swirl.'),
+  make('rose-kulfi', 'Rose Kulfi', 'Kulfi', 129, 'Slow-simmered milk kulfi perfumed with rose petals.'),
+  make('kesar-pista-kulfi', 'Kesar Pista Kulfi', 'Kulfi', 139, 'Saffron-infused kulfi loaded with chopped pistachios.'),
 ]
 
 // The list above is the offline menu. The server's prices and stock are copied onto it (and remembered for next time).

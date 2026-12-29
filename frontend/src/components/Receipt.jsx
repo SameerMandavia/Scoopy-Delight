@@ -31,7 +31,7 @@ export default function Receipt({ order, hiddenOnScreen = false }) {
           <tr className="fw-bold"><td colSpan={2}>{order.gift ? t('rc.totalGift', 'Total (paid by the sender)') : t('rc.total', 'Total (pay on delivery)')}</td><td className="text-end">{formatINR(order.total)}</td></tr>
         </tfoot>
       </table>
-      <p className="small text-soft mt-2 mb-0">{t('rc.demo', 'Demo shop. This is not a tax invoice.')}</p>
+      <p className="small text-soft mt-2 mb-0">{t('rc.note', 'This is not a tax invoice.')}</p>
     </section>
   )
 }
