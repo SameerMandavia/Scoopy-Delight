@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { FaBell, FaBellSlash, FaGift } from 'react-icons/fa'
 import LoadError from '../components/LoadError'
 import StaffHead from '../components/StaffHead'
+import { AdminSkeleton } from '../components/Skeleton'
+import { StaffEmpty } from '../components/StaffList'
 import useApi from '../hooks/useApi'
 import { api } from '../utils/api'
 import { itemDetails, toOrder } from '../utils/orders'
@@ -97,8 +99,8 @@ export default function Kitchen() {
       </StaffHead>
       <p className="visually-hidden" role="status">{fresh.length ? `New order ${fresh.at(-1)}` : ''}</p>
       {lost && <p className="form-problem" role="alert">No connection to the shop. New orders may be missing. Trying again…</p>}
-      {error ? <LoadError error={error} onRetry={reload} /> : !data ? <div className="skeleton" style={{ height: 240 }} role="status" aria-label="Loading the orders" /> : orders.length === 0 ? (
-        <p className="panel fs-4 text-center py-5">All done. New orders show up here by themselves.</p>
+      {error ? <LoadError error={error} onRetry={reload} /> : !data ? <AdminSkeleton tab="kitchen" /> : orders.length === 0 ? (
+        <StaffEmpty title="All done."><p>New orders show up here by themselves.</p></StaffEmpty>
       ) : groups.map(([title, list]) => list.length > 0 && (
         <section key={title} className="mb-4" aria-labelledby={`k-${title.replaceAll(' ', '-')}`}>
           <h2 id={`k-${title.replaceAll(' ', '-')}`} className="h3">{title} <span className="text-soft">({list.length})</span></h2>

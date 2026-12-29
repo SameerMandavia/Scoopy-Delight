@@ -1,6 +1,8 @@
 package com.scoopydelight.coupon;
 
 import com.scoopydelight.common.ApiException;
+import com.scoopydelight.common.Filters;
+import com.scoopydelight.common.PageResponse;
 import com.scoopydelight.slot.SlotService;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -9,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.TreeMap;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -17,13 +20,21 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CouponService {
-    public record Coupon(String code, int percent, boolean active, int minOrder, LocalDate expiresOn, Integer usageLimit, int used) {
+    /** title and description are only text for customers; they never change the discount. */
+    public record Coupon(String code, int percent, boolean active, int minOrder, LocalDate expiresOn, Integer usageLimit, int used, String title, String description) {
     }
 
-    private static final String COLUMNS = "code, percent, active, min_order, expires_on, usage_limit, used";
+    /** What the admin sees beside a coupon; the first one that fits. Same as state() in AdminCoupons.jsx. */
+    enum State {
+        OFF, EXPIRED, USED_UP, ON
+    }
+
+    private static final String STATE = "CASE WHEN NOT active THEN 'OFF' WHEN expires_on < :today THEN 'EXPIRED' WHEN used >= usage_limit THEN 'USED_UP' ELSE 'ON' END";
+
+    private static final String COLUMNS = "code, percent, active, min_order, expires_on, usage_limit, used, title, description";
     private static final RowMapper<Coupon> ROW = (rs, n) -> new Coupon(rs.getString("code"), rs.getInt("percent"),
             rs.getBoolean("active"), rs.getInt("min_order"), rs.getObject("expires_on", LocalDate.class),
-            rs.getObject("usage_limit", Integer.class), rs.getInt("used"));
+            rs.getObject("usage_limit", Integer.class), rs.getInt("used"), rs.getString("title"), rs.getString("description"));
 
     /** Birthday coupons belong to one customer. */
     private static final String PUBLIC = "NOT EXISTS (SELECT 1 FROM birthday_treats b WHERE b.coupon_code = coupons.code)";
@@ -83,24 +94,41 @@ public class CouponService {
                 .param("n", n).param("code", code).update());
     }
 
-    List<Coupon> all() {
-        return db.sql("SELECT " + COLUMNS + " FROM coupons WHERE " + PUBLIC + " ORDER BY active DESC, created_at DESC, code").query(ROW).list();
+    PageResponse<Coupon> search(String q, State state, Pageable page) {
+        String matching = " FROM coupons WHERE " + PUBLIC + " AND (lower(code) LIKE :q OR lower(title) LIKE :q OR lower(description) LIKE :q) AND (" + STATE + ") = coalesce(:state, " + STATE + ")";
+        var params = new java.util.HashMap<String, Object>();
+        params.put("q", Filters.like(q));
+        params.put("today", today());
+        params.put("state", new org.springframework.jdbc.core.SqlParameterValue(java.sql.Types.VARCHAR, state == null ? null : state.name()));
+        params.put("limit", page.getPageSize());
+        params.put("offset", page.getOffset());
+        var items = db.sql("SELECT " + COLUMNS + matching + " ORDER BY active DESC, created_at DESC, code LIMIT :limit OFFSET :offset").params(params).query(ROW).list();
+        long total = db.sql("SELECT count(*)" + matching).params(params).query(Long.class).single();
+        return new PageResponse<>(items, page.getPageNumber(), page.getPageSize(), total);
+    }
+
+    /** Locked, so the activity log compares with what is really there. */
+    Coupon forEdit(String code) {
+        return db.sql("SELECT " + COLUMNS + " FROM coupons WHERE code = :code AND " + PUBLIC + " FOR UPDATE").param("code", code).query(ROW).optional()
+                .orElseThrow(() -> ApiException.notFound("There is no coupon " + code + "."));
     }
 
     boolean create(Coupon c) {
         return db.sql("""
-                        INSERT INTO coupons (code, percent, active, min_order, expires_on, usage_limit)
-                        VALUES (:code, :percent, :active, :min, :expires, :limit) ON CONFLICT (code) DO NOTHING""")
+                        INSERT INTO coupons (code, percent, active, min_order, expires_on, usage_limit, title, description)
+                        VALUES (:code, :percent, :active, :min, :expires, :limit, :title, :description) ON CONFLICT (code) DO NOTHING""")
                 .param("code", c.code()).param("percent", c.percent()).param("active", c.active()).param("min", c.minOrder())
-                .param("expires", c.expiresOn(), java.sql.Types.DATE).param("limit", c.usageLimit(), java.sql.Types.INTEGER).update() == 1;
+                .param("expires", c.expiresOn(), java.sql.Types.DATE).param("limit", c.usageLimit(), java.sql.Types.INTEGER)
+                .param("title", c.title()).param("description", c.description()).update() == 1;
     }
 
     /** Never touches "used": only orders change that. */
-    boolean edit(Coupon c) {
-        return db.sql("""
-                        UPDATE coupons SET percent = :percent, active = :active, min_order = :min, expires_on = :expires, usage_limit = :limit
-                         WHERE code = :code AND\s""" + PUBLIC)
+    void edit(Coupon c) {
+        db.sql("""
+                        UPDATE coupons SET percent = :percent, active = :active, min_order = :min, expires_on = :expires, usage_limit = :limit, title = :title, description = :description
+                         WHERE code = :code""")
                 .param("code", c.code()).param("percent", c.percent()).param("active", c.active()).param("min", c.minOrder())
-                .param("expires", c.expiresOn(), java.sql.Types.DATE).param("limit", c.usageLimit(), java.sql.Types.INTEGER).update() == 1;
+                .param("expires", c.expiresOn(), java.sql.Types.DATE).param("limit", c.usageLimit(), java.sql.Types.INTEGER)
+                .param("title", c.title()).param("description", c.description()).update();
     }
 }

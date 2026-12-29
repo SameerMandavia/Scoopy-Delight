@@ -45,7 +45,7 @@ function Stat({ label, value, now, before, than }) {
       <dt>{label}</dt>
       <dd>
         <span className="stat-value">{value}</span>
-        {change !== null && <span className={`stat-change ${change > 0 ? 'is-up' : change < 0 ? 'is-down' : ''}`}>{change === 0 ? 'Same as' : <><strong>{Math.abs(change)}% {change > 0 ? 'more' : 'less'}</strong> than</>} {than}</span>}
+        <span className={`stat-change ${change > 0 ? 'is-up' : change < 0 ? 'is-down' : ''}`}>{change !== null && <>{change === 0 ? 'Same as' : <><strong>{Math.abs(change)}% {change > 0 ? 'more' : 'less'}</strong> than</>} {than}</>}</span>
       </dd>
     </div>
   )
@@ -68,7 +68,7 @@ function Waiting() {
 }
 
 function Recent() {
-  const { data } = useApi('/admin/orders?q=&page=0&size=8', { every: 15000 })
+  const { data } = useApi('/admin/orders?q=&page=0&size=5', { every: 15000 })
   const orders = (data?.items ?? []).map(toOrder)
   return (
     <section className="panel p-0" aria-labelledby="new-h">
@@ -96,19 +96,24 @@ function stockLeft({ stock, daysLeft }) {
 }
 
 export default function AdminOverview({ send }) {
-  const [range, setRange] = useState('7')
-  const span = range === 'today' ? DAY : Number(range) * DAY
-  const from = range === 'all' ? 0 : startOfToday() + DAY - span
+  const [asked, setRange] = useState('7')
+  const [view, setView] = useState(null) // the numbers on screen and the range they belong to
+  const span = asked === 'today' ? DAY : Number(asked) * DAY
+  const from = asked === 'all' ? 0 : startOfToday() + DAY - span
   const report = (start, unit) => `/admin/reports/overview?unit=${unit}&zone=${zone}${start ? `&from=${new Date(start).toISOString()}` : ''}`
-  const { data, error, reload } = useApi(report(from, range === 'today' ? 'hour' : 'day'), { every: 15000 })
-  const { data: older } = useApi(from ? report(from - span, 'hour') : null)
+  const { data: answer, error, reload } = useApi(report(from, asked === 'today' ? 'hour' : 'day'), { every: 15000 })
+  const { data: older, error: noOlder } = useApi(from ? report(from - span, 'hour') : null)
   const change = async (method, done) => { if (await send('/admin/sample-orders', { method }, done)) reload() }
 
+  // both answers first, so nothing on the page changes twice
+  if (answer && (!from || older || noOlder) && (view?.data !== answer || view.older !== older || view.range !== asked)) setView({ data: answer, older, range: asked })
+  const { data, older: past, range } = view ?? { data: null, range: asked }
+  const waiting = range !== asked
   const { points, statusCounts, topFlavours, hasSamples, samplesAllowed, customers, savings, lowStock, firstOrderAt } = data ?? EMPTY
   const counts = STATUS.map((s) => ({ ...s, n: statusCounts[s.id.toUpperCase()] ?? 0 }))
   const all = counts.reduce((n, s) => n + s.n, 0)
   const now = sum(points)
-  const before = sum((older?.points ?? []).filter((p) => Date.parse(p.at) < Date.now() - span)) // the same part of the time before, so a day that has just begun is not compared with a full one
+  const before = sum((past?.points ?? []).filter((p) => Date.parse(p.at) < Date.now() - (range === 'today' ? DAY : Number(range) * DAY))) // the same part of the time before, so a day that has just begun is not compared with a full one
   const bars = buckets(range, firstOrderAt)
   points.forEach((p) => { const at = Date.parse(p.at), b = bars.find((k) => at >= k.from && at < k.to); if (b) { b.total += p.total; b.orders += p.orders } })
   const sold = bars.filter((b) => b.orders)
@@ -119,19 +124,19 @@ export default function AdminOverview({ send }) {
     <>
       <StaffHead id="overview">
         <div role="group" aria-label="Date range" className="segments">
-          {RANGES.map(([id, label]) => <button key={id} type="button" aria-pressed={range === id} onClick={() => setRange(id)}>{label}</button>)}
+          {RANGES.map(([id, label]) => <button key={id} type="button" aria-pressed={asked === id} onClick={() => setRange(id)}>{label}</button>)}
         </div>
       </StaffHead>
       {error ? <LoadError error={error} onRetry={reload} /> : !data ? <AdminSkeleton /> : (
         <div className="over">
           <Waiting />
-          <dl className="panel stats">
+          <dl className={`panel stats list-rows ${waiting ? 'is-stale' : ''}`}>
             <Stat label="Revenue" value={formatINR(now.revenue)} now={now.revenue} before={before.revenue} than={than} />
             <Stat label="Orders" value={now.orders} now={now.orders} before={before.orders} than={than} />
             <Stat label="Average order" value={formatINR(average(now))} now={average(now)} before={average(before)} than={than} />
             <Stat label="Customer accounts" value={customers} />
           </dl>
-          <div className="over-grid">
+          <div className={`over-grid list-rows ${waiting ? 'is-stale' : ''}`} aria-busy={waiting}>
             <section className="panel" aria-labelledby="rev-h">
               <h2 id="rev-h">Revenue {range === 'today' ? 'today' : range === 'all' ? 'by week' : 'by day'}</h2>
               <RevenueChart bars={bars} />

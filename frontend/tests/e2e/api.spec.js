@@ -219,10 +219,10 @@ test('points: earn, spend once, get back', async () => {
 test('coupons: create, read, edit, limit, switch off', async () => {
   const c = code()
   expect((await call('POST', '/api/admin/coupons', { token: admin, body: { code: c.toLowerCase(), rules: rules({ usageLimit: 1, minOrder: 100 }) } })).status).toBe(201)
-  expect((await call('GET', `/api/coupons/${c}`)).json).toEqual({ code: c, percent: 20, minOrder: 100 })
+  expect((await call('GET', `/api/coupons/${c}`)).json).toEqual({ code: c, percent: 20, minOrder: 100, title: '', description: '' })
   expect((await Promise.all([1, 2, 3].map(() => place(order({ coupon: c }))))).map((r) => r.status).sort()).toEqual([201, 409, 409])
   refused(await call('GET', `/api/coupons/${c}`), 409)
-  expect((await call('PUT', `/api/admin/coupons/${c}`, { token: admin, body: rules({ active: false }) })).json.find((x) => x.code === c)).toMatchObject({ active: false, used: 1 })
+  expect((await call('PUT', `/api/admin/coupons/${c}`, { token: admin, body: rules({ active: false }) })).json).toMatchObject({ active: false, used: 1 })
   badRequest(await call('GET', `/api/coupons/${c}`))
   refused(await call('PUT', '/api/admin/coupons/NOPE', { token: admin, body: rules() }), 404)
 })

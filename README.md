@@ -39,7 +39,7 @@ CI (`.github/workflows/ci.yml`) runs the same on GitHub.
 ## Shop rules (enforced by the server: `order/Pricing.java`)
 The amounts and opening hours below are the start values. The admin changes them in **Admin > Shop details** (saved in `shop_settings`); they count from the next order.
 Small +0, Medium +40, Large +80, toppings +20 each (rupees). Delivery 49, free when items after discount are above 499.
-Coupons SCOOP10, RAIN10, XMAS10: 10% off items (change them in Admin > Coupons). Admin accounts cannot shop. Each order takes stock.
+Coupons SCOOP10, RAIN10, XMAS10: 10% off items (change them in Admin > Coupons). A coupon can have a title and a description that customers see in the cart; this is only text and does not change the discount. Admin accounts cannot shop. Each order takes stock.
 Delivery slots: one hour each, today and tomorrow, inside opening hours. Each takes `SLOT_CAPACITY` orders (`backend/.env`, 8 if missing).
 "Deliver now" works only while the shop is open. A new size or topping still needs code, because each has its own drawing.
 Scoop points: 1 point per 10 rupees paid for items, given when the order is delivered. 1 point = 1 rupee off, up to half the items' price.
@@ -82,6 +82,8 @@ The setting is stored on the server (`/api/theme`), so every visitor sees it wit
 
 ## Messages
 The contact form saves to the database. Read and answer them in **Admin > Messages**; the menu shows how many are open. No email is sent to the shop.
+
+**Admin > Activity** shows who changed orders, the menu, coupons, shop details or themes, with the old and the new value. Orders, customers, messages, coupons and activity can be searched and filtered; the search is kept in the page address, so you can reload or save it as a bookmark.
 
 ## Reviews, favourites, notifications
 Only signed-in customers can write reviews, one per flavour; the admin can delete any. A flavour's rating is the average of these reviews; without one, no rating is shown. Favourites and order notifications follow the account to any device.

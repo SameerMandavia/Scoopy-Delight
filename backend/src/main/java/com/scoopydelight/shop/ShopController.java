@@ -1,10 +1,12 @@
 package com.scoopydelight.shop;
 
+import com.scoopydelight.activity.ActivityKind;
 import com.scoopydelight.activity.ActivityService;
 import com.scoopydelight.common.ApiException;
 import com.scoopydelight.common.CurrentUser;
 import jakarta.validation.Valid;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -38,20 +40,49 @@ class ShopController {
             throw ApiException.badRequest("Closing time must be after opening time.");
         }
         ShopConfig old = settings.current();
-        var changed = new ArrayList<String>();
-        if (!old.contact().equals(next.contact())) {
-            changed.add("contact details");
-        }
-        if (!old.prices().equals(next.prices())) {
-            changed.add("prices");
-        }
-        if (!old.hours().equals(hours)) {
-            changed.add("opening hours");
-        }
-        if (!changed.isEmpty()) {
+        if (!old.equals(next)) {
             settings.save(next);
-            activity.log(CurrentUser.id(jwt), "Shop: changed " + String.join(", ", changed));
+            changes(old, next).forEach(line -> activity.log(CurrentUser.id(jwt), ActivityKind.SHOP, line));
         }
         return next;
+    }
+
+    /** One line for each thing that changed, like "Delivery fee ₹49 → ₹59". */
+    private static List<String> changes(ShopConfig old, ShopConfig next) {
+        var lines = new ArrayList<String>();
+        var a = old.contact();
+        var b = next.contact();
+        add(lines, "Address", text(a.address()), text(b.address()));
+        add(lines, "Phone", text(a.phone()), text(b.phone()));
+        add(lines, "Email", text(a.email()), text(b.email()));
+        add(lines, "Instagram link", text(a.instagram()), text(b.instagram()));
+        add(lines, "Facebook link", text(a.facebook()), text(b.facebook()));
+        add(lines, "X link", text(a.x()), text(b.x()));
+        var p = old.prices();
+        var n = next.prices();
+        add(lines, "Delivery fee", "₹" + p.deliveryFee(), "₹" + n.deliveryFee());
+        add(lines, "Free delivery above", "₹" + p.freeDeliveryAbove(), "₹" + n.freeDeliveryAbove());
+        add(lines, "Medium size extra", "₹" + p.medium(), "₹" + n.medium());
+        add(lines, "Large size extra", "₹" + p.large(), "₹" + n.large());
+        add(lines, "Topping price", "₹" + p.topping(), "₹" + n.topping());
+        add(lines, "Monday to Friday", text(old.hours().weekday()), text(next.hours().weekday()));
+        add(lines, "Saturday", text(old.hours().saturday()), text(next.hours().saturday()));
+        add(lines, "Sunday", text(old.hours().sunday()), text(next.hours().sunday()));
+        return lines;
+    }
+
+    private static void add(List<String> lines, String what, String old, String next) {
+        if (!old.equals(next)) {
+            lines.add(what + " " + old + " → " + next);
+        }
+    }
+
+    /** Shortened, so that both sides fit in one line of the log. */
+    private static String text(String value) {
+        return value.isEmpty() ? "empty" : value.length() > 200 ? value.substring(0, 199) + "…" : value;
+    }
+
+    private static String text(ShopConfig.Day day) {
+        return day == null ? "closed" : day.open() + "–" + day.close();
     }
 }

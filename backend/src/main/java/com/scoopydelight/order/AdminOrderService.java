@@ -1,8 +1,10 @@
 package com.scoopydelight.order;
 
+import com.scoopydelight.activity.ActivityKind;
 import com.scoopydelight.activity.ActivityService;
 import com.scoopydelight.catalogue.StockService;
 import com.scoopydelight.common.ApiException;
+import com.scoopydelight.common.Filters;
 import com.scoopydelight.common.PageResponse;
 import com.scoopydelight.config.AppProperties;
 import com.scoopydelight.coupon.CouponService;
@@ -60,15 +62,16 @@ public class AdminOrderService {
         this.activity = activity;
     }
 
-    private static Specification<CustomerOrder> matching(String q, OrderStatus status) {
+    private static Specification<CustomerOrder> matching(String q, OrderStatus status, Filters.Days days) {
         return (order, query, cb) -> {
             var where = new ArrayList<jakarta.persistence.criteria.Predicate>();
+            where.add(cb.greaterThanOrEqualTo(order.get("placedAt"), days.since()));
+            where.add(cb.lessThan(order.get("placedAt"), days.until()));
             if (status != null) {
                 where.add(cb.equal(order.get("status"), status));
             }
             if (q != null && !q.isBlank()) {
-                // % and _ typed by the user are ordinary characters, not wildcards
-                String like = "%" + q.trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+                String like = Filters.like(q);
                 where.add(cb.or(
                         cb.like(cb.lower(order.get("code")), like, '\\'),
                         cb.like(cb.lower(order.get("customerName")), like, '\\'),
@@ -79,9 +82,9 @@ public class AdminOrderService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<OrderResponse> search(String q, OrderStatus status, Pageable page) {
+    public PageResponse<OrderResponse> search(String q, OrderStatus status, Filters.Days days, Pageable page) {
         var sorted = PageResponse.sorted(page, NEWEST);
-        return PageResponse.of(orders.findAll(matching(q, status), sorted), OrderResponse::of);
+        return PageResponse.of(orders.findAll(matching(q, status, days), sorted), OrderResponse::of);
     }
 
     /** Open orders due in the last day or later. Older ones were forgotten, not waiting: they stay in the admin list. */
@@ -96,7 +99,7 @@ public class AdminOrderService {
         if (found.size() != codes.stream().distinct().count()) {
             throw ApiException.notFound("Some of those orders do not exist.");
         }
-        var changed = new ArrayList<String>();
+        var changed = new TreeMap<OrderStatus, List<String>>(); // by the status they had
         var done = new ArrayList<CustomerOrder>();
         var restock = new TreeMap<String, Integer>();
         var freed = new ArrayList<Instant>();
@@ -109,8 +112,8 @@ public class AdminOrderService {
                 throw ApiException.conflict("Order " + order.getCode() + " is " + order.getStatus().label().toLowerCase(Locale.ROOT)
                         + " and cannot be changed to " + next.label().toLowerCase(Locale.ROOT) + ".");
             }
+            changed.computeIfAbsent(order.getStatus(), s -> new ArrayList<>()).add(order.getCode());
             order.changeStatus(next);
-            changed.add(order.getCode());
             done.add(order);
             notifications.add(order.getUserId(), order.getCode(), next.name().toLowerCase(Locale.ROOT));
             if (next == OrderStatus.CANCELLED && !order.isSample()) {
@@ -137,18 +140,23 @@ public class AdminOrderService {
         slots.release(freed);
         coupons.giveBack(couponUses);
         stock.putBack(restock);
-        if (!changed.isEmpty()) {
-            activity.log(actor, "Marked " + String.join(", ", changed) + " as " + next.label());
-        }
-        return changed.size();
+        changed.forEach((old, names) -> activity.log(actor, ActivityKind.ORDERS, orderLine(names, old.label() + " → " + next.label())));
+        return done.size();
+    }
+
+    /** Up to 100 orders can change at once, but a line holds 500 characters: the change itself must not be cut off. */
+    static String orderLine(List<String> codes, String change) {
+        int most = 20;
+        String more = codes.size() > most ? " and " + (codes.size() - most) + " more" : "";
+        return String.join(", ", codes.subList(0, Math.min(most, codes.size()))) + more + ": " + change;
     }
 
     @Transactional(readOnly = true)
-    public String csv(String q, OrderStatus status, ZoneId zone) {
+    public String csv(String q, OrderStatus status, Filters.Days days, ZoneId zone) {
         var date = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(zone);
         var out = new StringBuilder("\uFEFF"); // tells Excel the file is UTF-8
         line(out, List.of("Order no.", "Date", "Customer", "Phone", "Items", "Total (INR)", "Status"));
-        orders.findAll(matching(q, status), PageRequest.of(0, EXPORT_LIMIT, NEWEST)).forEach(o -> line(out, List.of(
+        orders.findAll(matching(q, status, days), PageRequest.of(0, EXPORT_LIMIT, NEWEST)).forEach(o -> line(out, List.of(
                 o.getCode(), date.format(o.getPlacedAt()), o.getCustomerName(), o.getPhone(),
                 o.getItems().stream().map(i -> i.getQty() + "x " + i.getName()).collect(Collectors.joining("; ")),
                 String.valueOf(o.getTotal()), o.getStatus().label())));
@@ -204,7 +212,7 @@ public class AdminOrderService {
                     "9876543210", "12 Sample Street, Demo Town", "560001", Pricing.totals(prices, subtotal, 0), null,
                     status, true, placedAt, null, i == 1 ? SAMPLE_GIFT : null, items));
         }
-        activity.log(actor, "Added 24 sample orders");
+        activity.log(actor, ActivityKind.ORDERS, "Added 24 sample orders");
     }
 
     private static OrderItem sampleItem(Pick p, Map<String, StockService.Sellable> menu, Prices prices) {
@@ -219,6 +227,6 @@ public class AdminOrderService {
     @Transactional
     public void removeSamples(UUID actor) {
         orders.deleteBySampleTrue();
-        activity.log(actor, "Removed sample orders");
+        activity.log(actor, ActivityKind.ORDERS, "Removed sample orders");
     }
 }

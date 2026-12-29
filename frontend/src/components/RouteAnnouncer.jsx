@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useT } from '../context/LanguageContext'
 import { getFlavour } from '../data/flavours'
@@ -61,7 +61,8 @@ export default function RouteAnnouncer() {
     setMessage(t('nav.loaded', '{page} page loaded', { page: tr(title) }))
     document.getElementById('main')?.focus({ preventScroll: true })
   }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { document.title = `${tr(titleFor(pathname))} | Scoopy Delight` }, [pathname, tr])
+  // before the page's own effects: an admin section may set a better title
+  useLayoutEffect(() => { document.title = `${tr(titleFor(pathname))} | Scoopy Delight` }, [pathname, tr])
 
   return <div className="visually-hidden" role="status" aria-live="polite">{message}</div>
 }

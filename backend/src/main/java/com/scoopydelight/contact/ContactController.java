@@ -2,6 +2,7 @@ package com.scoopydelight.contact;
 
 import com.scoopydelight.auth.LoginThrottle;
 import com.scoopydelight.common.ApiException;
+import com.scoopydelight.common.Filters;
 import com.scoopydelight.common.PageResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -64,17 +66,23 @@ class ContactController {
 
     /** Open messages first, then the newest. */
     @GetMapping("/api/admin/messages")
-    PageResponse<Message> list(Pageable requested) {
+    PageResponse<Message> list(@RequestParam(required = false) String q, @RequestParam(required = false) Boolean done, Pageable requested) {
         Pageable page = PageResponse.unsorted(requested);
-        var items = db.sql("""
-                        SELECT id, name, email, body, created_at, is_done FROM contact_messages
-                         ORDER BY is_done, created_at DESC, id DESC LIMIT :limit OFFSET :offset""")
+        var items = matching("SELECT id, name, email, body, created_at, is_done" + MATCHING + " ORDER BY is_done, created_at DESC, id DESC LIMIT :limit OFFSET :offset", q, done)
                 .param("limit", page.getPageSize()).param("offset", page.getOffset())
                 .query((rs, n) -> new Message(rs.getLong("id"), rs.getString("name"), rs.getString("email"), rs.getString("body"),
                         rs.getTimestamp("created_at").toInstant(), rs.getBoolean("is_done")))
                 .list();
-        long total = db.sql("SELECT count(*) FROM contact_messages").query(Long.class).single();
+        long total = matching("SELECT count(*)" + MATCHING, q, done).query(Long.class).single();
         return new PageResponse<>(items, page.getPageNumber(), page.getPageSize(), total);
+    }
+
+    private static final String MATCHING = """
+             FROM contact_messages
+            WHERE (lower(name) LIKE :q OR lower(email) LIKE :q OR lower(body) LIKE :q) AND is_done = coalesce(:done, is_done)""";
+
+    private JdbcClient.StatementSpec matching(String sql, String q, Boolean done) {
+        return db.sql(sql).param("q", Filters.like(q)).param("done", done, java.sql.Types.BOOLEAN);
     }
 
     /** For the number on the admin's tab. */

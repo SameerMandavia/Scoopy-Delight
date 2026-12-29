@@ -115,8 +115,8 @@ export default function Cart() {
             <form onSubmit={submitCoupon} className="mb-3" noValidate>
               <label htmlFor="coupon" className="form-label small fw-semibold"><FaTag aria-hidden="true" /> {t('cart.coupon', 'Coupon code')}</label>
               {coupon ? (
-                <div className="d-flex justify-content-between align-items-center bg-success-subtle rounded-4 p-2 ps-3">
-                  <span><strong>{coupon.code}</strong> {t('cart.added', 'added')}</span>
+                <div className="d-flex justify-content-between align-items-center gap-2 bg-success-subtle rounded-4 p-2 ps-3">
+                  <span className="text-break"><strong>{coupon.code}</strong> {t('cart.added', 'added')}{coupon.title && <span className="d-block fw-semibold">{coupon.title}</span>}{coupon.description && <span className="d-block small">{coupon.description}</span>}</span>
                   <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => { removeCoupon(); setMsg(null) }}>{t('cart.remove', 'Remove')}</button>
                 </div>
               ) : (

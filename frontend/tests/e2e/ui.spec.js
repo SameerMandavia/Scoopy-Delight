@@ -352,7 +352,7 @@ test('admin: price, stock and sold out reach the customer', async ({ page, brows
   const [id, name] = { mobile: ['rose-kulfi', 'Rose Kulfi'], iphone: ['coconut-cloud', 'Coconut Cloud'] }[info.project.name] ?? ['kesar-pista-kulfi', 'Kesar Pista Kulfi'] // one each: the projects run side by side
   const token = await asAdmin(page), old = await flavour(id)
   try {
-    await page.goto('/admin?tab=menu'); const price = page.getByLabel(`Price for ${name}`), stock = page.getByLabel(`Stock for ${name}`)
+    await page.goto(`/admin?tab=menu&q=${encodeURIComponent(name)}`); const price = page.getByLabel(`Price for ${name}`), stock = page.getByLabel(`Stock for ${name}`)
     await price.fill('151'); await price.press('Enter'); await stock.fill('4'); await stock.press('Enter')
     await expect.poll(() => flavour(id)).toMatchObject({ price: 151, stock: 4 })
     await page.reload(); await expect(price).toHaveValue('151')
@@ -376,6 +376,74 @@ test('admin: make a coupon, use it, switch it off', async ({ page }) => {
   await page.locator('#code').fill(c.toLowerCase()); await page.locator('#percent').fill('25'); await page.getByRole('button', { name: 'Save coupon' }).click(); await expect(page.getByRole('button', { name: `Edit ${c}` })).toBeVisible()
   expect((await place(order({ coupon: c }))).json.discount).toBe(27)
   await page.reload(); await page.getByRole('row', { name: new RegExp(c) }).getByRole('switch').click(); await expect.poll(async () => (await call('GET', `/api/coupons/${c}`)).status).toBe(400)
+})
+test('admin: the text of a coupon is saved, shown to customers and can be cleared', async ({ page, browser }) => {
+  const token = await asAdmin(page), c = code(); await page.goto('/admin?tab=coupons'); await page.getByRole('button', { name: 'New coupon' }).click()
+  await page.locator('#code').fill(c); await page.locator('#percent').fill('10'); await page.locator('#title').fill('Diwali offer'); await page.locator('#description').fill('10% off all kulfi'); await page.getByRole('button', { name: 'Save coupon' }).click()
+  await page.locator('#kq').fill(c); const row = page.getByRole('row', { name: new RegExp(c) }); await expect(row).toContainText('Diwali offer'); await expect(row).toContainText('10% off all kulfi')
+  const guest = await (await browser.newContext({ baseURL: process.env.E2E_URL, viewport: page.viewportSize(), serviceWorkers: 'block' })).newPage(); await addFromMenu(guest, 'Vanilla Bean'); await guest.goto('/cart')
+  await guest.locator('#coupon').fill(c); await guest.getByRole('button', { name: 'Apply' }).click(); const added = guest.locator('.bg-success-subtle'); await expect(added).toContainText('Diwali offer'); await expect(added).toContainText('10% off all kulfi'); await guest.context().close()
+  expect((await place(order({ coupon: c }))).json.discount).toBe(11) // the same as without text
+  await page.getByRole('button', { name: `Edit ${c}` }).click(); await page.locator('#title').fill(''); await page.locator('#description').fill(''); await page.getByRole('button', { name: 'Save coupon' }).click()
+  await expect(row).not.toContainText('Diwali offer'); expect((await call('GET', `/api/coupons/${c}`, { token })).json).toMatchObject({ title: '', description: '' })
+})
+/** On phones the filters are behind a button. */
+const openFilters = async (page) => { const b = page.locator('.tools-toggle'); if (await b.isVisible() && await b.getAttribute('aria-expanded') === 'false') await b.click() }
+test('admin: pages, rows, search and filters stay in the address', async ({ page }) => {
+  await asAdmin(page); const name = `Pages${Date.now()}`; await Promise.all(Array.from({ length: 12 }, () => place(order({ customerName: name }))))
+  await page.goto('/admin?tab=orders'); await page.locator('#oq').fill(name); await expect(page.getByText('Showing 1–10 of 12')).toBeVisible()
+  const rows = page.getByRole('group', { name: 'Rows' }); await rows.getByRole('button', { name: '20' }).click(); await expect(page.getByText('Showing 1–12 of 12')).toBeVisible(); await expect(page).toHaveURL(/size=20/); await rows.getByRole('button', { name: '10' }).click(); await expect(page.getByText('Showing 1–10 of 12')).toBeVisible()
+  await page.getByRole('button', { name: 'Next' }).click(); await expect(page.getByText('Showing 11–12 of 12')).toBeVisible(); await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled(); await expect(page).toHaveURL(/page=2/)
+  await page.reload(); await expect(page.getByText('Showing 11–12 of 12')).toBeVisible(); await expect(page.locator('#oq')).toHaveValue(name)
+  await page.goBack(); await expect(page.getByText('Showing 1–10 of 12')).toBeVisible()
+  await openFilters(page); await page.locator('#f-status').click(); await page.getByRole('option', { name: 'Cancelled' }).click(); await expect(page.getByText('No orders match.')).toBeVisible()
+  await page.getByRole('button', { name: 'Clear filters' }).click(); await expect(page.locator('#oq')).toHaveValue(''); await expect(page.getByRole('button', { name: /^View details for order/ })).toHaveCount(10); expect(page.url()).not.toMatch(/q=|status=/)
+  await openFilters(page); await page.locator('#f-to').fill('2020-01-01'); await expect(page.getByText('No orders match.')).toBeVisible()
+  await page.goto(`/admin?tab=orders&q=${name}&page=99`); await expect(page.getByText('Showing 11–12 of 12')).toBeVisible()
+})
+test('admin: the old rows stay while the next ones load', async ({ page }) => {
+  await asAdmin(page); await Promise.all(Array.from({ length: 11 }, () => place(order())))
+  await page.goto('/admin?tab=orders'); await expect(page.locator('.at-orders tbody tr')).toHaveCount(10)
+  await page.route('**/api/admin/orders?**', async (r) => { await new Promise((ok) => setTimeout(ok, 700)); await r.continue().catch(() => {}) })
+  await page.evaluate(() => { window.gone = 0; const look = () => { if (!document.querySelector('.at-orders tbody tr') || document.querySelector('main .skeleton')) window.gone += 1; requestAnimationFrame(look) }; look() })
+  await page.getByRole('button', { name: 'Next' }).click(); await expect(page.locator('.list-rows')).toHaveClass(/is-stale/); await expect(page.locator('.list-rows')).not.toHaveClass(/is-stale/)
+  await page.getByRole('button', { name: 'Previous' }).click(); await page.waitForTimeout(900); expect(await page.evaluate(() => window.gone)).toBe(0); await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+test('admin: activity by day, by type and by person', async ({ page }) => {
+  const token = await asAdmin(page), c = code(); await call('POST', '/api/admin/coupons', { token, body: { code: c, rules: rules({ percent: 10 }) } }); await call('PUT', `/api/admin/coupons/${c}`, { token, body: rules({ percent: 15 }) })
+  await page.goto('/admin?tab=activity'); await page.locator('#aq').fill(c); await expect(page.locator('.act-list li')).toHaveCount(2); await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  await expect(page.locator('.act-list li').first()).toContainText(/10%.*15%/); await expect(page.locator('.act-list li').first()).toContainText('Coupons, by')
+  await openFilters(page); await page.locator('#f-kind').click(); await page.getByRole('option', { name: 'Menu' }).click(); await expect(page.getByText('No changes match.')).toBeVisible()
+  await page.locator('#f-kind').click(); await page.getByRole('option', { name: 'Coupons' }).click(); await expect(page.locator('.act-list li')).toHaveCount(2)
+  await page.locator('#f-actor').click(); await page.getByRole('option').nth(1).click(); await expect(page).toHaveURL(/actor=/); await expect(page.locator('.act-list li').first()).toBeVisible()
+})
+test('admin: messages by open and done, customers by email', async ({ page }) => {
+  const token = await asAdmin(page), who = `Msg${Date.now()}`; expect((await call('POST', '/api/contact', { token, body: { name: who, email: 'msg@example.com', message: 'Is the kulfi eggless?' } })).status).toBeLessThan(300)
+  await page.goto('/admin?tab=messages'); await page.locator('#mq').fill(who); await expect(page.locator('li.panel')).toHaveCount(1); await page.getByRole('button', { name: 'Mark as done' }).click(); await expect(page.getByRole('button', { name: 'Open again' })).toBeVisible()
+  await openFilters(page); await page.locator('#f-done').click(); await page.getByRole('option', { name: 'Open' }).click(); await expect(page.getByText('No messages match.')).toBeVisible()
+  const c = await newCustomer(who); await page.goto('/admin?tab=customers'); await page.locator('#cq').fill(c.email); await expect(page.locator('.at-people tbody tr')).toHaveCount(1); await expect(page.locator('.at-people')).toContainText(who)
+})
+test('admin: the sidebar becomes icons and stays that way', async ({ page }) => {
+  test.skip(page.viewportSize().width < 992, 'phones have the bottom bar'); await asAdmin(page); await place(order()); await page.goto('/admin'); const side = page.locator('.staff-side'), width = () => side.evaluate((e) => e.offsetWidth)
+  const wide = await width(); await page.getByRole('button', { name: 'Collapse the sidebar' }).click(); await expect.poll(width).toBeLessThan(80); expect(wide).toBeGreaterThan(200)
+  await page.reload(); await expect.poll(width).toBeLessThan(80); await expect(side.getByRole('link', { name: /^Kitchen/ }).locator('.staff-count')).toBeVisible()
+  await side.getByRole('link', { name: /^Coupons/ }).hover(); await expect(page.locator('.staff-tip')).toHaveText('Coupons'); await page.mouse.move(700, 400); await expect(page.locator('.staff-tip')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Open the sidebar' }).focus(); await expect(page.getByRole('button', { name: 'Open the sidebar' })).toBeInViewport({ ratio: 1 }); await page.keyboard.press('Shift+Tab'); await expect(page.locator('.staff-tip')).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.locator('.staff-tip')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Open the sidebar' }).click(); await expect.poll(width).toBe(wide)
+})
+test('admin: ten rows by default, and pages on the menu too', async ({ page }) => {
+  await asAdmin(page); await Promise.all(Array.from({ length: 11 }, () => place(order())))
+  await page.goto('/admin?tab=orders'); await expect(page.locator('.at-orders tbody tr')).toHaveCount(10)
+  if (page.viewportSize().width >= 1200) expect((await page.locator('.at-orders').boundingBox()).height, 'ten orders are low enough for one screen').toBeLessThan(560)
+  await page.goto('/admin?tab=menu'); await expect(page.locator('.at-menu tbody tr')).toHaveCount(10); await page.getByRole('button', { name: 'Next' }).click(); await expect(page.locator('.at-menu tbody tr')).toHaveCount(4); await expect(page).toHaveURL(/page=2/)
+})
+test('admin: light and dark at the top of the page', async ({ page }) => {
+  await asAdmin(page); const theme = () => page.evaluate(() => document.documentElement.dataset.theme)
+  for (const to of ['/admin', '/admin?tab=shop', '/kitchen']) { await page.goto(to); const before = await theme(), b = page.getByRole('button', { name: /^Switch to (light|dark) mode$/ }); await expect(b).toHaveCount(1); const box = await b.boundingBox(); expect(box.y).toBeLessThan(90); expect(box.x).toBeGreaterThan(page.viewportSize().width * 0.8); await b.click(); await expect.poll(theme).not.toBe(before) }
+})
+test('admin: a reload shows no shop menu, footer or festival look', async ({ page }) => {
+  await asAdmin(page); await page.addInitScript(() => { window.seen = []; const look = () => { const s = document.documentElement?.dataset.season; if (document.querySelector('.footer, .sd-nav-wrap')) window.seen.push('shop'); if (s && s !== 'classic') window.seen.push(s); requestAnimationFrame(look) }; look() })
+  await page.goto('/admin'); await expect(page.locator('.latest')).toBeVisible(); expect(await page.evaluate(() => window.seen)).toEqual([])
 })
 test('admin: overview and customers show real numbers', async ({ page }) => {
   const token = await asAdmin(page), c = await newCustomer(`Cust ${Date.now()}`); await page.goto('/admin'); const today = page.getByRole('group', { name: 'Date range' }).getByRole('button', { name: 'Today' }); await today.click(); await expect(today).toHaveAttribute('aria-pressed', 'true')

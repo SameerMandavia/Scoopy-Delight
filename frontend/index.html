@@ -52,6 +52,7 @@
             if (ok(r.season) && (a <= b ? n >= a && n <= b : n >= a || n <= b)) { s = r.season; break; }
           }
         }
+        if (/^\/(admin|kitchen)\/?$/.test(location.pathname)) s = 'classic'; /* the staff area has its own look */
         document.documentElement.dataset.season = s;
       } catch (e) {}
     </script>

@@ -1,15 +1,19 @@
 package com.scoopydelight.order;
 
 import com.scoopydelight.common.CurrentUser;
+import com.scoopydelight.common.Filters;
 import com.scoopydelight.common.PageResponse;
 import com.scoopydelight.common.Zones;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
 import com.scoopydelight.order.OrderDtos.StatusUpdate;
 import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.springframework.data.domain.Pageable;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.format.annotation.DateTimeFormat.ISO;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -37,8 +41,11 @@ class AdminOrderController {
 
     @GetMapping("/orders")
     PageResponse<OrderResponse> list(@RequestParam(required = false) String q,
-            @RequestParam(required = false) OrderStatus status, Pageable page) {
-        return service.search(q, status, page);
+            @RequestParam(required = false) OrderStatus status,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "Asia/Kolkata") String zone, Pageable page) {
+        return service.search(q, status, Filters.Days.of(from, to, zone), page);
     }
 
     /** Orders to make now, for the screen in the kitchen. */
@@ -54,11 +61,14 @@ class AdminOrderController {
 
     @GetMapping("/orders/export")
     ResponseEntity<byte[]> export(@RequestParam(required = false) String q,
-            @RequestParam(required = false) OrderStatus status, @RequestParam(defaultValue = "Asia/Kolkata") String zone) {
+            @RequestParam(required = false) OrderStatus status,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "Asia/Kolkata") String zone) {
         return ResponseEntity.ok()
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"scoopy-orders.csv\"")
-                .body(service.csv(q, status, Zones.named(zone)).getBytes(StandardCharsets.UTF_8));
+                .body(service.csv(q, status, Filters.Days.of(from, to, zone), Zones.named(zone)).getBytes(StandardCharsets.UTF_8));
     }
 
     @PostMapping("/sample-orders")

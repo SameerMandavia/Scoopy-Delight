@@ -9,6 +9,19 @@ import { useSeason } from '../context/SeasonContext'
 
 const OPTIONS = SEASONS.map((s) => ({ id: s.id, label: `${s.emoji} ${s.label}` }))
 
+const describe = (c) => (c.mode === 'manual' ? getSeason(c.manual).label : 'by the calendar')
+const windowText = (r) => `${getSeason(r.season).label} ${r.start} to ${r.end}`
+/** What to write in Activity: the old and the new value of everything that is different. */
+function changes(old, next) {
+  const before = old.schedule.map(windowText), after = next.schedule.map(windowText)
+  const gone = before.filter((w) => !after.includes(w)), added = after.filter((w) => !before.includes(w))
+  return [
+    ['Theme', describe(old), describe(next)],
+    ['Theme calendar', gone.join(', ') || 'nothing', added.join(', ') || 'nothing'],
+    ['Theme on other days', getSeason(old.fallback).label, getSeason(next.fallback).label],
+  ].filter(([, a, b]) => a !== b).map(([what, a, b]) => `${what} ${a.slice(0, 220)} → ${b.slice(0, 220)}`)
+}
+
 function Swatch({ s }) {
   return <span className="theme-swatch" aria-hidden="true">{s.swatch.map((c) => <i key={c} style={{ background: c }} />)}</span>
 }
@@ -28,7 +41,7 @@ export default function ThemesAdmin({ log }) {
 
   const commit = async (next, message) => {
     try { await publishConfig(next) } catch (e) { show({ message: e.message }); return }
-    preview(null); setCfg(next); log(message); show({ message })
+    changes(cfg, next).forEach(log); preview(null); setCfg(next); show({ message })
   }
   const liveNow = resolveSeason(cfg, new Date())
   const applyManual = () => commit({ ...cfg, mode: 'manual', manual: picked }, `Theme set to ${getSeason(picked).label} (manual)`)

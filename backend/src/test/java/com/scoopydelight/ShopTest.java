@@ -47,7 +47,7 @@ class ShopTest extends IntegrationTest {
         save(admin, shop).andExpect(status().isOk());
         mvc.perform(get("/api/shop")).andExpect(jsonPath("$.contact.phone").value("+91 80 1234 5678"))
                 .andExpect(jsonPath("$.contact.instagram").value("https://instagram.com/scoopy")).andExpect(jsonPath("$.prices.deliveryFee").value(49));
-        mvc.perform(get("/api/admin/activity").header("Authorization", admin)).andExpect(jsonPath("$.items[0].message").value("Shop: changed contact details"));
+        mvc.perform(get("/api/admin/activity").header("Authorization", admin)).andExpect(jsonPath("$.items[1].message").value("Phone empty → +91 80 1234 5678"));
     }
 
     @Test

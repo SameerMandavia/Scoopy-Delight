@@ -392,7 +392,7 @@ class OrderTest extends IntegrationTest {
         // editing keeps the count
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/admin/coupons/ONCE").header("Authorization", admin)
                 .contentType(MediaType.APPLICATION_JSON).content(body(Map.of("percent", 40, "active", true, "minOrder", 0, "usageLimit", 1))))
-                .andExpect(jsonPath("$[0].percent").value(40)).andExpect(jsonPath("$[0].used").value(1));
+                .andExpect(jsonPath("$.percent").value(40)).andExpect(jsonPath("$.used").value(1));
 
         setStatus(admin, jdbc.queryForObject("select code from orders", String.class), "CANCELLED", 200);
         order(null, cart);

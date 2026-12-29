@@ -46,7 +46,18 @@ async function toError(res) {
   return new ApiError(res.status, problem?.detail ?? (res.status >= 500 ? OFFLINE : 'That did not work.'), problem?.errors)
 }
 
+/** The last answers for the staff pages, so a section that was open before shows at once. Only in memory, and gone after logging out. */
+const seen = new Map()
+export const recall = (path) => seen.get(path) ?? null
+export function remember(path, data) {
+  if (!path.startsWith('/admin/') || !accessToken) return
+  seen.delete(path)
+  seen.set(path, data)
+  if (seen.size > 40) seen.delete(seen.keys().next().value)
+}
+
 export function setSession(auth) {
+  if (!auth) seen.clear()
   accessToken = auth?.accessToken ?? null
   try {
     if (auth) localStorage.setItem(HINT, '1')

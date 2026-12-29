@@ -124,19 +124,24 @@ class ReportRepository {
         return db.sql("SELECT count(*) FROM users WHERE role = 'CUSTOMER'").query(Long.class).single();
     }
 
-    long userCount() {
-        return db.sql("SELECT count(*) FROM users").query(Long.class).single();
+    long userCount(String like) {
+        return db.sql("SELECT count(*) FROM users u WHERE " + NAMED).param("q", like).query(Long.class).single();
     }
 
+    private static final String NAMED = "(lower(u.name) LIKE :q OR lower(u.email) LIKE :q)";
+
     /** LEFT JOIN keeps users with no orders; count(o.id) then gives them 0. */
-    List<Customer> customers(int limit, long offset) {
+    List<Customer> customers(String like, int limit, long offset) {
         return db.sql("""
                         SELECT u.id, u.name, u.email, u.role, u.created_at, count(o.id) AS orders
                           FROM users u
                           LEFT JOIN orders o ON o.user_id = u.id
+                         WHERE\s""" + NAMED + """
+
                          GROUP BY u.id
                          ORDER BY u.created_at DESC, u.id
                          LIMIT :limit OFFSET :offset""")
+                .param("q", like)
                 .param("limit", limit).param("offset", offset)
                 .query((rs, n) -> new Customer(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("email"),
                         Role.valueOf(rs.getString("role")), rs.getTimestamp("created_at").toInstant(), rs.getLong("orders")))

@@ -1,5 +1,6 @@
 package com.scoopydelight.catalogue;
 
+import com.scoopydelight.activity.ActivityKind;
 import com.scoopydelight.activity.ActivityService;
 import com.scoopydelight.catalogue.FlavourDtos.FlavourResponse;
 import com.scoopydelight.catalogue.FlavourDtos.FlavourUpdate;
@@ -37,11 +38,11 @@ public class FlavourService {
     public FlavourResponse update(String id, FlavourUpdate change, UUID actor) {
         Flavour f = flavours.lock(id).orElseThrow(() -> ApiException.notFound("No such flavour."));
         if (change.price() != null && change.price() != f.getPrice()) {
-            activity.log(actor, f.getName() + " price ₹" + f.getPrice() + " → ₹" + change.price());
+            activity.log(actor, ActivityKind.MENU, f.getName() + " price ₹" + f.getPrice() + " → ₹" + change.price());
             f.changePrice(change.price());
         }
         if (change.stock() != null && change.stock() != f.getStock()) {
-            activity.log(actor, f.getName() + " stock " + f.getStock() + " → " + change.stock());
+            activity.log(actor, ActivityKind.MENU, f.getName() + " stock " + f.getStock() + " → " + change.stock());
             f.changeStock(change.stock());
         }
         if (change.soldOut() != null && change.soldOut() != f.isSoldOut()) {
@@ -49,7 +50,7 @@ public class FlavourService {
                 throw ApiException.conflict("Add stock to " + f.getName() + " first.");
             }
             f.changeSoldOut(change.soldOut());
-            activity.log(actor, f.getName() + " marked " + (change.soldOut() ? "sold out" : "in stock"));
+            activity.log(actor, ActivityKind.MENU, f.getName() + (change.soldOut() ? " in stock → sold out" : " sold out → in stock"));
         }
         return rated().apply(f);
     }
@@ -73,6 +74,6 @@ public class FlavourService {
     @Transactional
     public void reset(UUID actor) {
         flavours.findAll().forEach(Flavour::reset);
-        activity.log(actor, "Menu reset to defaults");
+        activity.log(actor, ActivityKind.MENU, "Menu reset to defaults");
     }
 }

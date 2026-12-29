@@ -34,7 +34,9 @@ import CartDrawer from './components/CartDrawer'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import PreviewNotice from './components/PreviewNotice'
-import StaffNav from './components/StaffNav'
+import StaffNav, { StaffNavEmpty } from './components/StaffNav'
+import { StaffLoading } from './components/StaffHead'
+import { isStaffPath } from './data/adminSections'
 import { StaffProvider, useStaff } from './context/StaffContext'
 import PageTransition from './components/PageTransition'
 import { PageSkeleton } from './components/Skeleton'
@@ -79,7 +81,7 @@ function AnimatedRoutes() {
   const page = (el) => <PageTransition>{el}</PageTransition>
   return (
     <AnimatePresence mode="wait">
-      <Routes location={location} key={location.pathname}>
+      <Routes location={location} key={isStaffPath(location.pathname) ? 'staff' : location.pathname}>
         <Route path="/" element={page(<Home />)} />
         <Route path="/menu" element={page(<Menu />)} />
         <Route path="/menu/:id" element={page(<ProductDetails />)} />
@@ -106,21 +108,23 @@ function AnimatedRoutes() {
 
 /** The shop, or for an admin on a staff page the staff layout. <main> keeps its place in the tree, so a page never starts over. */
 function Layout() {
-  const { staff } = useStaff()
+  const { staff, checking, slim } = useStaff()
+  const { pathname } = useLocation()
+  const plain = staff || checking
   return (
     <>
-      <div className={staff ? 'staff' : undefined}>
-        {staff ? <StaffNav /> : <><PreviewNotice /><Navbar /></>}
+      <div className={plain ? `staff ${slim ? 'is-slim' : ''}` : undefined}>
+        {staff ? <StaffNav /> : checking ? <StaffNavEmpty /> : <><PreviewNotice /><Navbar /></>}
         <main id="main" tabIndex={-1} style={{ minHeight: '70vh' }}>
           <ErrorBoundaryRoute>
-            <Suspense fallback={<PageSkeleton />}>
+            <Suspense fallback={isStaffPath(pathname) ? <StaffLoading /> : <PageSkeleton />}>
               <AnimatedRoutes />
             </Suspense>
           </ErrorBoundaryRoute>
         </main>
       </div>
       <RouteAnnouncer />
-      {!staff && <><Footer /><BottomNav /><SprinkleTrail /><ScoopChef /></>}
+      {!plain && <><Footer /><BottomNav /><SprinkleTrail /><ScoopChef /></>}
     </>
   )
 }

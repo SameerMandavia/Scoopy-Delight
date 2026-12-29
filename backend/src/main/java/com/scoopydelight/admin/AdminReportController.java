@@ -1,6 +1,7 @@
 package com.scoopydelight.admin;
 
 import com.scoopydelight.common.ApiException;
+import com.scoopydelight.common.Filters;
 import com.scoopydelight.common.PageResponse;
 import com.scoopydelight.common.Zones;
 import com.scoopydelight.config.AppProperties;
@@ -50,9 +51,9 @@ class AdminReportController {
     }
 
     @GetMapping("/customers")
-    PageResponse<ReportRepository.Customer> customers(Pageable requested) {
+    PageResponse<ReportRepository.Customer> customers(@RequestParam(required = false) String q, Pageable requested) {
         Pageable page = PageResponse.unsorted(requested);
-        return new PageResponse<>(reports.customers(page.getPageSize(), page.getOffset()), page.getPageNumber(),
-                page.getPageSize(), reports.userCount());
+        return new PageResponse<>(reports.customers(Filters.like(q), page.getPageSize(), page.getOffset()), page.getPageNumber(),
+                page.getPageSize(), reports.userCount(Filters.like(q)));
     }
 }
