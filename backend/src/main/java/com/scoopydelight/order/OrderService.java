@@ -11,6 +11,7 @@ import com.scoopydelight.order.OrderDtos.ItemRequest;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
 import com.scoopydelight.order.OrderDtos.PlaceOrderRequest;
 import com.scoopydelight.points.PointsService;
+import com.scoopydelight.shop.ShopSettings;
 import com.scoopydelight.slot.SlotService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -49,11 +50,13 @@ public class OrderService {
     private final Notifications notifications;
     private final SlotService slots;
     private final PointsService points;
+    private final ShopSettings shop;
     private final ObjectMapper json;
     private final TransactionTemplate tx;
 
     OrderService(OrderRepository orders, CouponService coupons, StockService stock, ObjectMapper json,
-            PlatformTransactionManager txManager, Notifications notifications, SlotService slots, PointsService points) {
+            PlatformTransactionManager txManager, Notifications notifications, SlotService slots, PointsService points, ShopSettings shop) {
+        this.shop = shop;
         this.points = points;
         this.slots = slots;
         this.notifications = notifications;
@@ -104,6 +107,7 @@ public class OrderService {
         if (request.slotStart() == null) {
             slots.requireOpen();
         }
+        var prices = shop.current().prices();
         var wanted = new LinkedHashSet<String>();
         for (ItemRequest item : request.items()) {
             if (Pricing.CUSTOM_SUNDAE.equals(item.flavourId())) {
@@ -118,8 +122,8 @@ public class OrderService {
         var units = new TreeMap<String, Integer>();
         int subtotal = 0;
         for (ItemRequest item : request.items()) {
-            Pricing.Size size = Pricing.SIZES.get(item.size());
-            if (size == null) {
+            Integer needed = Pricing.SIZES.get(item.size());
+            if (needed == null) {
                 throw ApiException.badRequest("Unknown size: " + item.size());
             }
             List<String> toppings = orEmpty(item.toppings()).stream().distinct().sorted().toList();
@@ -128,8 +132,8 @@ public class OrderService {
             }
             boolean sundae = Pricing.CUSTOM_SUNDAE.equals(item.flavourId());
             List<String> scoops = sundae ? orEmpty(item.scoops()) : List.of();
-            if (sundae && scoops.size() != size.scoops()) {
-                throw ApiException.badRequest("A " + item.size() + " sundae needs " + size.scoops() + " scoop(s).");
+            if (sundae && scoops.size() != needed) {
+                throw ApiException.badRequest("A " + item.size() + " sundae needs " + needed + " scoop(s).");
             }
             String vessel = sundae && item.vessel() != null ? item.vessel() : OrderItem.CONE; // only the builder offers a cup
             List<String> used = sundae ? scoops : List.of(item.flavourId());
@@ -139,7 +143,7 @@ public class OrderService {
             used.forEach(id -> units.merge(id, item.qty(), Integer::sum));
             int base = sundae ? Pricing.sundaeBase(scoops.stream().map(id -> menu.get(id).price()).toList())
                     : menu.get(item.flavourId()).price();
-            int unit = Pricing.unitPrice(base, size, toppings.size());
+            int unit = Pricing.unitPrice(prices, base, item.size(), toppings.size());
             subtotal += unit * item.qty();
             items.add(new OrderItem(sundae ? null : item.flavourId(), sundae ? "Custom Sundae" : menu.get(item.flavourId()).name(),
                     unit, item.size(), toppings, scoops, vessel, item.qty()));
@@ -154,7 +158,7 @@ public class OrderService {
         }
         int discount = Pricing.discount(subtotal, percent);
         int pointsUsed = request.usePoints() ? points.usable(userId, subtotal - discount) : 0;
-        Pricing.Totals totals = Pricing.withPoints(subtotal, discount, pointsUsed);
+        Pricing.Totals totals = Pricing.withPoints(prices, subtotal, discount, pointsUsed);
         if (request.expectedTotal() != null && request.expectedTotal() != totals.total()) {
             throw ApiException.conflict("Prices changed: your total is now ₹" + totals.total() + ". Please check and order again.");
         }

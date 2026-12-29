@@ -9,6 +9,8 @@ import com.scoopydelight.coupon.CouponService;
 import com.scoopydelight.notification.Notifications;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
 import com.scoopydelight.points.PointsService;
+import com.scoopydelight.shop.ShopConfig.Prices;
+import com.scoopydelight.shop.ShopSettings;
 import com.scoopydelight.slot.SlotService;
 import java.time.Duration;
 import java.time.Instant;
@@ -44,8 +46,10 @@ public class AdminOrderService {
     private final PointsService points;
     private final CouponService coupons;
     private final AppProperties props;
+    private final ShopSettings shop;
 
-    AdminOrderService(OrderRepository orders, StockService stock, ActivityService activity, Notifications notifications, SlotService slots, PointsService points, CouponService coupons, AppProperties props) {
+    AdminOrderService(OrderRepository orders, StockService stock, ActivityService activity, Notifications notifications, SlotService slots, PointsService points, CouponService coupons, AppProperties props, ShopSettings shop) {
+        this.shop = shop;
         this.props = props;
         this.coupons = coupons;
         this.points = points;
@@ -186,6 +190,7 @@ public class AdminOrderService {
             throw ApiException.conflict("Sample orders are only for trying the shop on your own computer.");
         }
         var menu = stock.prices(SAMPLE_BASKETS.stream().flatMap(List::stream).flatMap(p -> p.flavours().stream()).distinct().toList());
+        var prices = shop.current().prices();
         ZonedDateTime now = ZonedDateTime.now(SHOP_ZONE);
         OrderStatus[] live = {OrderStatus.PLACED, OrderStatus.PREPARING, OrderStatus.READY, OrderStatus.OUT};
         for (int i = 0; i < 24; i++) {
@@ -193,21 +198,21 @@ public class AdminOrderService {
             Instant placedAt = today ? now.minusMinutes(4 + 11L * i).toInstant()
                     : now.toLocalDate().minusDays(1 + i % 6).atTime(12 + i * 5 % 10, i * 7 % 60).atZone(SHOP_ZONE).toInstant();
             OrderStatus status = today ? live[i] : i % 11 == 5 ? OrderStatus.CANCELLED : OrderStatus.DELIVERED;
-            List<OrderItem> items = SAMPLE_BASKETS.get(i % SAMPLE_BASKETS.size()).stream().map(p -> sampleItem(p, menu)).toList();
+            List<OrderItem> items = SAMPLE_BASKETS.get(i % SAMPLE_BASKETS.size()).stream().map(p -> sampleItem(p, menu, prices)).toList();
             int subtotal = items.stream().mapToInt(item -> item.getUnitPrice() * item.getQty()).sum();
             orders.save(new CustomerOrder(OrderService.newCode(), null, UUID.randomUUID(), "sample", SAMPLE_NAMES[i % SAMPLE_NAMES.length],
-                    "9876543210", "12 Sample Street, Demo Town", "560001", Pricing.totals(subtotal, 0), null,
+                    "9876543210", "12 Sample Street, Demo Town", "560001", Pricing.totals(prices, subtotal, 0), null,
                     status, true, placedAt, null, i == 1 ? SAMPLE_GIFT : null, items));
         }
         activity.log(actor, "Added 24 sample orders");
     }
 
-    private static OrderItem sampleItem(Pick p, Map<String, StockService.Sellable> menu) {
+    private static OrderItem sampleItem(Pick p, Map<String, StockService.Sellable> menu, Prices prices) {
         boolean sundae = p.flavours().size() > 1;
         var first = menu.get(p.flavours().getFirst());
         int base = sundae ? Pricing.sundaeBase(p.flavours().stream().map(id -> menu.get(id).price()).toList()) : first.price();
         return new OrderItem(sundae ? null : first.id(), sundae ? "Custom Sundae" : first.name(),
-                Pricing.unitPrice(base, Pricing.SIZES.get(p.size()), p.toppings().size()), p.size(), p.toppings(),
+                Pricing.unitPrice(prices, base, p.size(), p.toppings().size()), p.size(), p.toppings(),
                 sundae ? p.flavours() : List.of(), p.vessel(), p.qty());
     }
 

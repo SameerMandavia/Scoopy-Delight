@@ -1,18 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { applyServerCatalog } from '../data/flavours'
+import { applyServerShop } from '../data/config'
 import { api } from '../utils/api'
 
 const CatalogContext = createContext({ version: 0, refresh: async () => {} })
 const EVERY = 30000
 
-/** Keeps prices and stock in step with the server. Offline, the last known menu stays on screen. */
+/** Keeps prices, stock and the shop details in step with the server. Offline, the last known menu stays on screen. */
 export function CatalogProvider({ children }) {
   const [version, setVersion] = useState(0)
   const refresh = useCallback(async () => {
-    try {
-      const { items } = await api('/flavours')
-      if (applyServerCatalog(items)) setVersion((v) => v + 1)
-    } catch { /* offline: keep what we have */ }
+    // each on its own: offline or failed, we keep what we have
+    const changed = await Promise.all([
+      api('/flavours').then(({ items }) => applyServerCatalog(items)).catch(() => false),
+      api('/shop').then(applyServerShop).catch(() => false),
+    ])
+    if (changed.some(Boolean)) setVersion((v) => v + 1)
   }, [])
 
   useEffect(() => {

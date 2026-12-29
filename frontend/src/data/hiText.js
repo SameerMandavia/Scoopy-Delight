@@ -21,7 +21,7 @@ const TEXT = {
   'Saffron-infused kulfi loaded with chopped pistachios.': 'केसर वाली कुल्फ़ी, कटे पिस्तों से भरी हुई।',
   // toppings, opening hours
   'Choose a cone or a cup.': 'कोन या कप चुनें।', 'Waffle cone': 'वॉफ़ल कोन', 'Paper cup': 'पेपर कप', 'Rainbow Sprinkles': 'रंगीन स्प्रिंकल्स', 'Choco Chips': 'चॉको चिप्स', 'Crushed Nuts': 'कुटे मेवे', 'Caramel Drizzle': 'कैरेमल सॉस', 'Whipped Cream': 'व्हिप्ड क्रीम', 'Cherry on Top': 'ऊपर चेरी',
-  '11:00 AM – 10:00 PM': 'सुबह 11:00 – रात 10:00', '10:00 AM – 11:30 PM': 'सुबह 10:00 – रात 11:30', '10:00 AM – 11:00 PM': 'सुबह 10:00 – रात 11:00',
+  Closed: 'बंद',
   // page names (browser tab, screen readers)
   Home: 'होम', Menu: 'मेन्यू', 'Build a Sundae': 'अपना सन्डे बनाएँ', 'Your Cart': 'आपका कार्ट', Checkout: 'चेकआउट', 'About Us': 'हमारे बारे में', 'Contact Us': 'संपर्क करें', 'Your Favourites': 'आपके पसंदीदा',
   'Track Order': 'ऑर्डर ट्रैक करें', 'Order Tracking': 'ऑर्डर ट्रैकिंग', 'Log in': 'लॉग इन', 'Sign up': 'साइन अप', 'Your Account': 'आपका खाता', 'Admin Dashboard': 'एडमिन डैशबोर्ड', 'Flavour not found': 'फ्लेवर नहीं मिला', 'Page not found': 'पेज नहीं मिला',
@@ -30,11 +30,11 @@ const TEXT = {
   'A dropped, melting scoop next to the number 404': '404 के पास गिरा हुआ, पिघलता स्कूप', 'A scoop in a Santa hat next to the number 404': '404 के पास सांता टोपी वाला स्कूप',
   'A scoop under an umbrella in the rain next to the number 404': '404 के पास बारिश में छाते के नीचे स्कूप', 'A friendly chef scoop': 'मुस्कुराता शेफ़ स्कूप', 'A padlock': 'एक ताला',
   // Scoop, the chef
-  'Hi, I’m Scoop! Want to build your own sundae?': 'नमस्ते, मैं हूँ स्कूप! अपना सन्डे बनाना चाहेंगे?', 'Psst… Mango Sorbet is our top-rated scoop!': 'सुनिए… मैंगो सॉर्बे को सबसे अच्छी रेटिंग मिली है!',
+  'Hi, I’m Scoop! Want to build your own sundae?': 'नमस्ते, मैं हूँ स्कूप! अपना सन्डे बनाना चाहेंगे?', 'Psst… Have you tried the Mango Sorbet?': 'सुनिए… मैंगो सॉर्बे खाकर देखा क्या?',
   'Mix and match any flavours you like!': 'जो फ्लेवर पसंद हों, मिलाकर देखिए!', 'Got a coupon code? Type it in before you check out.': 'कूपन कोड है? चेकआउट से पहले लिख दीजिए।',
   'Almost there! Just your details to go.': 'बस हो ही गया! अब सिर्फ़ आपका विवरण चाहिए।', 'Your favourites are waiting for a scoop.': 'आपके पसंदीदा फ्लेवर आपका इंतज़ार कर रहे हैं।',
   'Your scoops are on the way!': 'आपके स्कूप आ रहे हैं!', 'Great choice! Add some toppings?': 'बढ़िया पसंद! कुछ टॉपिंग भी जोड़ें?',
-  'Free delivery on orders above ₹499!': '₹499 से ऊपर के ऑर्डर पर डिलीवरी मुफ़्त!', 'Try the Kesar Pista Kulfi. It’s a classic!': 'केसर पिस्ता कुल्फ़ी चखिए। सदाबहार स्वाद!', 'Toppings are just ₹20 each. Go wild!': 'हर टॉपिंग सिर्फ़ ₹20 की। दिल खोलकर डालिए!',
+  'Try the Kesar Pista Kulfi. It’s a classic!': 'केसर पिस्ता कुल्फ़ी चखिए। सदाबहार स्वाद!', 
   'You can tap the hero cone to change its flavours.': 'होम पेज के कोन को दबाकर उसके फ्लेवर बदल सकते हैं।', 'Our look changes with the seasons and festivals. Come back soon!': 'मौसम और त्योहारों के साथ हमारा रूप बदलता है। फिर आइएगा!',
   'Yum! Added to your cart! 🍨': 'वाह! कार्ट में आ गया! 🍨', 'Order placed! Thank you! 🎉': 'ऑर्डर हो गया! धन्यवाद! 🎉',
   'Splash! Added to your cart! ☔': 'छपाक! कार्ट में आ गया! ☔', 'Order placed! Stay cosy! 🌧️': 'ऑर्डर हो गया! आराम से बैठिए! 🌧️',
@@ -74,8 +74,17 @@ const TEXT = {
   'We could not find that order.': 'हमें यह ऑर्डर नहीं मिला।', 'We could not find that address.': 'हमें यह पता नहीं मिला।', 'You have already reviewed this flavour.': 'आप इस फ्लेवर का रिव्यू पहले ही लिख चुके हैं।', 'No such review.': 'ऐसा कोई रिव्यू नहीं है।',
 }
 
-/** Server messages with a number or a name inside. */
+/** 10:00 PM -> रात 10:00: Hindi names the part of the day. */
+const hindiTime = (hour, minutes, half) => {
+  const h = (hour % 12) + (half === 'PM' ? 12 : 0)
+  return `${h >= 4 && h < 12 ? 'सुबह' : h >= 12 && h < 16 ? 'दोपहर' : h >= 16 && h < 20 ? 'शाम' : 'रात'} ${hour}:${minutes}`
+}
+
+/** Texts with a number or a name inside. */
 const PATTERNS = [
+  [/^(\d+):(\d\d) (AM|PM) – (\d+):(\d\d) (AM|PM)$/, (m) => `${hindiTime(m[1], m[2], m[3])} – ${hindiTime(m[4], m[5], m[6])}`],
+  [/^Free delivery on orders above (₹\d+)!$/, (m) => `${m[1]} से ऊपर के ऑर्डर पर डिलीवरी मुफ़्त!`],
+  [/^Toppings are just (₹\d+) each\. Go wild!$/, (m) => `हर टॉपिंग सिर्फ़ ${m[1]} की। दिल खोलकर डालिए!`],
   [/^This coupon needs items worth (₹[\d,]+) or more\.$/, (m) => `यह कूपन ${m[1]} या उससे ज़्यादा के आइटम पर लगता है।`],
   [/^Prices changed: your total is now (₹[\d,]+)\. Please check and order again\.$/, (m) => `कीमतें बदल गई हैं: अब कुल ${m[1]} है। देखकर फिर से ऑर्डर करें।`],
   [/^Sorry, we do not have enough (.+) left\. Please update your cart\.$/, (m) => `माफ़ कीजिए, ${toHindi(m[1])} इतना नहीं बचा है। अपना कार्ट बदलें।`],

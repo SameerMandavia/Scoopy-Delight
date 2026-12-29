@@ -15,10 +15,11 @@ import Receipt from '../components/Receipt'
 import ThemedSelect from '../components/ThemedSelect'
 import AdminCoupons from '../components/AdminCoupons'
 import AdminMessages from '../components/AdminMessages'
+import AdminShop from '../components/AdminShop'
 import ThemesAdmin from '../components/ThemesAdmin'
 import { useToast } from '../context/ToastContext'
 
-const TABS = [['overview', 'Overview'], ['orders', 'Orders'], ['menu', 'Menu'], ['coupons', 'Coupons'], ['customers', 'Customers'], ['messages', 'Messages'], ['themes', 'Themes'], ['activity', 'Activity']]
+const TABS = [['overview', 'Overview'], ['orders', 'Orders'], ['menu', 'Menu'], ['coupons', 'Coupons'], ['customers', 'Customers'], ['messages', 'Messages'], ['shop', 'Shop'], ['themes', 'Themes'], ['activity', 'Activity']]
 const STATUS = [...STAGES.map((s) => ({ id: s.id, label: s.label })), { id: 'cancelled', label: 'Cancelled' }]
 const statusOf = statusId
 const STATUS_OPTS = STATUS.map((s) => ({ id: s.id, label: s.label, pill: s.id }))
@@ -65,6 +66,7 @@ export default function Admin() {
       {tab === 'coupons' && <AdminCoupons />}
       {tab === 'customers' && <Customers />}
       {tab === 'messages' && <AdminMessages send={send} onChange={reloadInbox} />}
+      {tab === 'shop' && <AdminShop />}
       {tab === 'themes' && <ThemesAdmin log={log} />}
       {tab === 'activity' && <Activity />}
     </Container>

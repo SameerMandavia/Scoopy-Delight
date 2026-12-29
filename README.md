@@ -37,10 +37,11 @@ cd frontend && npm run build
 CI (`.github/workflows/ci.yml`) runs the same on GitHub.
 
 ## Shop rules (enforced by the server: `order/Pricing.java`)
+The amounts and opening hours below are the start values. The admin changes them in **Admin > Shop** (saved in `shop_settings`); they count from the next order.
 Small +0, Medium +40, Large +80, toppings +20 each (rupees). Delivery 49, free when items after discount are above 499.
 Coupons SCOOP10, RAIN10, XMAS10: 10% off items (change them in Admin > Coupons). Admin accounts cannot shop. Each order takes stock.
 Delivery slots: one hour each, today and tomorrow, inside opening hours. Each takes `SLOT_CAPACITY` orders (`backend/.env`, 8 if missing).
-"Deliver now" works only while the shop is open. Hours are in `slot/SlotService.java` and `frontend/src/data/config.js`; change both.
+"Deliver now" works only while the shop is open. A new size or topping still needs code, because each has its own drawing.
 Scoop points: 1 point per 10 rupees paid for items, given when the order is delivered. 1 point = 1 rupee off, up to half the items' price.
 A cancelled order gives back its stock, slot, coupon use and points.
 Gifts: the friend's name, number and address go in the delivery fields; the sender adds their own name, number and a message for the card. Someone with only the order number does not see the message, and the page hides the prices.
@@ -74,9 +75,9 @@ Where things live (under `frontend/`): `src/data/seasons.js` (registry: names, p
 The setting is stored on the server (`/api/theme`), so every visitor sees it within a minute.
 
 ## Before the real opening
-- **Contact details:** fill in `SHOP` in `frontend/src/data/config.js` (address, phone, email, social links). Empty ones are not shown.
+- **Shop details:** fill in **Admin > Shop**: contact details, opening hours, delivery fee, prices of sizes and toppings. Empty contact fields are not shown.
 - **Allergies:** check vegan, eggless and nut-free for every flavour against the real recipes. They are in `frontend/src/data/flavours.js` and in the table `flavours`; change both (the table with a new migration).
-- **Texts:** check that the story and promises on the About page (`frontend/src/pages/About.jsx`) and the opening hours are true.
+- **Texts:** check that the story and promises on the About page (`frontend/src/pages/About.jsx`) are true.
 - **Sample orders:** press **Admin > Overview > Remove sample orders** if any are left. They can only be added on localhost.
 
 ## Messages

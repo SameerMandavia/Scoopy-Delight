@@ -335,6 +335,19 @@ test('contact form: errors, then thanks, and the admin gets the message', async 
 })
 
 // ---------- shop staff ----------
+test('admin: shop details reach the contact page and the footer', async ({ page, browser }) => { // only contact details: other tests use the prices and the hours
+  const token = await asAdmin(page), old = (await call('GET', '/api/shop')).json, address = `${code()} Rose Lane`
+  try {
+    await page.goto('/admin?tab=shop'); await page.locator('#phone').fill('call me'); await page.getByRole('button', { name: 'Save shop details' }).click(); await expect(page.locator('#phone-err')).toBeVisible(); await expect(page.locator('#phone')).toBeFocused()
+    await page.locator('#address').fill(address); await page.locator('#phone').fill('+91 80 1234 5678'); await page.locator('#instagram').fill('instagram.com/scoopy-test')
+    await page.getByRole('button', { name: 'Save shop details' }).click(); await expect(page.getByText('Shop details saved.')).toBeVisible(); await expect(page.locator('#instagram')).toHaveValue('https://instagram.com/scoopy-test')
+    await page.reload(); await expect(page.locator('#address')).toHaveValue(address)
+    const guest = await (await browser.newContext()).newPage(); await guest.goto('/contact'); await expect(guest.getByText(address)).toBeVisible()
+    await expect(guest.getByRole('link', { name: '+91 80 1234 5678' })).toHaveAttribute('href', 'tel:+918012345678'); await expect(guest.getByRole('link', { name: 'Instagram' })).toHaveAttribute('href', 'https://instagram.com/scoopy-test'); await guest.context().close()
+    await page.getByRole('checkbox', { name: 'Closed' }).first().check(); await expect(page.getByLabel('Monday – Friday: opens at')).toHaveCount(0)
+    await page.getByRole('checkbox', { name: 'Closed' }).first().uncheck(); await page.getByLabel('Monday – Friday: closes at').fill('09:00'); await page.getByRole('button', { name: 'Save shop details' }).click(); await expect(page.locator('#weekday-err')).toBeVisible()
+  } finally { await call('PUT', '/api/admin/shop', { token, body: old }) }
+})
 test('admin: price, stock and sold out reach the customer', async ({ page, browser }, info) => {
   const [id, name] = { mobile: ['rose-kulfi', 'Rose Kulfi'], iphone: ['coconut-cloud', 'Coconut Cloud'] }[info.project.name] ?? ['kesar-pista-kulfi', 'Kesar Pista Kulfi'] // one each: the projects run side by side
   const token = await asAdmin(page), old = await flavour(id)

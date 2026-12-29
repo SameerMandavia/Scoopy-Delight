@@ -27,7 +27,7 @@ const ADMIN_ONLY = [
   ['GET', '/api/admin/activity'], ['POST', '/api/admin/activity', { message: 'x' }], ['GET', '/api/admin/reports/overview'], ['GET', '/api/admin/customers'], ['GET', '/api/admin/messages'], ['GET', '/api/admin/messages/open'],
   ['PATCH', '/api/admin/flavours/mint-chip', { price: 1 }], ['POST', '/api/admin/flavours/reset'], ['GET', '/api/admin/coupons'], ['POST', '/api/admin/coupons', { code: 'HACK', rules: rules() }],
   ['PUT', '/api/admin/coupons/SCOOP10', rules()], ['GET', '/api/admin/orders'], ['PATCH', '/api/admin/orders/status', { codes: ['X'], status: 'DELIVERED' }], ['GET', '/api/admin/orders/export'],
-  ['POST', '/api/admin/sample-orders'], ['DELETE', '/api/admin/sample-orders'], ['PUT', '/api/admin/theme', { mode: 'auto', manual: 'classic', fallback: 'classic', schedule: [] }], ['DELETE', '/api/admin/theme'],
+  ['POST', '/api/admin/sample-orders'], ['DELETE', '/api/admin/sample-orders'], ['PUT', '/api/admin/theme', { mode: 'auto', manual: 'classic', fallback: 'classic', schedule: [] }], ['DELETE', '/api/admin/theme'], ['PUT', '/api/admin/shop', {}],
 ]
 for (const [method, path, body] of [...CUSTOMER, ...ADMIN_ONLY]) test(`auth: guest gets 401 - ${method} ${path}`, async () => refused(await call(method, path, { body }), 401))
 for (const [method, path, body] of ADMIN_ONLY) test(`auth: customer gets 403 - ${method} ${path}`, async () => refused(await call(method, path, { body, token: asha.token }), 403))

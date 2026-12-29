@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { sundaeImage } from '../src/utils/sundaeImage'
 import { itemDetails } from '../src/utils/orders'
 import { calcTotals, formatINR, getSize, makeKey, pointsEarned, sundaeBase, unitPrice, usablePoints, withPoints } from '../src/utils/pricing'
-import { DELIVERY_FEE, FREE_DELIVERY_ABOVE } from '../src/data/config'
+import { SHOP, applyServerShop, openingHours } from '../src/data/config'
+
+const { deliveryFee: DELIVERY_FEE, freeDeliveryAbove: FREE_DELIVERY_ABOVE } = SHOP.prices
 
 describe('unitPrice', () => {
   it('Small is the base price', () => expect(unitPrice(100, 'small')).toBe(100))
@@ -96,4 +98,22 @@ describe('cart picture of a sundae', () => {
     expect(cone).toContain('#7fdcb5'); expect(cone).toContain('#ffc83d'); expect(cone).toContain('#e4a95a')
     expect(cup).not.toContain('#e4a95a'); expect(cup).toContain('#cc3266'); expect(cup).toContain('#e53950')
   })
+})
+
+describe('shop details from the server', () => {
+  const start = structuredClone(SHOP)
+  afterEach(() => { applyServerShop(structuredClone(start)) })
+  it('change every price, and say so once', () => {
+    const next = { ...structuredClone(start), prices: { deliveryFee: 30, freeDeliveryAbove: 200, medium: 50, large: 90, topping: 25 } }
+    expect(applyServerShop(next)).toBe(true); expect(applyServerShop(structuredClone(next))).toBe(false)
+    expect(unitPrice(100, 'small')).toBe(100); expect(unitPrice(100, 'medium', ['nuts'])).toBe(175); expect(unitPrice(100, 'large')).toBe(190)
+    expect(calcTotals([{ unit: 200, qty: 1 }]).total).toBe(230); expect(calcTotals([{ unit: 201, qty: 1 }]).total).toBe(201)
+    expect(JSON.parse(localStorage.getItem('scoopy-delight:shop:v1')).prices.topping).toBe(25)
+  })
+  it('show the opening hours the way people write them', () => {
+    expect(openingHours().map((x) => x[1])).toEqual(['11:00 AM – 10:00 PM', '10:00 AM – 11:30 PM', '10:00 AM – 11:00 PM'])
+    applyServerShop({ ...structuredClone(start), hours: { weekday: { open: '00:30', close: '12:05' }, saturday: null, sunday: start.hours.sunday } })
+    expect(openingHours().slice(0, 2).map((x) => x[1])).toEqual(['12:30 AM – 12:05 PM', 'Closed'])
+  })
+  it('ignore an answer that is not a shop', () => { for (const x of [null, {}, { prices: {} }]) expect(applyServerShop(x)).toBe(false); expect(SHOP).toEqual(start) })
 })

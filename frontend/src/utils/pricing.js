@@ -1,5 +1,5 @@
 import { getFlavour } from '../data/flavours'
-import { SIZES, TOPPINGS, DELIVERY_FEE, FREE_DELIVERY_ABOVE } from '../data/config'
+import { SHOP, SIZES, TOPPINGS } from '../data/config'
 
 export const CUSTOM_ID = 'custom-sundae'
 
@@ -34,7 +34,7 @@ export const calcTotals = (lines, coupon) => {
   const short = coupon ? Math.max(0, coupon.minOrder - subtotal) : 0
   const discount = coupon && !short ? Math.round((subtotal * coupon.percent) / 100) : 0
   const afterDiscount = subtotal - discount
-  const delivery = subtotal === 0 || afterDiscount > FREE_DELIVERY_ABOVE ? 0 : DELIVERY_FEE
+  const delivery = subtotal === 0 || afterDiscount > SHOP.prices.freeDeliveryAbove ? 0 : SHOP.prices.deliveryFee
   return { subtotal, discount, afterDiscount, delivery, short, total: afterDiscount + delivery }
 }
 

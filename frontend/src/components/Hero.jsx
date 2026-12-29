@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Container } from 'react-bootstrap'
 import { FLAVOURS } from '../data/flavours'
-import { FREE_DELIVERY_ABOVE } from '../data/config'
+import { SHOP } from '../data/config'
 import { getSeason } from '../data/seasons'
 import { useSeason } from '../context/SeasonContext'
 import { useAuth } from '../context/AuthContext'
@@ -21,7 +21,7 @@ export default function Hero() {
           {season !== 'classic' && <p className="front-season">{t(`pill.${season}`, getSeason(season).pill)}</p>}
           <h1 id="hero-title" className="front-title">{t('hero.title', 'Fresh ice cream in about 30 minutes')}</h1>
           <p className="front-lead">
-            {t('hero.lead', '{n} flavours, churned in small batches every morning. Free delivery on orders above ₹{free}.', { n: FLAVOURS.length, free: FREE_DELIVERY_ABOVE })}
+            {SHOP.prices.deliveryFee === 0 ? t('hero.leadFree', '{n} flavours, churned in small batches every morning. Free delivery on every order.', { n: FLAVOURS.length }) : t('hero.lead', '{n} flavours, churned in small batches every morning. Free delivery on orders above ₹{free}.', { n: FLAVOURS.length, free: SHOP.prices.freeDeliveryAbove })}
           </p>
           <div className="front-actions">
             <Link to="/menu" className="btn btn-scoop btn-lg">{t('hero.menu', 'See the menu')}</Link>

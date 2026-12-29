@@ -4,10 +4,11 @@ import { FaMapMarkerAlt, FaPhone, FaEnvelope } from 'react-icons/fa'
 import { useT } from '../context/LanguageContext'
 import { validateContact } from '../utils/validation'
 import { api } from '../utils/api'
-import { HOURS, SHOP } from '../data/config'
+import { openingHours, SHOP } from '../data/config'
 
 export default function Contact() {
   const { t, tr } = useT()
+  const shop = SHOP.contact
   const [v, setV] = useState({ name: '', email: '', message: '' })
   const [errors, setErrors] = useState({})
   const [sent, setSent] = useState(false)
@@ -65,15 +66,15 @@ export default function Contact() {
             </form>
           </Col>
           <Col lg={5}>
-            {(SHOP.address || SHOP.phone || SHOP.email) && <div className="mb-5">
+            {(shop.address || shop.phone || shop.email) && <div className="mb-5">
               <h2 className="h4 mb-3">{t('contact.reach', 'Reach us')}</h2>
-              {SHOP.address && <p className="d-flex gap-2"><FaMapMarkerAlt className="mt-1 flex-shrink-0" aria-hidden="true" /> {SHOP.address}</p>}
-              {SHOP.phone && <p className="d-flex gap-2"><FaPhone className="mt-1 flex-shrink-0" aria-hidden="true" /> <a href={`tel:${SHOP.phone.replace(/[^+\d]/g, '')}`}>{SHOP.phone}</a></p>}
-              {SHOP.email && <p className="d-flex gap-2"><FaEnvelope className="mt-1 flex-shrink-0" aria-hidden="true" /> <a className="text-break" href={`mailto:${SHOP.email}`}>{SHOP.email}</a></p>}
+              {shop.address && <p className="d-flex gap-2"><FaMapMarkerAlt className="mt-1 flex-shrink-0" aria-hidden="true" /> {shop.address}</p>}
+              {shop.phone && <p className="d-flex gap-2"><FaPhone className="mt-1 flex-shrink-0" aria-hidden="true" /> <a href={`tel:${shop.phone.replace(/[^+\d]/g, '')}`}>{shop.phone}</a></p>}
+              {shop.email && <p className="d-flex gap-2"><FaEnvelope className="mt-1 flex-shrink-0" aria-hidden="true" /> <a className="text-break" href={`mailto:${shop.email}`}>{shop.email}</a></p>}
             </div>}
             <div>
               <h2 className="h4">{t('hours.title', 'Opening hours')}</h2>
-              <dl className="mb-0">{HOURS.map(([d, h]) => <div className="d-flex justify-content-between flex-wrap border-bottom py-2" key={d}><dt className="fw-normal">{t(`hours.${d}`, d)}</dt><dd className="mb-0 fw-semibold">{tr(h)}</dd></div>)}</dl>
+              <dl className="mb-0">{openingHours().map(([d, h]) => <div className="d-flex justify-content-between flex-wrap border-bottom py-2" key={d}><dt className="fw-normal">{t(`hours.${d}`, d)}</dt><dd className="mb-0 fw-semibold">{tr(h)}</dd></div>)}</dl>
             </div>
           </Col>
         </Row>
