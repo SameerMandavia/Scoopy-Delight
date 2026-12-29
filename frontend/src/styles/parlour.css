@@ -203,7 +203,7 @@ body:has(.sticky-add) .toast-host { bottom: calc(150px + env(safe-area-inset-bot
 .track-now { padding: 1.5rem 1.25rem; margin-bottom: 1.5rem; border-radius: 1.25rem; background: var(--sd-pink-soft); }
 .track-now h1 { font-size: clamp(2.3rem, 8vw, 3.6rem); margin-bottom: .4rem; }
 .track-now .track-road { margin: 3rem .9rem 1.25rem; background: var(--sd-surface); }
-.track-fill, .progress-fill, .bar { background: var(--sd-accent); }
+.track-fill, .progress-fill { background: var(--sd-accent); }
 .track-now .track-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .25rem; margin: 0; }
 .track-now .track-steps li { flex-direction: column; gap: .35rem; text-align: center; color: var(--sd-ink); line-height: 1.25; }
 .track-now .track-steps li:first-child { align-items: flex-start; text-align: left; }
@@ -230,9 +230,6 @@ body:has(.sticky-add) .toast-host { bottom: calc(150px + env(safe-area-inset-bot
 
 .coupon-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0 1rem; }
 
-.stock-alert { padding: 1.1rem 1.25rem; border-radius: 1.25rem; background: var(--sd-mango-soft); }
-.stock-alert ul { columns: 17rem; }
-.stock-alert li { break-inside: avoid; padding: .15rem 0; }
 details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 details summary::before { content: '+'; width: 1.4rem; font-size: 1.3rem; }
 details[open] summary::before { content: '−'; }
@@ -252,13 +249,9 @@ details[open] summary::before { content: '−'; }
 .hours dd { margin: 0; font-weight: 600; }
 
 /* ---- admin: compact, and cards instead of a sideways table on phones ---- */
-.admin-tabs { display: flex; gap: .5rem; margin-bottom: 1.5rem; padding: 4px 0; overflow-x: auto; scrollbar-width: none; }
-.admin-tabs .chip { flex-shrink: 0; }
-.stat-card { padding: .75rem 1rem; }
 .admin-table > :not(caption) > * > * { padding: .6rem 1rem; }
 .admin-table .form-check-input[type='checkbox']:not([role='switch']) { width: 1.4rem; height: 1.4rem; }
 @media (max-width: 767.98px) {
-  .stat-grid { grid-template-columns: 1fr 1fr; gap: .6rem; }
   .admin-table, .admin-table tbody { display: block; }
   .admin-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .at-orders thead { display: block; position: static; width: auto; height: auto; clip-path: none; } /* keeps "select all" */

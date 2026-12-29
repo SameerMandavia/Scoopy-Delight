@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Size;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 
-/** What the admin sets in Admin > Shop. The browser gets the same values, but only the server's decide what is charged. */
+/** What the admin sets in Admin > Shop details. The browser gets the same values, but only the server's decide what is charged. */
 public record ShopConfig(@NotNull @Valid Contact contact, @NotNull @Valid Prices prices, @NotNull @Valid Hours hours) {
     private static final String LINK = "|https://\\S+";
     private static final String LINK_HELP = "Enter the full link, starting with https://";

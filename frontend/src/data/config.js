@@ -23,7 +23,7 @@ export const MAX_QTY = 10
 export const STORAGE_KEY = 'scoopy-delight:cart:v1'
 
 /**
- * What the admin sets in Admin > Shop. These are only the start values (same as ShopConfig.DEFAULT on the server):
+ * What the admin sets in Admin > Shop details. These are only the start values (same as ShopConfig.DEFAULT on the server):
  * the server's are copied onto them, and remembered for the next visit. Do not edit them here to change the shop.
  */
 export const SHOP = {

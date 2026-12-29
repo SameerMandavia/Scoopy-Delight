@@ -17,6 +17,7 @@ import './styles/seasons/ganesh.css'
 import './styles/seasons/raksha.css'
 import './styles/seasons/eid.css'
 import './styles/seasons/tricolour.css'
+import './styles/staff.css'
 import App from './App.jsx'
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

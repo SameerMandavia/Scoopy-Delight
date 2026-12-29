@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Field, { fieldProps } from './Field'
 import LoadError from './LoadError'
+import StaffHead from './StaffHead'
 import { AdminSkeleton } from './Skeleton'
 import useApi from '../hooks/useApi'
 import { api } from '../utils/api'
@@ -67,12 +68,11 @@ export default function AdminCoupons() {
   }
   const flip = (c) => api(`/admin/coupons/${c.code}`, { method: 'PUT', body: { ...rulesOf(c), active: !c.active } }).then(reload, (e) => show({ message: e.message }))
 
-  if (error) return <LoadError error={error} onRetry={reload} />
-  if (!data) return <AdminSkeleton tab="list" />
+  if (!data) return <><StaffHead id="coupons" />{error ? <LoadError error={error} onRetry={reload} /> : <AdminSkeleton tab="list" />}</>
   return (
     <>
-      {editing ? <CouponForm key={editing.code ?? 'new'} coupon={editing === 'new' ? null : editing} onSave={save} onCancel={() => setEditing(null)} />
-        : <button type="button" className="btn btn-scoop mb-3" onClick={() => setEditing('new')}>New coupon</button>}
+      <StaffHead id="coupons">{!editing && <button type="button" className="btn btn-scoop" onClick={() => setEditing('new')}>New coupon</button>}</StaffHead>
+      {editing && <CouponForm key={editing.code ?? 'new'} coupon={editing === 'new' ? null : editing} onSave={save} onCancel={() => setEditing(null)} />}
       <div className="table-responsive panel p-0">
         <table className="table admin-table at-coupons align-middle mb-0">
           <caption className="visually-hidden">Coupons</caption>

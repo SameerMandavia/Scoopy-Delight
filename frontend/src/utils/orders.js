@@ -13,6 +13,12 @@ export const STAGES = [
   { id: 'delivered', label: 'Delivered', text: 'Enjoy your scoops!', emoji: '🎉' },
 ]
 
+/** "29 Dec, 8:46 pm", for lists on the staff pages. */
+export const shortTime = (at) => new Date(at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', ...(new Date(at).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) })
+
+/** Every status an order can have, for the staff pages. */
+export const STATUS = [...STAGES.map(({ id, label }) => ({ id, label })), { id: 'cancelled', label: 'Cancelled' }]
+
 /** Server order -> the shape the screens use. */
 export const toOrder = (o) => ({
   id: o.code,

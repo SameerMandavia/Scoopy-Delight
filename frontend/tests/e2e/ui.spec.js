@@ -382,6 +382,28 @@ test('admin: overview and customers show real numbers', async ({ page }) => {
   await expect(page.getByText(/\d+ orders? in this range/)).toBeVisible(); expect((await call('GET', '/api/admin/customers', { token })).text).toContain(c.email)
   await page.goto('/admin?tab=customers'); await expect(page.getByText(c.email).first()).toBeVisible()
 })
+test('admin: every section opens from the menu, and the shop comes back', async ({ page }) => {
+  await asAdmin(page); await page.goto('/admin'); const small = page.viewportSize().width < 992
+  await expect(page.locator('.footer')).toHaveCount(0)
+  for (const title of ['Menu', 'Coupons', 'Shop details', 'Themes', 'Customers', 'Activity', 'Orders', 'Messages', 'Kitchen', 'Overview']) {
+    if (small) await page.getByRole('button', { name: /^More/ }).click()
+    const nav = (small ? page.getByRole('dialog') : page).getByRole('navigation', { name: 'Admin sections' })
+    await nav.getByRole('link', { name: new RegExp(`^${title}`) }).click(); await expect(h1(page)).toHaveText(title); await expect(page.getByRole('dialog')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${title} fits`).toBeLessThanOrEqual(0)
+  }
+  if (small) await page.getByRole('button', { name: /^More/ }).click()
+  await page.getByRole('link', { name: 'See the shop' }).click(); await expect(page).toHaveURL(/\/$/); await expect(page.locator('.footer')).toBeVisible()
+})
+test('admin: a theme preview is only for the admin, shows on the shop and can be stopped', async ({ page }) => {
+  await asAdmin(page); await page.goto('/admin?tab=themes'); const season = () => page.evaluate(() => document.documentElement.dataset.season); await expect.poll(season).toBe('classic')
+  await page.getByRole('radio', { name: 'Manual', exact: false }).first().click(); await page.getByRole('radiogroup', { name: 'Themes' }).getByRole('radio', { name: /holi/i }).click(); await expect.poll(season).toBe('holi')
+  await page.getByRole('link', { name: 'See it on the shop' }).click(); await expect(page.getByText('You are previewing Holi')).toBeVisible(); expect(await season()).toBe('holi')
+  await page.locator('.preview-notice').getByRole('button', { name: 'Stop preview' }).click(); await expect.poll(season).not.toBe('holi')
+})
+test('admin: an order on the overview opens in the list', async ({ page }) => {
+  await asAdmin(page); const o = (await place(order())).json; await page.goto('/admin'); await page.locator('.latest').getByRole('link', { name: o.code }).click()
+  await expect(page.locator('#oq')).toHaveValue(o.code); await expect(page.getByRole('button', { name: `View details for order ${o.code}` })).toBeVisible()
+})
 test('admin: shopping pages are closed for staff', async ({ page }) => { await asAdmin(page); await page.goto('/checkout'); await expect(h1(page)).toContainText('Admin accounts') })
 test('admin: a theme reaches every visitor, reset brings the calendar back', async ({ page, browser }) => {
   while (true) { try { fs.mkdirSync('results/theme.lock'); break } catch { await page.waitForTimeout(500) } } // the other screen size changes the same setting

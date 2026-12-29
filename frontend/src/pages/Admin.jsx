@@ -1,32 +1,36 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { Container, Modal } from 'react-bootstrap'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { Modal } from 'react-bootstrap'
 import { FLAVOURS, LOW_STOCK, defaultPrice } from '../data/flavours'
+import { sectionOf, TABS } from '../data/adminSections'
 import { useCatalog } from '../context/CatalogContext'
 import { api } from '../utils/api'
 import useApi from '../hooks/useApi'
 import LoadError from '../components/LoadError'
-import { itemDetails, STAGES, statusId, toOrder } from '../utils/orders'
+import { itemDetails, shortTime, STATUS, statusId, toOrder } from '../utils/orders'
 import { formatINR, getSize } from '../utils/pricing'
 import { slotLabel } from '../utils/slots'
 import { downloadInvoice } from '../utils/invoice'
+import StaffHead from '../components/StaffHead'
 import { AdminSkeleton } from '../components/Skeleton'
 import Receipt from '../components/Receipt'
 import ThemedSelect from '../components/ThemedSelect'
 import AdminCoupons from '../components/AdminCoupons'
 import AdminMessages from '../components/AdminMessages'
+import AdminOverview from '../components/AdminOverview'
 import AdminShop from '../components/AdminShop'
 import ThemesAdmin from '../components/ThemesAdmin'
 import { useToast } from '../context/ToastContext'
 
-const TABS = [['overview', 'Overview'], ['orders', 'Orders'], ['menu', 'Menu'], ['coupons', 'Coupons'], ['customers', 'Customers'], ['messages', 'Messages'], ['shop', 'Shop'], ['themes', 'Themes'], ['activity', 'Activity']]
-const STATUS = [...STAGES.map((s) => ({ id: s.id, label: s.label })), { id: 'cancelled', label: 'Cancelled' }]
 const statusOf = statusId
 const STATUS_OPTS = STATUS.map((s) => ({ id: s.id, label: s.label, pill: s.id }))
 const FILTER_OPTS = [{ id: 'all', label: 'All statuses' }, ...STATUS_OPTS]
+const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
+const BODIES = { overview: AdminOverview, orders: Orders, menu: MenuTab, coupons: AdminCoupons, customers: Customers, messages: AdminMessages, shop: AdminShop, themes: ThemesAdmin, activity: Activity }
+
+/** The staff area. The sidebar is in StaffNav; each section draws its own title and actions. */
 export default function Admin() {
-  const [params] = useSearchParams()
-  const tab = TABS.some((t) => t[0] === params.get('tab')) ? params.get('tab') : 'overview'
+  const tab = sectionOf(useLocation())
   const { show } = useToast()
   useCatalog() // re-draw when stock changes
   /** Sends a change to the server; shows the reason if it is refused. */
@@ -41,152 +45,12 @@ export default function Admin() {
     }
   }
   const log = (message) => { send('/admin/activity', { method: 'POST', body: { message } }) }
-  // phones: the tab row scrolls sideways, so bring the open tab into view
-  const tabsRef = useRef(null)
   useEffect(() => {
-    const row = tabsRef.current, on = row?.querySelector('[aria-current]')
-    if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - 16
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    document.title = `${TABS.find((s) => s.id === tab).label} | Scoopy Delight admin`
   }, [tab])
-  const { data: inbox, reload: reloadInbox } = useApi('/admin/messages/open', { every: 30000 })
-  const openCount = inbox?.count ?? 0
-  const lowCount = FLAVOURS.filter((f) => f.stock <= LOW_STOCK).length
-
-  return (
-    <Container className="py-4 py-lg-5">
-      <h1 className="display-6 mb-3 plain-title">Admin dashboard</h1>
-      <nav ref={tabsRef} aria-label="Admin sections" className="admin-tabs">
-        {TABS.map(([id, label]) => (
-          <Link key={id} to={`/admin?tab=${id}`} className="chip text-decoration-none" aria-current={tab === id ? 'page' : undefined} data-active={tab === id}>{label}{id === 'menu' && lowCount > 0 && <span className="tab-badge" aria-label={` (${lowCount} low on stock)`}>{lowCount}</span>}{id === 'messages' && openCount > 0 && <span className="tab-badge" aria-label={` (${openCount} to answer)`}>{openCount}</span>}</Link>
-        ))}
-        <Link to="/kitchen" className="chip text-decoration-none">Kitchen screen</Link>
-      </nav>
-      {tab === 'overview' && <Overview send={send} />}
-      {tab === 'orders' && <Orders send={send} />}
-      {tab === 'menu' && <MenuTab />}
-      {tab === 'coupons' && <AdminCoupons />}
-      {tab === 'customers' && <Customers />}
-      {tab === 'messages' && <AdminMessages send={send} onChange={reloadInbox} />}
-      {tab === 'shop' && <AdminShop />}
-      {tab === 'themes' && <ThemesAdmin log={log} />}
-      {tab === 'activity' && <Activity />}
-    </Container>
-  )
-}
-
-function Stat({ label, value }) {
-  return <div className="panel stat-card"><div className="small text-soft">{label}</div><div className="price fs-3">{value}</div></div>
-}
-
-const RANGES = [['today', 'Today'], ['7', '7 days'], ['30', '30 days'], ['all', 'All']]
-const DAY = 86400000
-const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() }
-const rangeStart = (r) => (r === 'today' ? startOfToday() : r === 'all' ? 0 : Date.now() - Number(r) * DAY)
-
-/** Chart buckets for the selected range: 3-hour slots for today, days for 7/30, weeks for all time. */
-function buckets(range, firstAt) {
-  const fmt = (t, o) => new Date(t).toLocaleDateString('en-IN', o)
-  if (range === 'today') { const s = startOfToday(); return Array.from({ length: 8 }, (_, i) => ({ from: s + i * 3 * 3600000, to: s + (i + 1) * 3 * 3600000, label: `${i * 3}h`, total: 0, orders: 0 })) }
-  if (range === 'all') {
-    const first = firstAt ? Date.parse(firstAt) : Date.now()
-    const weeks = Math.min(12, Math.max(4, Math.ceil((Date.now() - first) / (7 * DAY))))
-    return Array.from({ length: weeks }, (_, i) => { const to = startOfToday() + DAY - (weeks - 1 - i) * 7 * DAY; return { from: to - 7 * DAY, to, label: fmt(to - 7 * DAY, { day: 'numeric', month: 'short' }), total: 0, orders: 0 } })
-  }
-  const n = Number(range), end = startOfToday() + DAY
-  return Array.from({ length: n }, (_, i) => { const from = end - (n - i) * DAY; return { from, to: from + DAY, label: n === 7 ? fmt(from, { weekday: 'short' }) : fmt(from, { day: 'numeric' }), total: 0, orders: 0 } })
-}
-
-const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
-
-function Overview({ send }) {
-  const [range, setRange] = useState('7')
-  const from = range === 'all' ? '' : `&from=${new Date(range === 'today' ? startOfToday() : startOfToday() - (Number(range) - 1) * DAY).toISOString()}`
-  const unit = range === 'today' ? 'hour' : 'day'
-  const { data, error, reload } = useApi(`/admin/reports/overview?unit=${unit}&zone=${encodeURIComponent(zone())}${from}`, { every: 15000 })
-  const change = async (method, done) => { if (await send('/admin/sample-orders', { method }, done)) reload() }
-
-  if (error) return <LoadError error={error} onRetry={reload} />
-  const report = data ?? { points: [], statusCounts: {}, topFlavours: [], hasSamples: false, samplesAllowed: false, customers: 0, savings: { coupons: 0, points: 0 }, lowStock: [] }
-  const count = (id) => report.statusCounts[id.toUpperCase()] ?? 0
-  const orderCount = Object.values(report.statusCounts).reduce((a, b) => a + b, 0)
-  const liveCount = orderCount - count('cancelled')
-  const revenue = report.points.reduce((s, x) => s + x.total, 0)
-  const bars = buckets(range, report.firstOrderAt)
-  report.points.forEach((x) => { const at = Date.parse(x.at); const b = bars.find((k) => at >= k.from && at < k.to); if (b) { b.total += x.total; b.orders += x.orders } })
-  const max = Math.max(1, ...bars.map((b) => b.total))
-  const topList = report.topFlavours.map((x) => [x.name, x.sold])
-  const counts = STATUS.map((s) => [s.label, s.id, count(s.id)])
-  const hasSample = report.hasSamples
-  const low = report.lowStock
-  const { coupons, points } = report.savings
-  const sold = bars.filter((b) => b.orders)
-  const rangeLabel = RANGES.find((r) => r[0] === range)[1].toLowerCase()
-  const dense = bars.length > 12
-
-  return (
-    <>
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <div role="group" aria-label="Date range" className="d-flex flex-wrap gap-2">
-          {RANGES.map(([id, label]) => <button key={id} type="button" className="chip" aria-pressed={range === id} onClick={() => setRange(id)}>{label}</button>)}
-        </div>
-        <span className="small text-soft" role="status">{data ? `${orderCount} order${orderCount === 1 ? '' : 's'} in this range` : 'Loading…'}</span>
-      </div>
-      {!data ? <AdminSkeleton /> : <>
-      {low.length > 0 && (
-        <section className="stock-alert mb-4" aria-labelledby="low-h">
-          <h2 id="low-h" className="h5">{low.length === 1 ? '1 flavour needs' : `${low.length} flavours need`} more stock</h2>
-          <ul className="list-unstyled mb-2">
-            {low.map((f) => <li key={f.id}><strong>{f.name}</strong> <span>{f.stock === 0 ? 'Out of stock' : `${f.stock} left${f.daysLeft === null ? '' : f.daysLeft < 1 ? ', less than a day at this speed' : `, about ${f.daysLeft} day${f.daysLeft === 1 ? '' : 's'}`}`}</span></li>)}
-          </ul>
-          <Link to="/admin?tab=menu" className="btn btn-outline-scoop btn-sm">Update stock</Link>
-        </section>
-      )}
-      <div className="stat-grid mb-4">
-        <Stat label="Orders" value={orderCount} />
-        <Stat label="Revenue" value={formatINR(revenue)} />
-        <Stat label="Customers" value={report.customers} />
-        <Stat label="Average order" value={formatINR(liveCount ? Math.round(revenue / liveCount) : 0)} />
-      </div>
-      <div className="row g-4">
-        <div className="col-lg-7">
-          <section className="panel h-100" aria-labelledby="rev-h">
-            <h2 id="rev-h" className="h5">Revenue, {range === 'today' ? 'today' : range === 'all' ? 'all time (weekly)' : `last ${rangeLabel}`}</h2>
-            <div className="bars" role="img" aria-label={`Revenue: ${bars.filter((b) => b.total).map((b) => `${b.label} ${formatINR(b.total)}`).join(', ') || 'none in this range'}`}>
-              {bars.map((b) => (
-                <div key={b.from} className="bar-col">
-                  <span className="bar-val">{!dense && b.total ? formatINR(b.total) : ''}</span>
-                  <span className="bar" title={`${b.label}: ${formatINR(b.total)}`} style={{ height: `${(b.total / max) * 100}%` }} />
-                  <span className="bar-lbl">{dense && bars.indexOf(b) % 5 !== 0 ? '' : b.label}</span>
-                </div>
-              ))}
-            </div>
-            {coupons + points > 0 && <p className="small text-soft mt-3 mb-0">Discounts given: {formatINR(coupons)} with coupons, {formatINR(points)} with points.</p>}
-            {sold.length > 0 && (
-              <details className="mt-2">
-                <summary>Show as a table</summary>
-                <table className="table table-sm mb-0"><thead><tr><th scope="col">{range === 'today' ? 'Time' : range === 'all' ? 'Week from' : 'Day'}</th><th scope="col" className="text-end">Orders</th><th scope="col" className="text-end">Revenue</th></tr></thead>
-                  <tbody>{sold.map((b) => <tr key={b.from}><th scope="row" className="fw-normal">{range === 'today' ? b.label : new Date(b.from).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</th><td className="text-end">{b.orders}</td><td className="text-end">{formatINR(b.total)}</td></tr>)}</tbody></table>
-              </details>
-            )}
-          </section>
-        </div>
-        <div className="col-lg-5">
-          <section className="panel mb-4" aria-labelledby="top-h">
-            <h2 id="top-h" className="h5">Top flavours</h2>
-            {topList.length ? <ol className="mb-0 ps-3">{topList.map(([n, q]) => <li key={n}><span className="d-flex justify-content-between"><span>{n}</span><strong>{q} sold</strong></span></li>)}</ol> : <p className="text-soft mb-0">No orders in this range.</p>}
-          </section>
-          <section className="panel" aria-labelledby="st-h">
-            <h2 id="st-h" className="h5">Order status</h2>
-            <ul className="list-unstyled mb-0">{counts.map(([l, id, n]) => <li key={id} className="d-flex justify-content-between align-items-center"><span className={`status-pill s-${id}`}>{l}</span><strong>{n}</strong></li>)}</ul>
-          </section>
-        </div>
-      </div>
-      <div className="mt-4 d-flex gap-2 flex-wrap align-items-center">
-        {report.samplesAllowed && <button type="button" className="btn btn-outline-scoop" onClick={() => change('POST', 'Added 24 sample orders.')}>Add sample orders</button>}
-        {hasSample && <button type="button" className="btn btn-outline-scoop" onClick={() => change('DELETE', 'Removed sample orders.')}>Remove sample orders</button>}
-      </div>
-      </>}
-    </>
-  )
+  const Body = BODIES[tab]
+  return <Body send={send} log={log} />
 }
 
 const PAGE = 10
@@ -204,8 +68,10 @@ async function downloadCsv(query) {
 function Orders({ send }) {
   const [picked, setPicked] = useState([])
   const [bulk, setBulk] = useState('preparing')
-  const [q, setQ] = useState('')
-  const [search, setSearch] = useState('')
+  const [params] = useSearchParams()
+  const asked = params.get('q') ?? '' // from a link on the Overview
+  const [q, setQ] = useState(asked)
+  const [search, setSearch] = useState(asked)
   const [st, setSt] = useState('all')
   const [page, setPage] = useState(1)
   const [openId, setOpenId] = useState(null)
@@ -237,13 +103,11 @@ function Orders({ send }) {
 
   return (
     <>
-      <div className="row g-3 mb-3 align-items-end">
-        <div className="col-md-6"><label htmlFor="oq" className="form-label fw-semibold">Search orders</label><input id="oq" type="search" className="form-control" placeholder="Order no., name or phone" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <div className="col-6 col-md-3"><span id="ost-l" className="form-label fw-semibold d-block">Status</span>
+      <StaffHead id="orders"><button type="button" className="btn btn-outline-scoop" disabled={!total} onClick={exportAll}>Export CSV</button></StaffHead>
+      <div className="tools">
+        <div className="tools-wide"><label htmlFor="oq" className="form-label fw-semibold">Search orders</label><input id="oq" type="search" className="form-control" placeholder="Order no., name or phone" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div><span id="ost-l" className="form-label fw-semibold d-block">Status</span>
           <ThemedSelect id="ost" labelledBy="ost-l" value={st} options={FILTER_OPTS} onChange={(v) => { setSt(v); setPage(1); setPicked([]) }} /></div>
-        <div className="col-6 col-md-3 d-grid">
-          <button type="button" className="btn btn-scoop" disabled={!total} onClick={exportAll}>Export CSV</button>
-        </div>
       </div>
       {error ? <LoadError error={error} onRetry={reload} /> : loading && !data ? <AdminSkeleton tab="orders" /> : total === 0 ? <div className="panel">No orders match. Place one from the shop, or add sample orders on the Overview tab.</div> : (
         <>
@@ -267,7 +131,7 @@ function Orders({ send }) {
                     <th scope="row">
                       <button type="button" className="btn btn-link p-0 fw-semibold" onClick={() => setOpenId(o.id)} aria-haspopup="dialog" aria-label={`View details for order ${o.id}`}>{o.id}</button>
                       {o.sample && <span className="tag ms-1">sample</span>}
-                      <div className="small text-soft fw-normal">{new Date(o.placedAt).toLocaleString()}</div>
+                      <div className="small text-soft fw-normal">{shortTime(o.placedAt)}</div>
                       {o.gift && <span className="tag ms-1">gift</span>}
                       {o.slotStart && <div className="small">Deliver {slotLabel(o.slotStart)}</div>}
                     </th>
@@ -320,7 +184,12 @@ function Orders({ send }) {
   )
 }
 
+const SHOW = [['all', 'All'], ['low', 'Low stock'], ['out', 'Not for sale']]
+const fits = { all: () => true, low: (f) => f.stock <= LOW_STOCK, out: (f) => f.soldOut || f.stock === 0 }
+
 function MenuTab() {
+  const [q, setQ] = useState('')
+  const [only, setOnly] = useState('all')
   const [drafts, setDrafts] = useState({})
   const { show } = useToast()
   const { refresh } = useCatalog()
@@ -346,16 +215,23 @@ function MenuTab() {
   }
   const commitPrice = (f) => commit(f, 'price', 1, (n) => `${f.name} is now \u20B9${n}.`)
   const commitStock = (f) => commit(f, 'stock', 0)
+  const list = FLAVOURS.filter((f) => fits[only](f) && f.name.toLowerCase().includes(q.trim().toLowerCase()))
   return (
     <>
-      <div className="table-responsive panel p-0">
+      <StaffHead id="menu"><button type="button" className="btn btn-outline-scoop" onClick={() => { if (window.confirm('Put every price and stock number back to the first ones?')) save('/admin/flavours/reset', { method: 'POST' }, 'Menu reset to defaults.') }}>Reset menu to defaults</button></StaffHead>
+      <div className="tools">
+        <div className="tools-wide"><label htmlFor="mq" className="form-label fw-semibold">Search flavours</label><input id="mq" type="search" className="form-control" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div role="group" aria-label="Show" className="segments">{SHOW.map(([id, label]) => <button key={id} type="button" aria-pressed={only === id} onClick={() => setOnly(id)}>{label}</button>)}</div>
+      </div>
+      {!list.length && <p className="panel">No flavours match.</p>}
+      <div className="table-responsive panel p-0" hidden={!list.length}>
         <table className="table admin-table at-menu align-middle mb-0">
           <caption className="visually-hidden">Menu items</caption>
           <thead><tr><th scope="col">Flavour</th><th scope="col">Price (small)</th><th scope="col">Stock</th><th scope="col">Available</th></tr></thead>
           <tbody>
-            {FLAVOURS.map((f) => (
+            {list.map((f) => (
               <tr key={f.id}>
-                <th scope="row"><Link to={`/menu/${f.id}`}>{f.name}</Link><div className="small text-soft fw-normal">{f.category}{f.price !== defaultPrice(f.id) && ` \u00B7 default \u20B9${defaultPrice(f.id)}`}</div></th>
+                <th scope="row"><div className="at-item"><img src={f.image} alt="" width="44" height="44" className="at-pic" /><div><Link to={`/menu/${f.id}`}>{f.name}</Link><div className="small text-soft fw-normal">{f.category}{f.price !== defaultPrice(f.id) && ` \u00B7 default \u20B9${defaultPrice(f.id)}`}</div></div></div></th>
                 <td data-label="Price (small)">
                   <div className="input-group input-group-sm price-input">
                     <span className="input-group-text" aria-hidden="true">{'\u20B9'}</span>
@@ -380,23 +256,26 @@ function MenuTab() {
         </table>
       </div>
       <p className="small text-soft mt-2 mb-0">Each order takes its quantity off stock, and a flavour sells out at zero. “Low stock” starts at {LOW_STOCK} or fewer.</p>
-      <button type="button" className="btn btn-outline-scoop mt-3" onClick={() => save('/admin/flavours/reset', { method: 'POST' }, 'Menu reset to defaults.')}>Reset menu to defaults</button>
     </>
   )
 }
 
 function Activity() {
+  return <><StaffHead id="activity" /><ActivityLog /></>
+}
+
+function ActivityLog() {
   const [size, setSize] = useState(50)
   const { data, error, loading, reload } = useApi(`/admin/activity?size=${size}`)
   if (error) return <LoadError error={error} onRetry={reload} />
   if (loading) return <AdminSkeleton tab="list" />
   return (
     <>
-      <p className="text-soft mb-3">{data.total} change{data.total === 1 ? '' : 's'} made in the admin area, newest first.</p>
+      <p className="small text-soft mb-2">{data.total} change{data.total === 1 ? '' : 's'} so far.</p>
       {data.total === 0 ? <div className="panel">Nothing yet. Change a price, stock or order status and it will show up here.</div> : (
         <ol className="list-unstyled panel activity-log mb-0">
           {data.items.map((a) => (
-            <li key={a.id}><time dateTime={a.at} className="small text-soft">{new Date(a.at).toLocaleString()}</time><span><strong>{a.actor}</strong> {a.message}</span></li>
+            <li key={a.id}><time dateTime={a.at} className="small text-soft">{shortTime(a.at)}</time><span><strong>{a.actor}</strong> {a.message}</span></li>
           ))}
         </ol>
       )}
@@ -406,6 +285,10 @@ function Activity() {
 }
 
 function Customers() {
+  return <><StaffHead id="customers" /><CustomerList /></>
+}
+
+function CustomerList() {
   const [page, setPage] = useState(0)
   const { data, error, loading, reload } = useApi(`/admin/customers?page=${page}&size=20`)
   if (error) return <LoadError error={error} onRetry={reload} />
@@ -419,7 +302,7 @@ function Customers() {
           <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Joined</th><th scope="col">Orders</th></tr></thead>
           <tbody>
             {data.items.map((u) => (
-              <tr key={u.id}><th scope="row">{u.name}</th><td data-label="Email">{u.email}</td><td data-label="Role"><span className="tag">{u.role.toLowerCase()}</span></td><td data-label="Joined">{new Date(u.createdAt).toLocaleDateString()}</td><td data-label="Orders">{u.orders}</td></tr>
+              <tr key={u.id}><th scope="row">{u.name}</th><td data-label="Email">{u.email}</td><td data-label="Role"><span className="tag">{u.role.toLowerCase()}</span></td><td data-label="Joined">{new Date(u.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })}</td><td data-label="Orders">{u.orders}</td></tr>
             ))}
           </tbody>
         </table>

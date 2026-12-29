@@ -33,6 +33,9 @@ import ToastHost from './components/ToastHost'
 import CartDrawer from './components/CartDrawer'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
+import PreviewNotice from './components/PreviewNotice'
+import StaffNav from './components/StaffNav'
+import { StaffProvider, useStaff } from './context/StaffContext'
 import PageTransition from './components/PageTransition'
 import { PageSkeleton } from './components/Skeleton'
 import useScrollTop from './hooks/useScrollTop'
@@ -101,6 +104,27 @@ function AnimatedRoutes() {
   )
 }
 
+/** The shop, or for an admin on a staff page the staff layout. <main> keeps its place in the tree, so a page never starts over. */
+function Layout() {
+  const { staff } = useStaff()
+  return (
+    <>
+      <div className={staff ? 'staff' : undefined}>
+        {staff ? <StaffNav /> : <><PreviewNotice /><Navbar /></>}
+        <main id="main" tabIndex={-1} style={{ minHeight: '70vh' }}>
+          <ErrorBoundaryRoute>
+            <Suspense fallback={<PageSkeleton />}>
+              <AnimatedRoutes />
+            </Suspense>
+          </ErrorBoundaryRoute>
+        </main>
+      </div>
+      <RouteAnnouncer />
+      {!staff && <><Footer /><BottomNav /><SprinkleTrail /><ScoopChef /></>}
+    </>
+  )
+}
+
 export default function App() {
   return (
     <ThemeProvider>
@@ -120,27 +144,15 @@ export default function App() {
         <QuickViewProvider>
           <SkipLink />
           <MotionToggle variant="skip" />
-          <Navbar />
-          <main id="main" tabIndex={-1} style={{ minHeight: '70vh' }}>
-            <ErrorBoundaryRoute>
-              <Suspense fallback={<PageSkeleton />}>
-                <AnimatedRoutes />
-              </Suspense>
-            </ErrorBoundaryRoute>
-          </main>
-          <RouteAnnouncer />
-          <Footer />
-          <BottomNav />
+          <StaffProvider><Layout /></StaffProvider>
           <CartDrawer />
           <ToastHost />
           <NetworkStatus />
           <QuickViewModal />
           <SearchModal />
-          <SprinkleTrail />
           <SeasonFX />
           <ChristmasLights />
           <RainLayer />
-          <ScoopChef />
         </QuickViewProvider>
         </FlyProvider>
       </CartProvider>

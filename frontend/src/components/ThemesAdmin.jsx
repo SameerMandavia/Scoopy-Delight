@@ -1,4 +1,6 @@
 import { useEffect, useId, useState } from 'react'
+import { Link } from 'react-router-dom'
+import StaffHead from './StaffHead'
 import ThemedSelect from './ThemedSelect'
 import { SEASONS, getSeason } from '../data/seasons'
 import { defaultConfig, getConfig, hasErrors, publishConfig, resolveSeason, unpublishConfig, validateSchedule } from '../utils/seasonConfig'
@@ -15,15 +17,14 @@ function Swatch({ s }) {
 export default function ThemesAdmin({ log }) {
   const uid = useId()
   const { show } = useToast()
-  const { current, previewing, preview } = useSeason()
+  const { live, previewing, preview } = useSeason()
   const [cfg, setCfg] = useState(getConfig)
   const [picked, setPicked] = useState(cfg.manual)
   const [rows, setRows] = useState(cfg.schedule)
   const [fallback, setFallback] = useState(cfg.fallback)
   const [errs, setErrs] = useState(() => rows.map(() => ({})))
   const [mode, setMode] = useState(cfg.mode)
-  useEffect(() => () => preview(null), [preview]) // leaving the tab ends any preview
-  useEffect(() => { setCfg(getConfig()) }, [current.id])
+  useEffect(() => { setCfg(getConfig()) }, [live])
 
   const commit = async (next, message) => {
     try { await publishConfig(next) } catch (e) { show({ message: e.message }); return }
@@ -46,6 +47,7 @@ export default function ThemesAdmin({ log }) {
 
   return (
     <div className="themes-admin">
+      <StaffHead id="themes" />
       <div className="panel mb-3">
         <p className="mb-1"><strong>Live now:</strong> {getSeason(liveNow).emoji} {getSeason(liveNow).label} <span className="text-soft">({cfg.mode === 'manual' ? 'set manually' : 'auto, by the calendar'})</span></p>
         <p className="small text-soft mb-3">Visitors cannot change the theme; only admins can. Your choice is saved on the server; open pages pick it up within a minute.</p>
@@ -61,6 +63,7 @@ export default function ThemesAdmin({ log }) {
           <span><strong>Previewing {getSeason(previewing).emoji} {getSeason(previewing).label}.</strong> Only you can see this, in this tab. Visitors still see {getSeason(liveNow).label}.</span>
           <span className="d-flex gap-2 flex-wrap">
             {mode === 'manual' && <button type="button" className="btn btn-scoop btn-sm" onClick={applyManual}>Apply to the site</button>}
+            <Link to="/" className="btn btn-outline-scoop btn-sm">See it on the shop</Link>
             <button type="button" className="btn btn-outline-scoop btn-sm" onClick={() => preview(null)}>Stop preview</button>
           </span>
         </div>
@@ -86,7 +89,7 @@ export default function ThemesAdmin({ log }) {
       {mode === 'auto' && (
         <div className="panel">
           <h2 className="h5">Calendar schedule</h2>
-          <p className="small text-soft">Use Preview on a row to see that theme on the whole site first. Each row is a window that repeats every year (MM-DD). Windows can run over New Year (12-20 to 01-05) and must not overlap. Festival dates move each year, so adjust them when needed.</p>
+          <p className="small text-soft">Use Preview on a row to try that theme first. Each row is a window that repeats every year (MM-DD). Windows can run over New Year (12-20 to 01-05) and must not overlap. Festival dates move each year, so adjust them when needed.</p>
           <div className="table-responsive">
             <table className="table admin-table at-dates align-middle mb-2">
               <caption className="visually-hidden">Theme schedule</caption>

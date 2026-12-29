@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Field, { fieldProps } from './Field'
 import LoadError from './LoadError'
+import StaffHead from './StaffHead'
 import { AdminSkeleton } from './Skeleton'
 import useApi from '../hooks/useApi'
 import { api } from '../utils/api'
@@ -67,40 +68,50 @@ function ShopForm({ shop }) {
   const c = (name) => fieldProps(name, contact, errors, changeContact)
   const p = (name) => fieldProps(name, prices, errors, changePrice)
   return (
-    <form onSubmit={submit} noValidate className="d-grid gap-4">
+    <form onSubmit={submit} noValidate className="set-form">
       <section className="panel" aria-labelledby="shop-contact">
-        <h2 id="shop-contact" className="h5">Contact details</h2>
-        <p className="small text-soft">Address, phone and email are shown on the Contact page, the links at the bottom of every page. Leave a field empty to hide it.</p>
+        <div className="set-about">
+          <h2 id="shop-contact">Contact details</h2>
+          <p>Address, phone and email are shown on the Contact page, the links at the bottom of every page. Leave a field empty to hide it.</p>
+        </div>
+        <div>
         <Field id="address" label="Address" error={errors.address}><input {...c('address')} maxLength={300} /></Field>
         <div className="coupon-form">
           <Field id="phone" label="Phone" error={errors.phone}><input {...c('phone')} type="tel" maxLength={20} /></Field>
           <Field id="email" label="Email" error={errors.email}><input {...c('email')} type="email" maxLength={254} /></Field>
           {LINKS.map(([k, label]) => <Field key={k} id={k} label={`${label} link`} error={errors[k]}><input {...c(k)} type="url" maxLength={200} /></Field>)}
         </div>
+        </div>
       </section>
 
       <section className="panel" aria-labelledby="shop-hours">
-        <h2 id="shop-hours" className="h5">Opening hours</h2>
-        <p className="small text-soft">“Deliver now” and the delivery times follow these hours.</p>
+        <div className="set-about">
+          <h2 id="shop-hours">Opening hours</h2>
+          <p>“Deliver now” and the delivery times follow these hours.</p>
+        </div>
+        <div>
         {DAYS.map(([k, label]) => (
           <fieldset key={k} className="mb-3">
             <legend className="form-label fw-semibold fs-6">{label}</legend>
             <div className="d-flex flex-wrap align-items-center gap-3">
               <label className="check-row mb-0"><input id={hours[k] ? undefined : k} type="checkbox" className="form-check-input" checked={!hours[k]} onChange={(e) => changeDay(k, e.target.checked ? null : shop.hours[k] ?? START)} />Closed</label>
               {hours[k] && <div className="d-flex align-items-center gap-2">
-                <input id={k} type="time" className={`form-control w-auto ${errors[k] ? 'is-invalid' : ''}`} aria-label={`${label}: opens at`} value={hours[k].open} onChange={(e) => changeDay(k, { ...hours[k], open: e.target.value })} aria-invalid={!!errors[k]} aria-describedby={errors[k] ? `${k}-err` : undefined} />
+                <input id={k} type="time" className={`form-control ${errors[k] ? 'is-invalid' : ''}`} aria-label={`${label}: opens at`} value={hours[k].open} onChange={(e) => changeDay(k, { ...hours[k], open: e.target.value })} aria-invalid={!!errors[k]} aria-describedby={errors[k] ? `${k}-err` : undefined} />
                 <span aria-hidden="true">–</span>
-                <input type="time" className={`form-control w-auto ${errors[k] ? 'is-invalid' : ''}`} aria-label={`${label}: closes at`} value={hours[k].close} onChange={(e) => changeDay(k, { ...hours[k], close: e.target.value })} aria-invalid={!!errors[k]} aria-describedby={errors[k] ? `${k}-err` : undefined} />
+                <input type="time" className={`form-control ${errors[k] ? 'is-invalid' : ''}`} aria-label={`${label}: closes at`} value={hours[k].close} onChange={(e) => changeDay(k, { ...hours[k], close: e.target.value })} aria-invalid={!!errors[k]} aria-describedby={errors[k] ? `${k}-err` : undefined} />
               </div>}
             </div>
             {errors[k] && <span id={`${k}-err`} className="invalid-msg" role="alert">{errors[k]}</span>}
           </fieldset>
         ))}
+        </div>
       </section>
 
       <section className="panel" aria-labelledby="shop-prices">
-        <h2 id="shop-prices" className="h5">Delivery and extras</h2>
-        <p className="small text-soft">These count from the next order. The price of each flavour is in the Menu tab.</p>
+        <div className="set-about">
+          <h2 id="shop-prices">Delivery and extras</h2>
+          <p>These count from the next order. The price of each flavour is in Menu.</p>
+        </div>
         <div className="coupon-form">
           {PRICES.map(([k, label]) => <Field key={k} id={k} label={label} error={errors[k]}><input {...p(k)} inputMode="numeric" maxLength={k === 'freeDeliveryAbove' ? 5 : 4} /></Field>)}
         </div>
@@ -116,7 +127,5 @@ function ShopForm({ shop }) {
 
 export default function AdminShop() {
   const { data, error, reload } = useApi('/shop')
-  if (error) return <LoadError error={error} onRetry={reload} />
-  if (!data) return <AdminSkeleton tab="list" />
-  return <ShopForm shop={data} />
+  return <><StaffHead id="shop" />{error ? <LoadError error={error} onRetry={reload} /> : data ? <ShopForm shop={data} /> : <AdminSkeleton tab="list" />}</>
 }

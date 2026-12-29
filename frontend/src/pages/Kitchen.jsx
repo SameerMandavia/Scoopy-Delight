@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Container } from 'react-bootstrap'
 import { FaBell, FaBellSlash, FaGift } from 'react-icons/fa'
 import LoadError from '../components/LoadError'
+import StaffHead from '../components/StaffHead'
 import useApi from '../hooks/useApi'
 import { api } from '../utils/api'
 import { itemDetails, toOrder } from '../utils/orders'
@@ -90,14 +90,11 @@ export default function Kitchen() {
   const lost = data && now - lastOk > 20000
 
   return (
-    <Container fluid className="kitchen py-3 py-lg-4">
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-        <h1 className="mb-0 plain-title">Kitchen</h1>
-        <div className="d-flex flex-wrap gap-2">
+    <div className="kitchen">
+      <StaffHead id="kitchen">
           <button type="button" className={`btn ${soundOn ? 'btn-outline-scoop' : 'btn-scoop'}`} aria-pressed={soundOn} onClick={() => { if (!soundOn) ring('order'); setSoundOn(!soundOn) }}>{soundOn ? <FaBell aria-hidden="true" /> : <FaBellSlash aria-hidden="true" />} {soundOn ? 'Sound is on' : 'Turn on the sound'}</button>
           <Link to="/admin?tab=orders" className="btn btn-outline-scoop">All orders</Link>
-        </div>
-      </div>
+      </StaffHead>
       <p className="visually-hidden" role="status">{fresh.length ? `New order ${fresh.at(-1)}` : ''}</p>
       {lost && <p className="form-problem" role="alert">No connection to the shop. New orders may be missing. Trying again…</p>}
       {error ? <LoadError error={error} onRetry={reload} /> : !data ? <div className="skeleton" style={{ height: 240 }} role="status" aria-label="Loading the orders" /> : orders.length === 0 ? (
@@ -110,6 +107,6 @@ export default function Kitchen() {
           </ul>
         </section>
       ))}
-    </Container>
+    </div>
   )
 }
