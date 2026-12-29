@@ -68,7 +68,7 @@ const TEXT = {
   'Please log in again.': 'फिर से लॉग इन करें।', 'Your session has ended. Please log in again.': 'आपका लॉग इन समय ख़त्म हो गया। फिर से लॉग इन करें।', 'You are not allowed to do this.': 'आपको यह करने की अनुमति नहीं है।', 'No such account.': 'ऐसा कोई खाता नहीं है।',
   // orders, coupons, points, reviews, addresses
   'Your cart is empty.': 'आपका कार्ट ख़ाली है।', 'Unknown flavour in your cart.': 'आपके कार्ट में एक ऐसा फ्लेवर है जो अब नहीं मिलता।', 'Unknown topping.': 'यह टॉपिंग नहीं मिलती।', 'No such flavour.': 'ऐसा कोई फ्लेवर नहीं है।',
-  'That coupon code is not valid.': 'यह कूपन कोड सही नहीं है।', 'That coupon has expired.': 'इस कूपन की तारीख़ निकल चुकी है।', 'That coupon has been used up.': 'यह कूपन पूरा इस्तेमाल हो चुका है।', 'Please log in to use your points.': 'पॉइंट लगाने के लिए लॉग इन करें।',
+  'That coupon code is not valid.': 'यह कूपन कोड सही नहीं है।', 'This coupon does not work for the items in your cart.': 'यह कूपन आपके कार्ट के आइटम पर नहीं लगता।', 'Only the person who ordered can cancel this order.': 'यह ऑर्डर सिर्फ़ वही रद्द कर सकता है जिसने ऑर्डर किया था।', 'We have already started on this order, so it can no longer be cancelled here.': 'हमने यह ऑर्डर बनाना शुरू कर दिया है, इसलिए अब इसे यहाँ रद्द नहीं किया जा सकता।', 'That coupon has expired.': 'इस कूपन की तारीख़ निकल चुकी है।', 'That coupon has been used up.': 'यह कूपन पूरा इस्तेमाल हो चुका है।', 'Please log in to use your points.': 'पॉइंट लगाने के लिए लॉग इन करें।',
   'That delivery time is no longer available. Please pick another one.': 'डिलीवरी का यह समय अब नहीं मिल सकता। दूसरा समय चुनें।', 'That delivery time just filled up. Please pick another one.': 'डिलीवरी का यह समय अभी-अभी भर गया। दूसरा समय चुनें।',
   'The shop is closed right now. Please pick a delivery time.': 'दुकान अभी बंद है। डिलीवरी का समय चुनें।', 'This Idempotency-Key was already used for another order.': 'यह ऑर्डर दोबारा नहीं भेजा जा सका। फिर कोशिश करें।',
   'We could not find that order.': 'हमें यह ऑर्डर नहीं मिला।', 'We could not find that address.': 'हमें यह पता नहीं मिला।', 'You have already reviewed this flavour.': 'आप इस फ्लेवर का रिव्यू पहले ही लिख चुके हैं।', 'No such review.': 'ऐसा कोई रिव्यू नहीं है।',
@@ -86,6 +86,7 @@ const PATTERNS = [
   [/^Free delivery on orders above (₹\d+)!$/, (m) => `${m[1]} से ऊपर के ऑर्डर पर डिलीवरी मुफ़्त!`],
   [/^Toppings are just (₹\d+) each\. Go wild!$/, (m) => `हर टॉपिंग सिर्फ़ ${m[1]} की। दिल खोलकर डालिए!`],
   [/^This coupon needs items worth (₹[\d,]+) or more\.$/, (m) => `यह कूपन ${m[1]} या उससे ज़्यादा के आइटम पर लगता है।`],
+  [/^Sorry, we do not deliver to PIN code (\d+)\.$/, (m) => `माफ़ कीजिए, हम पिन कोड ${m[1]} पर डिलीवरी नहीं करते।`],
   [/^Prices changed: your total is now (₹[\d,]+)\. Please check and order again\.$/, (m) => `कीमतें बदल गई हैं: अब कुल ${m[1]} है। देखकर फिर से ऑर्डर करें।`],
   [/^Sorry, we do not have enough (.+) left\. Please update your cart\.$/, (m) => `माफ़ कीजिए, ${toHindi(m[1])} इतना नहीं बचा है। अपना कार्ट बदलें।`],
   [/^You can save up to (\d+) addresses\. Please delete one first\.$/, (m) => `आप ${m[1]} पते तक सेव कर सकते हैं। पहले एक पता हटाएँ।`],

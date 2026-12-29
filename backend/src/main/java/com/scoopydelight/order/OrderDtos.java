@@ -55,11 +55,12 @@ public final class OrderDtos {
 
     public record OrderResponse(String code, OrderStatus status, Instant placedAt, String customerName, String phone,
             String address, String pin, int subtotal, int discount, int pointsUsed, int delivery, int total, String coupon,
-            boolean sample, UUID userId, Instant slotStart, Gift gift, List<ItemResponse> items) {
+            boolean sample, UUID userId, Instant slotStart, Gift gift, List<ItemResponse> items, boolean cancelledByCustomer) {
         static OrderResponse of(CustomerOrder o) {
             return new OrderResponse(o.getCode(), o.getStatus(), o.getPlacedAt(), o.getCustomerName(), o.getPhone(),
                     o.getAddress(), o.getPin(), o.getSubtotal(), o.getDiscount(), o.getPointsUsed(), o.getDelivery(), o.getTotal(),
-                    o.getCouponCode(), o.isSample(), o.getUserId(), o.getSlotStart(), o.getGift(), o.getItems().stream().map(ItemResponse::of).toList());
+                    o.getCouponCode(), o.isSample(), o.getUserId(), o.getSlotStart(), o.getGift(), o.getItems().stream().map(ItemResponse::of).toList(),
+                    o.isCancelledByCustomer());
         }
 
         private static String firstName(String name) {
@@ -71,8 +72,13 @@ public final class OrderDtos {
             return new OrderResponse(o.getCode(), o.getStatus(), o.getPlacedAt(), firstName(o.getCustomerName()), null,
                     null, o.getPin(), o.getSubtotal(), o.getDiscount(), o.getPointsUsed(), o.getDelivery(), o.getTotal(),
                     o.getCouponCode(), o.isSample(), null, o.getSlotStart(),
-                    o.getGift() == null ? null : new Gift(firstName(o.getGift().from()), null, null), o.getItems().stream().map(ItemResponse::of).toList());
+                    o.getGift() == null ? null : new Gift(firstName(o.getGift().from()), null, null), o.getItems().stream().map(ItemResponse::of).toList(),
+                    o.isCancelledByCustomer());
         }
+    }
+
+    /** The Idempotency-Key the order was made with: only the browser that ordered knows it. Signed-in customers do not need it. */
+    public record CancelRequest(UUID key) {
     }
 
     public record StatusUpdate(@NotEmpty @Size(max = 100) List<@NotBlank String> codes, @NotNull OrderStatus status) {

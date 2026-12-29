@@ -2,27 +2,39 @@ import { useState } from 'react'
 import Field, { fieldProps } from './Field'
 import StaffHead from './StaffHead'
 import { ListBody, ListTools, PickFilter } from './StaffList'
+import ThemedSelect from './ThemedSelect'
 import useList from '../hooks/useList'
 import { useEffects } from '../context/EffectsContext'
 import { api } from '../utils/api'
+import { couponFor } from '../utils/coupons'
 import { formatINR } from '../utils/pricing'
+import { CATEGORIES } from '../data/categories'
+import { FLAVOURS } from '../data/flavours'
 import { useToast } from '../context/ToastContext'
 
 const EMPTY = { code: '', percent: '10', minOrder: '0', expiresOn: '', usageLimit: '', title: '', description: '' }
 const FILTERS = { state: ['on', 'off', 'expired', 'used_up'] }
 const digits = (v) => v.replace(/\D/g, '')
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
-const rulesOf = (c) => ({ percent: c.percent, active: c.active, minOrder: c.minOrder, expiresOn: c.expiresOn, usageLimit: c.usageLimit, title: c.title, description: c.description })
+const rulesOf = (c) => ({ percent: c.percent, active: c.active, minOrder: c.minOrder, expiresOn: c.expiresOn, usageLimit: c.usageLimit, title: c.title, description: c.description, categories: c.categories, flavours: c.flavours })
+const WORKS_ON = [{ id: 'all', label: 'Everything' }, { id: 'categories', label: 'Some categories' }, { id: 'flavours', label: 'Some flavours' }]
+const CHOICES = { categories: CATEGORIES.map((c) => ({ id: c.id, label: c.id })), flavours: FLAVOURS.map((f) => ({ id: f.id, label: f.name })) }
 const state = (c) => (!c.active ? ['Off', 'cancelled'] : c.expiresOn && c.expiresOn < today() ? ['Expired', 'cancelled'] : c.usageLimit && c.used >= c.usageLimit ? ['Used up', 'preparing'] : ['On', 'delivered'])
 
 function CouponForm({ coupon, onSave, onCancel }) {
   const [values, setValues] = useState(coupon ? { code: coupon.code, percent: `${coupon.percent}`, minOrder: `${coupon.minOrder}`, expiresOn: coupon.expiresOn ?? '', usageLimit: `${coupon.usageLimit ?? ''}`, title: coupon.title, description: coupon.description } : EMPTY)
+  const [limit, setLimit] = useState(coupon?.categories.length ? 'categories' : coupon?.flavours.length ? 'flavours' : 'all')
+  const [chosen, setChosen] = useState({ categories: coupon?.categories ?? [], flavours: coupon?.flavours ?? [] })
   const [problem, setProblem] = useState('')
   const [errors, setErrors] = useState({})
   const change = (e) => {
     const { name, value } = e.target
     setValues((v) => ({ ...v, [name]: name === 'code' ? value.toUpperCase().replace(/[^A-Z0-9]/g, '') : ['expiresOn', 'title', 'description'].includes(name) ? value : digits(value) }))
     setErrors((er) => ({ ...er, [name]: undefined }))
+  }
+  const pick = (id) => {
+    setChosen((c) => ({ ...c, [limit]: c[limit].includes(id) ? c[limit].filter((x) => x !== id) : [...c[limit], id] }))
+    setErrors((er) => ({ ...er, choice: undefined }))
   }
   const submit = async (e) => {
     e.preventDefault()
@@ -31,10 +43,11 @@ function CouponForm({ coupon, onSave, onCancel }) {
     if (values.code.length < 3) errs.code = 'Use 3 to 20 letters and numbers.'
     if (!(Number(values.percent) >= 1 && Number(values.percent) <= 90)) errs.percent = 'Enter 1 to 90.'
     if (values.usageLimit !== '' && Number(values.usageLimit) < 1) errs.usageLimit = 'Enter 1 or more, or leave it empty.'
+    if (limit !== 'all' && !chosen[limit].length) errs.choice = `Choose at least one ${limit === 'categories' ? 'category' : 'flavour'}.`
     setErrors(errs)
     const first = Object.keys(errs)[0]
     if (first) return e.currentTarget.querySelector(`[name="${first}"]`).focus()
-    const rules = { percent: Number(values.percent), active: coupon?.active ?? true, minOrder: Number(values.minOrder || 0), expiresOn: values.expiresOn || null, usageLimit: values.usageLimit ? Number(values.usageLimit) : null, title: values.title.trim(), description: values.description.trim() }
+    const rules = { percent: Number(values.percent), active: coupon?.active ?? true, minOrder: Number(values.minOrder || 0), expiresOn: values.expiresOn || null, usageLimit: values.usageLimit ? Number(values.usageLimit) : null, title: values.title.trim(), description: values.description.trim(), categories: limit === 'categories' ? chosen.categories : [], flavours: limit === 'flavours' ? chosen.flavours : [] }
     try { await onSave(values.code, rules) } catch (err) { setProblem(err.errors ? Object.values(err.errors).join(' ') : err.message) }
   }
   const props = (name) => fieldProps(name, values, errors, change)
@@ -47,6 +60,17 @@ function CouponForm({ coupon, onSave, onCancel }) {
         <Field id="minOrder" label="Minimum order (₹)"><input {...props('minOrder')} inputMode="numeric" maxLength={5} /></Field>
         <Field id="expiresOn" label="Last day (empty: no end)"><input {...props('expiresOn')} type="date" min={coupon ? undefined : today()} /></Field>
         <Field id="usageLimit" label="Total uses (empty: no limit)" error={errors.usageLimit}><input {...props('usageLimit')} inputMode="numeric" maxLength={6} /></Field>
+      </div>
+      <div className="mb-3">
+        <span id="works-l" className="form-label fw-semibold d-block">Works on</span>
+        <div className="works-on"><ThemedSelect id="works-on" labelledBy="works-l" value={limit} options={WORKS_ON} onChange={(v) => { setLimit(v); setErrors((er) => ({ ...er, choice: undefined })) }} /></div>
+        {limit !== 'all' && (
+          <fieldset className="mt-2" aria-describedby={errors.choice ? 'choice-err' : 'choice-hint'}>
+            <legend className="visually-hidden">{limit === 'categories' ? 'Categories' : 'Flavours'}</legend>
+            <div className="choice-grid">{CHOICES[limit].map((o) => <label key={o.id} className="check-row"><input type="checkbox" name="choice" className="form-check-input" checked={chosen[limit].includes(o.id)} onChange={() => pick(o.id)} />{o.label}</label>)}</div>
+            {errors.choice ? <span id="choice-err" className="invalid-msg" role="alert">{errors.choice}</span> : <span id="choice-hint" className="small text-soft d-block mt-1">A custom sundae gets the discount only when all its scoops are chosen here. The minimum order counts all items in the cart.</span>}
+          </fieldset>
+        )}
       </div>
       <fieldset className="mt-1">
         <legend className="form-label fw-semibold fs-6">Text for customers</legend>
@@ -97,7 +121,7 @@ export default function AdminCoupons() {
                 <tr key={c.code}>
                   <th scope="row">{c.code} <span className={`status-pill s-${pill} ms-1`}>{label}</span></th>
                   <td className="at-line at-text" title={[c.title, c.description].filter(Boolean).join('\n') || undefined}>{c.title}{c.description && <span className="text-soft"> {c.description}</span>}</td>
-                  <td data-label="Discount">{c.percent}%</td>
+                  <td data-label="Discount">{c.percent}%{couponFor(c) && <div className="small text-soft at-for" title={couponFor(c)}>on {couponFor(c)}</div>}</td>
                   <td data-label="Minimum">{c.minOrder ? formatINR(c.minOrder) : 'None'}</td>
                   <td data-label="Last day">{c.expiresOn ? new Date(`${c.expiresOn}T12:00:00`).toLocaleDateString('en-IN', { dateStyle: 'medium' }) : 'No end'}</td>
                   <td data-label="Used">{c.used}{c.usageLimit ? ` of ${c.usageLimit}` : ''}</td>

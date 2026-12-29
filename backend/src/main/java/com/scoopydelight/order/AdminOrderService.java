@@ -7,13 +7,11 @@ import com.scoopydelight.common.ApiException;
 import com.scoopydelight.common.Filters;
 import com.scoopydelight.common.PageResponse;
 import com.scoopydelight.config.AppProperties;
-import com.scoopydelight.coupon.CouponService;
 import com.scoopydelight.notification.Notifications;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
 import com.scoopydelight.points.PointsService;
 import com.scoopydelight.shop.ShopConfig.Prices;
 import com.scoopydelight.shop.ShopSettings;
-import com.scoopydelight.slot.SlotService;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -44,18 +42,16 @@ public class AdminOrderService {
     private final StockService stock;
     private final ActivityService activity;
     private final Notifications notifications;
-    private final SlotService slots;
     private final PointsService points;
-    private final CouponService coupons;
+    private final GiveBack giveBack;
     private final AppProperties props;
     private final ShopSettings shop;
 
-    AdminOrderService(OrderRepository orders, StockService stock, ActivityService activity, Notifications notifications, SlotService slots, PointsService points, CouponService coupons, AppProperties props, ShopSettings shop) {
+    AdminOrderService(OrderRepository orders, StockService stock, ActivityService activity, Notifications notifications, PointsService points, GiveBack giveBack, AppProperties props, ShopSettings shop) {
         this.shop = shop;
         this.props = props;
-        this.coupons = coupons;
+        this.giveBack = giveBack;
         this.points = points;
-        this.slots = slots;
         this.notifications = notifications;
         this.orders = orders;
         this.stock = stock;
@@ -101,9 +97,6 @@ public class AdminOrderService {
         }
         var changed = new TreeMap<OrderStatus, List<String>>(); // by the status they had
         var done = new ArrayList<CustomerOrder>();
-        var restock = new TreeMap<String, Integer>();
-        var freed = new ArrayList<Instant>();
-        var couponUses = new ArrayList<String>();
         for (CustomerOrder order : found) {
             if (order.getStatus() == next) {
                 continue;
@@ -116,30 +109,14 @@ public class AdminOrderService {
             order.changeStatus(next);
             done.add(order);
             notifications.add(order.getUserId(), order.getCode(), next.name().toLowerCase(Locale.ROOT));
-            if (next == OrderStatus.CANCELLED && !order.isSample()) {
-                if (order.getCouponCode() != null) {
-                    couponUses.add(order.getCouponCode());
-                }
-                if (order.getSlotStart() != null) {
-                    freed.add(order.getSlotStart());
-                }
-                for (OrderItem item : order.getItems()) {
-                    var ids = item.getFlavourId() == null ? item.getScoops() : List.of(item.getFlavourId());
-                    ids.forEach(id -> restock.merge(id, item.getQty(), Integer::sum));
-                }
-            }
         }
-        // one user after another in a fixed order, so two admins cannot deadlock
-        done.stream().filter(o -> o.getUserId() != null).sorted(Comparator.comparing(CustomerOrder::getUserId)).forEach(o -> {
-            if (next == OrderStatus.DELIVERED) {
-                points.earn(o.getUserId(), o.getId(), o.getSubtotal() - o.getDiscount() - o.getPointsUsed());
-            } else if (next == OrderStatus.CANCELLED) {
-                points.cancel(o.getUserId(), o.getId(), o.getPointsUsed());
-            }
-        });
-        slots.release(freed);
-        coupons.giveBack(couponUses);
-        stock.putBack(restock);
+        if (next == OrderStatus.CANCELLED) {
+            giveBack.all(done);
+        } else if (next == OrderStatus.DELIVERED) {
+            // one user after another in a fixed order, so two admins cannot deadlock
+            done.stream().filter(o -> o.getUserId() != null).sorted(Comparator.comparing(CustomerOrder::getUserId))
+                    .forEach(o -> points.earn(o.getUserId(), o.getId(), o.getSubtotal() - o.getDiscount() - o.getPointsUsed()));
+        }
         changed.forEach((old, names) -> activity.log(actor, ActivityKind.ORDERS, orderLine(names, old.label() + " → " + next.label())));
         return done.size();
     }

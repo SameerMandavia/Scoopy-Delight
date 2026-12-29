@@ -39,6 +39,7 @@ public class CustomerOrder {
     private String couponCode;
     @Enumerated(EnumType.STRING)
     private OrderStatus status;
+    private boolean cancelledByCustomer;
     private boolean sample;
     private Instant placedAt;
     private Instant slotStart;
@@ -86,9 +87,15 @@ public class CustomerOrder {
 
     void changeStatus(OrderStatus next) { status = next; }
 
+    void cancelByCustomer() {
+        status = OrderStatus.CANCELLED;
+        cancelledByCustomer = true;
+    }
+
     Long getId() { return id; }
     public String getCode() { return code; }
     public UUID getUserId() { return userId; }
+    UUID getIdempotencyKey() { return idempotencyKey; }
     public String getRequestHash() { return requestHash; }
     public String getCustomerName() { return customerName; }
     public String getPhone() { return phone; }
@@ -101,6 +108,7 @@ public class CustomerOrder {
     public int getTotal() { return total; }
     public String getCouponCode() { return couponCode; }
     public OrderStatus getStatus() { return status; }
+    public boolean isCancelledByCustomer() { return cancelledByCustomer; }
     public boolean isSample() { return sample; }
     public Instant getPlacedAt() { return placedAt; }
     public Instant getSlotStart() { return slotStart; }

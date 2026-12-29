@@ -12,13 +12,14 @@ import CustomerReviews from '../components/CustomerReviews'
 import { FLAVOURS } from '../data/flavours'
 import { CATEGORIES } from '../data/categories'
 import useOffer from '../hooks/useOffer'
+import { couponFor } from '../utils/coupons'
 import { useAuth } from '../context/AuthContext'
 import { useT } from '../context/LanguageContext'
 import { formatINR } from '../utils/pricing'
 
 export default function Home() {
   const offer = useOffer('SCOOP10')
-  const { t } = useT()
+  const { t, tr } = useT()
   const { isAdmin } = useAuth()
   const counter = useRef(null)
   const counterSeen = useInView(counter, { once: true, amount: 0.35 })
@@ -63,7 +64,7 @@ export default function Home() {
         <section className="offer" aria-labelledby="offer-title">
           <Container>
             <h2 id="offer-title">{t('home.offer', '{p}% off with code {code}', { p: offer.percent, code: offer.code })}</h2>
-            <p className="mb-0">{t('home.offerHow', 'Type it in your cart before you check out.')}</p>
+            <p className="mb-0">{t('home.offerHow', 'Type it in your cart before you check out.')}{couponFor(offer) && <> {t('cart.worksOn', 'Works on: {names}', { names: couponFor(offer, t, tr) })}</>}</p>
           </Container>
         </section>
       )}

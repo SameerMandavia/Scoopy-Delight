@@ -81,6 +81,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/me/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/orders/mine").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/orders").permitAll()   // guests can buy
+                        .requestMatchers(HttpMethod.POST, "/api/orders/*/cancel").permitAll()  // OrderService checks who ordered
                         .requestMatchers(HttpMethod.POST, "/api/contact").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/orders/*").permitAll()  // tracking by order number
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

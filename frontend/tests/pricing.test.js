@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { sundaeImage } from '../src/utils/sundaeImage'
 import { itemDetails } from '../src/utils/orders'
 import { calcTotals, formatINR, getSize, makeKey, pointsEarned, sundaeBase, unitPrice, usablePoints, withPoints } from '../src/utils/pricing'
-import { SHOP, applyServerShop, openingHours } from '../src/data/config'
+import { couponFor } from '../src/utils/coupons'
+import { SHOP, applyServerShop, deliversTo, openingHours } from '../src/data/config'
 
 const { deliveryFee: DELIVERY_FEE, freeDeliveryAbove: FREE_DELIVERY_ABOVE } = SHOP.prices
 
@@ -58,8 +59,33 @@ describe('calcTotals: delivery and coupons', () => {
     expect(calcTotals(lines(250), c)).toMatchObject({ discount: 0, short: 50, total: 299 })
     expect(calcTotals(lines(300), c)).toMatchObject({ discount: 60, short: 0 })
   })
+  describe('a coupon for chosen flavours', () => {
+    const cart = [{ id: 'rose-kulfi', unit: 129, qty: 1 }, { id: 'vanilla-bean', unit: 99, qty: 2 }]
+    const sundae = (...scoops) => [{ id: 'custom-sundae', scoops, unit: 174, qty: 1 }]
+    const kulfi = { code: 'K', percent: 10, minOrder: 0, categories: ['Kulfi'], flavours: [] }
+    it('takes the discount only from those items', () => expect(calcTotals(cart, kulfi)).toMatchObject({ subtotal: 327, discount: 13, noMatch: false }))
+    it('can name single flavours', () => expect(calcTotals(cart, { ...kulfi, categories: [], flavours: ['vanilla-bean'] }).discount).toBe(20))
+    it('counts a sundae only when all its scoops fit', () => {
+      expect(calcTotals(sundae('rose-kulfi', 'kesar-pista-kulfi'), kulfi).discount).toBe(17)
+      expect(calcTotals(sundae('rose-kulfi', 'vanilla-bean'), kulfi)).toMatchObject({ discount: 0, noMatch: true })
+    })
+    it('the minimum order counts all items', () => expect(calcTotals(cart, { ...kulfi, minOrder: 300 })).toMatchObject({ short: 0, discount: 13 }))
+    it('a coupon saved by an older version still works for everything', () => expect(calcTotals(cart, SCOOP10).discount).toBe(33))
+    it('names what it is for', () => { expect(couponFor(kulfi)).toBe('Kulfi'); expect(couponFor({ ...kulfi, categories: [], flavours: ['rose-kulfi', 'mint-chip'] })).toBe('Rose Kulfi, Mint Chip'); expect(couponFor(SCOOP10)).toBe('') })
+  })
   it('an empty cart is free', () => expect(calcTotals([], SCOOP10)).toMatchObject({ subtotal: 0, delivery: 0, total: 0 }))
   it('multiplies by quantity', () => expect(calcTotals([{ unit: 120, qty: 3 }, { unit: 99, qty: 2 }]).subtotal).toBe(558))
+})
+
+describe('delivery area', () => {
+  const save = (delivery) => applyServerShop({ contact: SHOP.contact, prices: SHOP.prices, hours: SHOP.hours, delivery })
+  it('is everywhere until the admin enters PIN codes', () => {
+    expect(deliversTo('110001')).toBe(true)
+    save({ pins: ['560038'] })
+    expect([deliversTo('560038'), deliversTo('110001'), deliversTo('1100')]).toEqual([true, false, true]) // half typed: not wrong yet
+    save(undefined) // a copy saved by an older version
+    expect(deliversTo('110001')).toBe(true)
+  })
 })
 
 describe('formatINR', () => {

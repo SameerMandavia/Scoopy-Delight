@@ -80,7 +80,7 @@ export default function AdminOrders({ send }) {
                     <td data-label="Customer">{o.name}<div className="small text-soft">{o.phone ?? ''}</div></td>
                     <td data-label="Items" className="at-line" title={itemLine(o)}>{itemLine(o)}</td>
                     <td data-label="Total">{formatINR(o.total)}</td>
-                    <td data-label="Status"><span className={`status-pill s-${o.status}`}>{labelOf(o.status)}</span></td>
+                    <td data-label="Status"><span className={`status-pill s-${o.status}`}>{labelOf(o.status)}</span>{o.cancelledByCustomer && <div className="small text-soft">by the customer</div>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -114,6 +114,7 @@ export default function AdminOrders({ send }) {
                 {open.items.map((it, i) => <li key={i} className="d-flex justify-content-between"><span>{it.qty} × {it.name} ({getSize(it.size).label}){itemDetails(it) && <small className="d-block text-soft">{itemDetails(it)}</small>}</span><span>{formatINR(it.unit * it.qty)}</span></li>)}
               </ul>
               <p className="d-flex justify-content-between border-top pt-2 fw-semibold"><span>Total</span><span className="price">{formatINR(open.total)}</span></p>
+              {open.cancelledByCustomer && <p className="small">The customer cancelled this order.</p>}
               <span id="od-status-l" className="form-label fw-semibold d-block">Status</span>
               <ThemedSelect id="od-status" labelledBy="od-status-l" value={open.status} options={STATUS_OPTS} onChange={(v) => setStatus([open.id], v, `Order ${open.id} marked ${labelOf(v)}.`)} />
             </Modal.Body>

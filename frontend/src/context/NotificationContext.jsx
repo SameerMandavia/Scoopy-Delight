@@ -78,6 +78,7 @@ export function NotificationProvider({ children }) {
         const s = statusId(o)
         if (known[o.id] === s) return
         nextKnown[o.id] = s
+        if (o.cancelledByCustomer) return // they did it themselves
         // an order we have never seen: only announce it if it is brand new, otherwise just remember it
         if (known[o.id] === undefined && Date.now() - o.placedAt > 5 * 60 * 1000) return
         fresh.push({ id: `${o.id}-${s}`, orderId: o.id, status: s, at: Date.now(), read: false })

@@ -8,14 +8,32 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.List;
 
 /** What the admin sets in Admin > Shop details. The browser gets the same values, but only the server's decide what is charged. */
-public record ShopConfig(@NotNull @Valid Contact contact, @NotNull @Valid Prices prices, @NotNull @Valid Hours hours) {
+public record ShopConfig(@NotNull @Valid Contact contact, @NotNull @Valid Prices prices, @NotNull @Valid Hours hours, @Valid Delivery delivery) {
     private static final String LINK = "|https://\\S+";
     private static final String LINK_HELP = "Enter the full link, starting with https://";
     private static final String AMOUNT_HELP = "That amount is not possible.";
     private static final String TIME = "([01]\\d|2[0-3]):[0-5]\\d";
     private static final String TIME_HELP = "Enter a time like 11:00.";
+
+    /** Settings saved before there was a delivery area have none: the shop delivers everywhere. */
+    public ShopConfig {
+        delivery = delivery == null ? new Delivery(List.of()) : delivery;
+    }
+
+    /** The PIN codes the shop delivers to. Empty = everywhere. */
+    public record Delivery(
+            @Size(max = 500, message = "You can enter up to 500 PIN codes.") List<@NotNull @Pattern(regexp = "[1-9]\\d{5}", message = "Every PIN code needs 6 digits.") String> pins) {
+        public Delivery {
+            pins = pins == null ? List.of() : pins.stream().distinct().toList();
+        }
+
+        public boolean covers(String pin) {
+            return pins.isEmpty() || pins.contains(pin);
+        }
+    }
 
     /** Empty means: not shown. */
     public record Contact(
@@ -75,5 +93,6 @@ public record ShopConfig(@NotNull @Valid Contact contact, @NotNull @Valid Prices
     public static final ShopConfig DEFAULT = new ShopConfig(
             new Contact("", "", "", "", "", ""),
             new Prices(49, 499, 40, 80, 20),
-            new Hours(new Day("11:00", "22:00"), new Day("10:00", "23:30"), new Day("10:00", "23:00")));
+            new Hours(new Day("11:00", "22:00"), new Day("10:00", "23:30"), new Day("10:00", "23:00")),
+            new Delivery(List.of()));
 }

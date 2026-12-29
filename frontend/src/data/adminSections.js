@@ -9,7 +9,7 @@ export const GROUPS = [
   { name: 'Your shop', items: [
     { id: 'menu', label: 'Menu', about: 'Prices and stock. A change is saved when you leave the box or press Enter.' },
     { id: 'coupons', label: 'Coupons', about: 'Codes that customers type in the cart.' },
-    { id: 'shop', label: 'Shop details', about: 'Contact details, opening hours and delivery.' },
+    { id: 'shop', label: 'Shop details', about: 'Contact details, opening hours, delivery and order emails.' },
     { id: 'themes', label: 'Themes', about: 'The look that visitors see. This admin area always keeps its own look.' },
   ] },
   { name: 'Records', items: [

@@ -68,6 +68,13 @@ class ShopController {
         add(lines, "Monday to Friday", text(old.hours().weekday()), text(next.hours().weekday()));
         add(lines, "Saturday", text(old.hours().saturday()), text(next.hours().saturday()));
         add(lines, "Sunday", text(old.hours().sunday()), text(next.hours().sunday()));
+        var was = old.delivery().pins();
+        var now = next.delivery().pins();
+        pins(lines, "added", now.stream().filter(pin -> !was.contains(pin)).toList());
+        pins(lines, "removed", was.stream().filter(pin -> !now.contains(pin)).toList());
+        if (was.isEmpty() != now.isEmpty()) {
+            add(lines, "Delivery area", area(was), area(now));
+        }
         return lines;
     }
 
@@ -75,6 +82,16 @@ class ShopController {
         if (!old.equals(next)) {
             lines.add(what + " " + old + " → " + next);
         }
+    }
+
+    private static void pins(List<String> lines, String what, List<String> pins) {
+        if (!pins.isEmpty()) {
+            lines.add("Delivery PIN codes " + what + ": " + text(String.join(", ", pins)));
+        }
+    }
+
+    private static String area(List<String> pins) {
+        return pins.isEmpty() ? "everywhere" : "only the PIN codes";
     }
 
     /** Shortened, so that both sides fit in one line of the log. */

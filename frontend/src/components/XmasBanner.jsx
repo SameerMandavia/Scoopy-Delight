@@ -3,6 +3,7 @@ import { Container } from 'react-bootstrap'
 import { useSeason } from '../context/SeasonContext'
 import { useT } from '../context/LanguageContext'
 import useOffer from '../hooks/useOffer'
+import { couponFor } from '../utils/coupons'
 import { daysToChristmas } from '../utils/christmas'
 import { useToast } from '../context/ToastContext'
 
@@ -12,12 +13,13 @@ const CODE = 'XMAS10'
 export default function XmasBanner() {
   const { season } = useSeason()
   const { show } = useToast()
-  const { t } = useT()
+  const { t, tr } = useT()
   const offer = useOffer(season === 'christmas' ? CODE : null)
   if (season !== 'christmas') return null
   const d = daysToChristmas()
   if (d === null && !offer) return null
   const headline = d === null ? null : d === 0 ? t('xmas.today', 'Merry Christmas! 🎅 Treat yourself today') : d === 1 ? t('xmas.tomorrow', 'Christmas is tomorrow! 🎄') : t('xmas.days', '🎄 {n} days to Christmas', { n: d })
+  const names = couponFor(offer, t, tr)
   const copy = async () => {
     try { await navigator.clipboard.writeText(CODE); show({ message: t('rain.copied', 'Code {code} copied. Apply it in your cart.', { code: CODE }) }) }
     catch { show({ message: t('rain.use', 'Use code {code} in your cart for {p}% off.', { code: CODE, p: offer.percent }) }) }
@@ -28,6 +30,7 @@ export default function XmasBanner() {
         {headline && <strong className="xmas-head">{headline}</strong>}
         {offer && <span>{t('xmas.offer', 'Festive offer: {p}% off with code', { p: offer.percent })}</span>}
         {offer && <button type="button" className="xmas-code" onClick={copy} aria-label={t('rain.copy', 'Copy coupon code {code}', { code: CODE })}>{CODE}</button>}
+        {names && <span>{t('cart.worksOn', 'Works on: {names}', { names })}</span>}
         <Link to="/menu" className="xmas-link">{t('rain.order', 'Order now')}</Link>
       </Container>
     </section>

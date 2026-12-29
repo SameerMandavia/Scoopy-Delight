@@ -2,6 +2,7 @@ package com.scoopydelight.coupon;
 
 import com.scoopydelight.activity.ActivityKind;
 import com.scoopydelight.activity.ActivityService;
+import com.scoopydelight.catalogue.CatalogueNames;
 import com.scoopydelight.common.ApiException;
 import com.scoopydelight.common.CurrentUser;
 import com.scoopydelight.common.PageResponse;
@@ -14,6 +15,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
@@ -34,7 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class CouponController {
     /** What a customer may know: not how often it was used. */
-    record PublicCoupon(String code, int percent, int minOrder, String title, String description) {
+    record PublicCoupon(String code, int percent, int minOrder, String title, String description, List<String> categories, List<String> flavours) {
     }
 
     record Rules(
@@ -44,17 +46,21 @@ class CouponController {
             LocalDate expiresOn,
             @Min(value = 1, message = "The usage limit must be 1 or more, or empty.") Integer usageLimit,
             @Size(max = 60, message = "The coupon title can be 60 characters at most.") String title,
-            @Size(max = 200, message = "The coupon description can be 200 characters at most.") String description) {
+            @Size(max = 200, message = "The coupon description can be 200 characters at most.") String description,
+            @Size(max = 20) List<@NotNull String> categories,
+            @Size(max = 40, message = "You can choose up to 40 flavours.") List<@NotNull String> flavours) {
         Rules {
             title = title == null ? "" : title.trim();
             description = description == null ? "" : description.trim();
+            categories = categories == null ? List.of() : categories.stream().distinct().toList();
+            flavours = flavours == null ? List.of() : flavours.stream().distinct().toList();
         }
 
         Coupon as(String code) {
             if (expiresOn != null && expiresOn.getYear() > 2100) {
                 throw ApiException.badRequest("The last day is too far away. Leave it empty for no end.");
             }
-            return new Coupon(code, percent, active, minOrder, expiresOn, usageLimit, 0, title, description);
+            return new Coupon(code, percent, active, minOrder, expiresOn, usageLimit, 0, title, description, categories, flavours);
         }
     }
 
@@ -65,8 +71,10 @@ class CouponController {
 
     private final CouponService coupons;
     private final ActivityService activity;
+    private final CatalogueNames catalogue;
 
-    CouponController(CouponService coupons, ActivityService activity) {
+    CouponController(CouponService coupons, ActivityService activity, CatalogueNames catalogue) {
+        this.catalogue = catalogue;
         this.coupons = coupons;
         this.activity = activity;
     }
@@ -77,7 +85,7 @@ class CouponController {
         if (c.usageLimit() != null && c.used() >= c.usageLimit()) {
             throw ApiException.conflict("That coupon has been used up.");
         }
-        return new PublicCoupon(c.code(), c.percent(), c.minOrder(), c.title(), c.description());
+        return new PublicCoupon(c.code(), c.percent(), c.minOrder(), c.title(), c.description(), c.categories(), c.flavours());
     }
 
     @GetMapping("/api/admin/coupons")
@@ -90,13 +98,14 @@ class CouponController {
     @Transactional
     public Coupon create(@Valid @RequestBody NewCoupon body, @AuthenticationPrincipal Jwt jwt) {
         Coupon coupon = body.rules().as(CouponService.normal(body.code()));
+        checkLimit(coupon);
         if (coupon.expiresOn() != null && coupon.expiresOn().isBefore(coupons.today())) {
             throw ApiException.badRequest("The last day is already over.");
         }
         if (!coupons.create(coupon)) {
             throw ApiException.conflict("There is already a coupon " + coupon.code() + ".");
         }
-        activity.log(CurrentUser.id(jwt), ActivityKind.COUPONS, "New coupon " + coupon.code() + ", " + coupon.percent() + "% off");
+        activity.log(CurrentUser.id(jwt), ActivityKind.COUPONS, "New coupon " + coupon.code() + ", " + coupon.percent() + "% off" + (coupon.forEverything() ? "" : " " + limitedTo(coupon)));
         return coupon;
     }
 
@@ -104,17 +113,40 @@ class CouponController {
     @Transactional
     public Coupon edit(@PathVariable String code, @Valid @RequestBody Rules body, @AuthenticationPrincipal Jwt jwt) {
         Coupon coupon = body.as(CouponService.normal(code));
+        checkLimit(coupon);
         Coupon old = coupons.forEdit(coupon.code());
         coupons.edit(coupon);
         UUID admin = CurrentUser.id(jwt);
         log(admin, coupon, "discount", old.percent() + "%", coupon.percent() + "%");
         log(admin, coupon, "minimum order", "₹" + old.minOrder(), "₹" + coupon.minOrder());
+        log(admin, coupon, "works on", limitedTo(old), limitedTo(coupon));
         log(admin, coupon, "last day", day(old.expiresOn()), day(coupon.expiresOn()));
         log(admin, coupon, "total uses", limit(old.usageLimit()), limit(coupon.usageLimit()));
         log(admin, coupon, "title", text(old.title()), text(coupon.title()));
         log(admin, coupon, "description", text(old.description()), text(coupon.description()));
         log(admin, coupon, "is", old.active() ? "on" : "off", coupon.active() ? "on" : "off");
-        return new Coupon(coupon.code(), coupon.percent(), coupon.active(), coupon.minOrder(), coupon.expiresOn(), coupon.usageLimit(), old.used(), coupon.title(), coupon.description());
+        return new Coupon(coupon.code(), coupon.percent(), coupon.active(), coupon.minOrder(), coupon.expiresOn(), coupon.usageLimit(), old.used(), coupon.title(), coupon.description(), coupon.categories(), coupon.flavours());
+    }
+
+    private void checkLimit(Coupon coupon) {
+        if (!coupon.categories().isEmpty() && !coupon.flavours().isEmpty()) {
+            throw ApiException.badRequest("Choose categories or flavours, not both.");
+        }
+        if (!catalogue.categories().containsAll(coupon.categories())) {
+            throw ApiException.badRequest("There is no such category.");
+        }
+        if (!catalogue.allFlavours(coupon.flavours())) {
+            throw ApiException.badRequest("There is no such flavour.");
+        }
+    }
+
+    /** Shortened, so that both sides fit in one line of the log. */
+    private String limitedTo(Coupon coupon) {
+        if (coupon.forEverything()) {
+            return "all items";
+        }
+        String names = String.join(", ", coupon.categories().isEmpty() ? catalogue.of(coupon.flavours()) : coupon.categories());
+        return names.length() > 200 ? names.substring(0, 199) + "…" : names;
     }
 
     private void log(UUID admin, Coupon coupon, String what, String old, String next) {

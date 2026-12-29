@@ -15,6 +15,7 @@ import DeliveryProgress from '../components/DeliveryProgress'
 import { useT } from '../context/LanguageContext'
 import { useCart } from '../context/CartContext'
 import { formatINR, sizeName } from '../utils/pricing'
+import { couponFor } from '../utils/coupons'
 import { itemDetails } from '../utils/orders'
 
 export function OrderSummary({ totals, coupon }) {
@@ -58,12 +59,14 @@ export default function Cart() {
     )
   }
 
+  const names = couponFor(coupon, t, tr)
+  const problem = totals.noMatch ? t('cart.noMatch', 'This coupon does not work for the items in your cart.') : totals.short ? t('cart.short', 'Add items worth {n} more to use this coupon.', { n: formatINR(totals.short) }) : ''
   const submitCoupon = async (e) => {
     e.preventDefault()
     if (!code.trim()) return setMsg({ ok: false, text: t('cart.codeFirst', 'Enter a coupon code first.') })
     try {
-      const { percent } = await applyCoupon(code)
-      setMsg({ ok: true, text: t('cart.applied', '{p}% off your items.', { p: percent }) })
+      const added = await applyCoupon(code), names = couponFor(added, t, tr)
+      setMsg({ ok: true, text: names ? t('cart.appliedTo', '{p}% off {names}.', { p: added.percent, names }) : t('cart.applied', '{p}% off your items.', { p: added.percent }) })
       setCode('')
     } catch (err) { setMsg({ ok: false, text: err.message }) }
   }
@@ -116,7 +119,7 @@ export default function Cart() {
               <label htmlFor="coupon" className="form-label small fw-semibold"><FaTag aria-hidden="true" /> {t('cart.coupon', 'Coupon code')}</label>
               {coupon ? (
                 <div className="d-flex justify-content-between align-items-center gap-2 bg-success-subtle rounded-4 p-2 ps-3">
-                  <span className="text-break"><strong>{coupon.code}</strong> {t('cart.added', 'added')}{coupon.title && <span className="d-block fw-semibold">{coupon.title}</span>}{coupon.description && <span className="d-block small">{coupon.description}</span>}</span>
+                  <span className="text-break"><strong>{coupon.code}</strong> {t('cart.added', 'added')}{coupon.title && <span className="d-block fw-semibold">{coupon.title}</span>}{coupon.description && <span className="d-block small">{coupon.description}</span>}{names && <span className="d-block small">{t('cart.worksOn', 'Works on: {names}', { names })}</span>}</span>
                   <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => { removeCoupon(); setMsg(null) }}>{t('cart.remove', 'Remove')}</button>
                 </div>
               ) : (
@@ -125,7 +128,7 @@ export default function Cart() {
                   <button className="btn btn-scoop" style={{ borderRadius: '0 1rem 1rem 0' }} type="submit">{t('cart.apply', 'Apply')}</button>
                 </div>
               )}
-              <span id="coupon-msg" role="status" className={`small d-block mt-1 ${msg?.ok && !totals.short ? 'text-success' : 'invalid-msg'}`}>{totals.short ? t('cart.short', 'Add items worth {n} more to use this coupon.', { n: formatINR(totals.short) }) : tr(msg?.text)}</span>
+              <span id="coupon-msg" role="status" className={`small d-block mt-1 ${msg?.ok && !problem ? 'text-success' : 'invalid-msg'}`}>{problem || tr(msg?.text)}</span>
             </form>
 
             <OrderSummary totals={totals} coupon={coupon} />

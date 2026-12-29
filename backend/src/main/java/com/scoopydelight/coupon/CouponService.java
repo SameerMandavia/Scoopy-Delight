@@ -1,5 +1,6 @@
 package com.scoopydelight.coupon;
 
+import com.scoopydelight.catalogue.StockService;
 import com.scoopydelight.common.ApiException;
 import com.scoopydelight.common.Filters;
 import com.scoopydelight.common.PageResponse;
@@ -20,8 +21,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CouponService {
-    /** title and description are only text for customers; they never change the discount. */
-    public record Coupon(String code, int percent, boolean active, int minOrder, LocalDate expiresOn, Integer usageLimit, int used, String title, String description) {
+    /** title and description are only text for customers. The discount is for the categories or flavours; both empty = everything. */
+    public record Coupon(String code, int percent, boolean active, int minOrder, LocalDate expiresOn, Integer usageLimit, int used, String title, String description,
+            List<String> categories, List<String> flavours) {
+        boolean forEverything() {
+            return categories.isEmpty() && flavours.isEmpty();
+        }
+
+        /** A custom sundae counts only when all its scoops do, so the discount never covers a flavour outside the offer. */
+        public boolean covers(Collection<StockService.Sellable> scoops) {
+            return forEverything() || scoops.stream().allMatch(f -> categories.contains(f.category()) || flavours.contains(f.id()));
+        }
     }
 
     /** What the admin sees beside a coupon; the first one that fits. Same as state() in AdminCoupons.jsx. */
@@ -31,10 +41,11 @@ public class CouponService {
 
     private static final String STATE = "CASE WHEN NOT active THEN 'OFF' WHEN expires_on < :today THEN 'EXPIRED' WHEN used >= usage_limit THEN 'USED_UP' ELSE 'ON' END";
 
-    private static final String COLUMNS = "code, percent, active, min_order, expires_on, usage_limit, used, title, description";
+    private static final String COLUMNS = "code, percent, active, min_order, expires_on, usage_limit, used, title, description, categories, flavours";
     private static final RowMapper<Coupon> ROW = (rs, n) -> new Coupon(rs.getString("code"), rs.getInt("percent"),
             rs.getBoolean("active"), rs.getInt("min_order"), rs.getObject("expires_on", LocalDate.class),
-            rs.getObject("usage_limit", Integer.class), rs.getInt("used"), rs.getString("title"), rs.getString("description"));
+            rs.getObject("usage_limit", Integer.class), rs.getInt("used"), rs.getString("title"), rs.getString("description"),
+            list(rs.getString("categories")), list(rs.getString("flavours")));
 
     /** Birthday coupons belong to one customer. */
     private static final String PUBLIC = "NOT EXISTS (SELECT 1 FROM birthday_treats b WHERE b.coupon_code = coupons.code)";
@@ -45,6 +56,10 @@ public class CouponService {
     CouponService(JdbcClient db, Clock clock) {
         this.db = db;
         this.clock = clock;
+    }
+
+    private static List<String> list(String text) {
+        return text.isEmpty() ? List.of() : List.of(text.split(","));
     }
 
     LocalDate today() {
@@ -67,10 +82,13 @@ public class CouponService {
         return coupon;
     }
 
-    /** Percent off for a cart with this items total. */
-    public int percentFor(Coupon coupon, int subtotal) {
+    /** Percent off the items the coupon covers. The minimum order counts all items. */
+    public int percentFor(Coupon coupon, int subtotal, int covered) {
         if (subtotal < coupon.minOrder()) {
             throw ApiException.badRequest("This coupon needs items worth ₹" + coupon.minOrder() + " or more.");
+        }
+        if (covered == 0) {
+            throw ApiException.badRequest("This coupon does not work for the items in your cart.");
         }
         return coupon.percent();
     }
@@ -115,20 +133,23 @@ public class CouponService {
 
     boolean create(Coupon c) {
         return db.sql("""
-                        INSERT INTO coupons (code, percent, active, min_order, expires_on, usage_limit, title, description)
-                        VALUES (:code, :percent, :active, :min, :expires, :limit, :title, :description) ON CONFLICT (code) DO NOTHING""")
+                        INSERT INTO coupons (code, percent, active, min_order, expires_on, usage_limit, title, description, categories, flavours)
+                        VALUES (:code, :percent, :active, :min, :expires, :limit, :title, :description, :categories, :flavours) ON CONFLICT (code) DO NOTHING""")
                 .param("code", c.code()).param("percent", c.percent()).param("active", c.active()).param("min", c.minOrder())
                 .param("expires", c.expiresOn(), java.sql.Types.DATE).param("limit", c.usageLimit(), java.sql.Types.INTEGER)
-                .param("title", c.title()).param("description", c.description()).update() == 1;
+                .param("title", c.title()).param("description", c.description())
+                .param("categories", String.join(",", c.categories())).param("flavours", String.join(",", c.flavours())).update() == 1;
     }
 
     /** Never touches "used": only orders change that. */
     void edit(Coupon c) {
         db.sql("""
-                        UPDATE coupons SET percent = :percent, active = :active, min_order = :min, expires_on = :expires, usage_limit = :limit, title = :title, description = :description
+                        UPDATE coupons SET percent = :percent, active = :active, min_order = :min, expires_on = :expires, usage_limit = :limit, title = :title, description = :description,
+                               categories = :categories, flavours = :flavours
                          WHERE code = :code""")
                 .param("code", c.code()).param("percent", c.percent()).param("active", c.active()).param("min", c.minOrder())
                 .param("expires", c.expiresOn(), java.sql.Types.DATE).param("limit", c.usageLimit(), java.sql.Types.INTEGER)
-                .param("title", c.title()).param("description", c.description()).update();
+                .param("title", c.title()).param("description", c.description())
+                .param("categories", String.join(",", c.categories())).param("flavours", String.join(",", c.flavours())).update();
     }
 }

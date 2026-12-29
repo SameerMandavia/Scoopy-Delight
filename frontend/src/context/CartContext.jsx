@@ -101,7 +101,7 @@ export function CartProvider({ children }) {
       lines,
       count,
       blocked: Object.keys(short).length > 0, // something cannot be made right now: see line.short
-      coupon: state.coupon, // { code, percent, minOrder } or null
+      coupon: state.coupon, // { code, percent, minOrder, … } or null: see calcTotals
       totals: calcTotals(lines, state.coupon),
       addItem: (id, size = 'small', toppings = [], qty = 1, scoops = [], vessel) =>
         dispatch({ type: 'ADD', id, size, toppings, qty, scoops, vessel }),

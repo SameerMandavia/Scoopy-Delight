@@ -49,11 +49,12 @@ describe('Hindi', () => {
     const texts = [...java.matchAll(/(?:ApiException\.\w+\(|new ApiException\(HttpStatus\.\w+, |message = |forStatusAndDetail\([\w.]+, )"([^"]+)"(?= ?[),])/g)].map((m) => m[1])
     expect(texts.length).toBeGreaterThan(40)
     // only the admin pages (or the server's own start-up) can show these
-    const admin = /JWT_SECRET|BIRTHDAY_PERCENT|SLOT_CAPACITY|time zone|last day|page number|date is too far|unit must|orders do not exist|Discount must|[Mm]inimum order|Price |Stock |usage limit|for the code|Admin accounts|No such message|Sample orders|phone number with|full link|time like|Closing time|That amount|coupon title|coupon description|Address must/
+    const admin = /JWT_SECRET|BIRTHDAY_PERCENT|SLOT_CAPACITY|time zone|last day|page number|date is too far|unit must|orders do not exist|Discount must|[Mm]inimum order|Price |Stock |usage limit|for the code|Admin accounts|No such message|Sample orders|phone number with|full link|time like|Closing time|That amount|coupon title|coupon description|not both|no such category|no such flavour|choose up to 40|500 PIN codes|Every PIN code|one valid email|Address must/
     expect(missing(texts.filter((x) => !admin.test(x)))).toEqual([])
   })
   it('covers server messages with a number or a name in them', () => {
     expect(toHindi('This coupon needs items worth ₹1,200 or more.')).toContain('₹1,200')
+    expect(toHindi('Sorry, we do not deliver to PIN code 110001.')).toContain('110001')
     expect(toHindi('Prices changed: your total is now ₹300. Please check and order again.')).toContain('₹300')
     expect(toHindi('Sorry, we do not have enough Mango Sorbet left. Please update your cart.')).toContain('मैंगो सॉर्बे')
     expect(toHindi('You can save up to 10 addresses. Please delete one first.')).toContain('10')

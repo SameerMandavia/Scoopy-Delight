@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Field, { fieldProps } from './Field'
 import LoadError from './LoadError'
+import OrderAlert from './OrderAlert'
 import StaffHead from './StaffHead'
 import { AdminSkeleton } from './Skeleton'
 import useApi from '../hooks/useApi'
@@ -16,7 +17,10 @@ const START = { open: '11:00', close: '22:00' } // when a closed day is opened a
 /** "instagram.com/shop" is fine too: people rarely type https:// */
 const link = (v) => (v.trim() && !/^[a-z]+:/i.test(v.trim()) ? `https://${v.trim()}` : v.trim())
 
-function validate(contact, prices, hours) {
+/** "560038, 560001" or one on each line -> ['560038', '560001'] */
+const pinList = (text) => [...new Set(text.split(/[\s,;]+/).filter(Boolean))]
+
+function validate(contact, prices, hours, pins) {
   const e = {}
   if (contact.phone.trim() && !/^\+?\d[\d ()-]{6,18}\d$/.test(contact.phone.trim())) e.phone = 'Enter a phone number, like +91 80 1234 5678.'
   if (contact.email.trim() && !/^\S+@\S+\.\S+$/.test(contact.email.trim())) e.email = 'Enter a valid email address.'
@@ -24,6 +28,9 @@ function validate(contact, prices, hours) {
   for (const [k] of PRICES) if (prices[k] === '') e[k] = 'Enter an amount in rupees.'
   if (prices.freeDeliveryAbove !== '' && Number(prices.freeDeliveryAbove) < 1) e.freeDeliveryAbove = 'Enter 1 or more. For free delivery on every order, set the delivery fee to 0.'
   for (const [k] of DAYS) if (hours[k] && !(hours[k].open && hours[k].close && hours[k].open < hours[k].close)) e[k] = 'Closing time must be after opening time, on the same day (23:59 at the latest).'
+  const wrong = pins.find((pin) => !/^[1-9]\d{5}$/.test(pin))
+  if (wrong) e.pins = `“${wrong.slice(0, 20)}” is not a PIN code. Enter all 6 digits without a space inside.`
+  else if (pins.length > 500) e.pins = 'You can enter up to 500 PIN codes.'
   return e
 }
 
@@ -31,6 +38,7 @@ function ShopForm({ shop }) {
   const [contact, setContact] = useState(shop.contact)
   const [prices, setPrices] = useState(() => Object.fromEntries(PRICES.map(([k]) => [k, `${shop.prices[k]}`])))
   const [hours, setHours] = useState(shop.hours)
+  const [area, setArea] = useState({ pins: (shop.delivery?.pins ?? []).join(', ') })
   const [errors, setErrors] = useState({})
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
@@ -44,7 +52,7 @@ function ShopForm({ shop }) {
 
   const submit = async (e) => {
     e.preventDefault()
-    const form = e.currentTarget, errs = validate(contact, prices, hours), first = Object.keys(errs)[0]
+    const form = e.currentTarget, pins = pinList(area.pins), errs = validate(contact, prices, hours, pins), first = Object.keys(errs)[0]
     setErrors(errs)
     setProblem('')
     if (first) return form.querySelector(`#${first}`)?.focus()
@@ -54,18 +62,21 @@ function ShopForm({ shop }) {
         contact: { ...contact, ...Object.fromEntries(LINKS.map(([k]) => [k, link(contact[k])])) },
         prices: Object.fromEntries(PRICES.map(([k]) => [k, Number(prices[k])])),
         hours,
+        delivery: { pins },
       } })
       setContact(saved.contact)
+      setArea({ pins: saved.delivery.pins.join(', ') })
       show({ message: 'Shop details saved.' })
       refresh()
     } catch (err) {
-      if (err.errors) setErrors(Object.fromEntries(Object.entries(err.errors).map(([k, v]) => [k.split('.')[1], v]))) // "contact.phone", "hours.sunday.open"
+      if (err.errors) setErrors(Object.fromEntries(Object.entries(err.errors).map(([k, v]) => [k.split('.')[1].replace(/\[.*/, ''), v]))) // "contact.phone", "hours.sunday.open", "delivery.pins[3]"
       setProblem(err.message)
     } finally {
       setBusy(false)
     }
   }
   const c = (name) => fieldProps(name, contact, errors, changeContact)
+  const count = pinList(area.pins).length
   const p = (name) => fieldProps(name, prices, errors, changePrice)
   return (
     <form onSubmit={submit} noValidate className="set-form">
@@ -117,7 +128,17 @@ function ShopForm({ shop }) {
         </div>
       </section>
 
-      <div>
+      <section className="panel" aria-labelledby="shop-area">
+        <div className="set-about">
+          <h2 id="shop-area">Delivery area</h2>
+          <p>Customers with another PIN code see that you do not deliver there. Leave it empty to deliver everywhere.</p>
+        </div>
+        <Field id="pins" label="PIN codes you deliver to" error={errors.pins} hint={count ? `${count} PIN code${count === 1 ? '' : 's'}` : 'Put a comma, a space or a new line between them.'}>
+          <textarea {...fieldProps('pins', area, errors, (e) => { setArea({ pins: e.target.value }); forget('pins') })} rows={3} inputMode="text" autoComplete="off" placeholder="560001, 560038" />
+        </Field>
+      </section>
+
+      <div className="set-save">
         {problem && <p className="form-problem" role="alert">{problem}</p>}
         <button type="submit" className="btn btn-scoop" disabled={busy}>Save shop details</button>
       </div>
@@ -127,5 +148,5 @@ function ShopForm({ shop }) {
 
 export default function AdminShop() {
   const { data, error, reload } = useApi('/shop')
-  return <><StaffHead id="shop" />{error ? <LoadError error={error} onRetry={reload} /> : data ? <ShopForm shop={data} /> : <AdminSkeleton tab="list" />}</>
+  return <><StaffHead id="shop" />{error ? <LoadError error={error} onRetry={reload} /> : data ? <><ShopForm shop={data} /><div className="set-form mt-4"><OrderAlert /></div></> : <AdminSkeleton tab="list" />}</>
 }

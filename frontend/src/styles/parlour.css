@@ -427,3 +427,7 @@ html[data-season='christmas'] .cart-badge { top: auto; bottom: -4px; } /* the li
   /* no room for five names: the first, the last and the current one stay; screen readers still hear them all */
   .track-now .track-steps li:not(:first-child, :last-child, .current) > span:last-child, .track-now .track-steps li:nth-last-child(2).current + li > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+
+/* "Cancel order": the error colour, readable in light and dark (Bootstrap red is not) */
+.btn-cancel { color: var(--sd-error); border-color: var(--sd-error); }
+.btn-cancel:is(:hover, :active, :focus-visible) { background: var(--sd-bad-bg) !important; color: var(--sd-bad-ink) !important; border-color: var(--sd-error) !important; }

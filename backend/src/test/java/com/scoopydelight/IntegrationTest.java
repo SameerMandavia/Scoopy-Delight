@@ -66,7 +66,7 @@ public abstract class IntegrationTest {
     protected void wipe() {
         jdbc.execute("truncate table order_items, orders, activity_log, refresh_tokens, users, shop_settings, delivery_slots, contact_messages restart identity cascade"); // cascade also empties reviews, favourites, notifications
         jdbc.execute("delete from coupons where code not in ('SCOOP10', 'RAIN10', 'XMAS10')");
-        jdbc.execute("update coupons set percent = 10, active = true, min_order = 0, expires_on = null, usage_limit = null, used = 0, title = '', description = ''");
+        jdbc.execute("update coupons set percent = 10, active = true, min_order = 0, expires_on = null, usage_limit = null, used = 0, title = '', description = '', categories = '', flavours = ''");
         jdbc.execute("update flavours set price = default_price, stock = 40, sold_out = false");
     }
 

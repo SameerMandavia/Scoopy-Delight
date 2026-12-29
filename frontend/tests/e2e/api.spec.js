@@ -25,7 +25,7 @@ const CUSTOMER = [
 ]
 const ADMIN_ONLY = [
   ['GET', '/api/admin/activity'], ['POST', '/api/admin/activity', { message: 'x' }], ['GET', '/api/admin/reports/overview'], ['GET', '/api/admin/customers'], ['GET', '/api/admin/messages'], ['GET', '/api/admin/messages/open'],
-  ['PATCH', '/api/admin/flavours/mint-chip', { price: 1 }], ['POST', '/api/admin/flavours/reset'], ['GET', '/api/admin/coupons'], ['POST', '/api/admin/coupons', { code: 'HACK', rules: rules() }],
+  ['PATCH', '/api/admin/flavours/mint-chip', { price: 1 }], ['POST', '/api/admin/flavours/reset'], ['GET', '/api/admin/order-alert'], ['PUT', '/api/admin/order-alert', { email: 'a@example.com' }], ['GET', '/api/admin/coupons'], ['POST', '/api/admin/coupons', { code: 'HACK', rules: rules() }],
   ['PUT', '/api/admin/coupons/SCOOP10', rules()], ['GET', '/api/admin/orders'], ['PATCH', '/api/admin/orders/status', { codes: ['X'], status: 'DELIVERED' }], ['GET', '/api/admin/orders/export'],
   ['POST', '/api/admin/sample-orders'], ['DELETE', '/api/admin/sample-orders'], ['PUT', '/api/admin/theme', { mode: 'auto', manual: 'classic', fallback: 'classic', schedule: [] }], ['DELETE', '/api/admin/theme'], ['PUT', '/api/admin/shop', {}],
 ]
@@ -191,6 +191,26 @@ for (const [name, body] of Object.entries({
 test('validation: order without or with a bad Idempotency-Key', async () => { badRequest(await call('POST', '/api/orders', { body: order() })); badRequest(await place(order(), { key: 'abc' })) })
 test('orders: price changed meanwhile', async () => refused(await place(order({ expectedTotal: 1 })), 409))
 test('orders: admins cannot buy', async () => refused(await place(order(), { token: admin }), 403))
+test('orders: only the person who ordered can cancel, and only once', async () => {
+  const cancel = (code, body, token) => call('POST', `/api/orders/${code}/cancel`, { body, token }), key = crypto.randomUUID()
+  const guest = (await place(order(), { key })).json.code
+  refused(await cancel(guest, {}), 403); refused(await cancel(guest, { key: crypto.randomUUID() }), 403); badRequest(await cancel(guest, { key: 'abc' }))
+  expect((await cancel(guest, { key })).json).toMatchObject({ status: 'CANCELLED', cancelledByCustomer: true }); expect((await cancel(guest, { key })).status).toBe(200)
+  const mine = (await place(order(), { token: asha.token, key })).json?.code // a used key is refused
+  expect(mine).toBeUndefined()
+  const own = (await place(order(), { token: asha.token })).json.code
+  refused(await cancel(own, {}), 403); expect((await cancel(own, {}, asha.token)).json.status).toBe('CANCELLED')
+  const started = (await place(order(), { token: asha.token })).json.code
+  await call('PATCH', '/api/admin/orders/status', { token: admin, body: { codes: [started], status: 'PREPARING' } }); refused(await cancel(started, {}, asha.token), 409)
+  refused(await cancel('SDNOTHERE', { key }), 404)
+})
+test('coupons: only for chosen categories or flavours', async () => {
+  const c = code(), make = (over) => call('POST', '/api/admin/coupons', { token: admin, body: { code: c, rules: rules(over) } })
+  badRequest(await make({ categories: ['Pizza'] })); badRequest(await make({ flavours: ['nope'] })); badRequest(await make({ categories: ['Kulfi'], flavours: ['mint-chip'] }))
+  expect((await make({ categories: ['Kulfi'] })).status).toBe(201)
+  badRequest(await place(order({ coupon: c })))
+  expect((await place(order({ coupon: c, items: [{ flavourId: 'mint-chip', size: 'small', qty: 1 }, { flavourId: 'rose-kulfi', size: 'small', qty: 1 }] }))).json).toMatchObject({ subtotal: 238, discount: 26 })
+})
 test('not found: unknown order', async () => refused(await call('GET', '/api/orders/SDNOTHERE'), 404))
 test('not found: order number with a NUL character', async () => { const r = await call('GET', '/api/orders/SD%00X'); expect(r.status, r.text).toBeLessThan(500) })
 
@@ -219,7 +239,7 @@ test('points: earn, spend once, get back', async () => {
 test('coupons: create, read, edit, limit, switch off', async () => {
   const c = code()
   expect((await call('POST', '/api/admin/coupons', { token: admin, body: { code: c.toLowerCase(), rules: rules({ usageLimit: 1, minOrder: 100 }) } })).status).toBe(201)
-  expect((await call('GET', `/api/coupons/${c}`)).json).toEqual({ code: c, percent: 20, minOrder: 100, title: '', description: '' })
+  expect((await call('GET', `/api/coupons/${c}`)).json).toEqual({ code: c, percent: 20, minOrder: 100, title: '', description: '', categories: [], flavours: [] })
   expect((await Promise.all([1, 2, 3].map(() => place(order({ coupon: c }))))).map((r) => r.status).sort()).toEqual([201, 409, 409])
   refused(await call('GET', `/api/coupons/${c}`), 409)
   expect((await call('PUT', `/api/admin/coupons/${c}`, { token: admin, body: rules({ active: false }) })).json).toMatchObject({ active: false, used: 1 })

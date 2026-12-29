@@ -144,6 +144,7 @@ html[data-season='classic'][data-theme='dark']:has(.staff) {
   .at-orders tbody th > .btn-link { margin-right: .5rem; }
   .at-orders tbody th > .tag { margin-left: 0 !important; margin-right: .5rem; }
   .at-orders td[data-label='Customer'] > .small { margin-left: .5rem; }
+  .staff .at-orders td[data-label='Status'] > .small { display: block; margin: 0; text-align: right; font-size: .8rem; }
   .at-coupons .at-text { grid-column: 1 / -1; white-space: normal; }
   .at-coupons .at-text:empty { display: none; }
 }
@@ -274,8 +275,12 @@ html[data-season='classic'][data-theme='dark']:has(.staff) {
 .staff .set-about h2 { margin-bottom: .4rem; }
 @media (min-width: 1100px) {
   .set-form > .panel { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 2.5rem; padding: 1.5rem; }
-  .set-form > :last-child { padding-left: calc(18.5rem + 1.5rem); }
+  .set-form > .set-save { padding-left: calc(18.5rem + 1.5rem); }
 }
+
+.works-on { max-width: 16rem; }
+.choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: 0 1rem; }
+.at-for { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---- a theme preview, on the shop ---- */
 .preview-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 1rem; padding: .25rem 1rem; background: #35152c; color: #fff; }
