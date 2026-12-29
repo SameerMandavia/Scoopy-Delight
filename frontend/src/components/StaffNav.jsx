@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link, useLocation } from 'react-router-dom'
 import { Offcanvas } from 'react-bootstrap'
-import { FaAngleDoubleLeft, FaBars, FaChartLine, FaClipboardList, FaEllipsisH, FaEnvelope, FaExternalLinkAlt, FaHistory, FaIceCream, FaPalette, FaSignOutAlt, FaStore, FaTags, FaUserCircle, FaUsers, FaUtensils } from 'react-icons/fa'
+import { FaAngleDoubleLeft, FaBars, FaChartBar, FaChartLine, FaClipboardList, FaEllipsisH, FaEnvelope, FaExternalLinkAlt, FaHistory, FaIceCream, FaPalette, FaSignOutAlt, FaStore, FaTags, FaUserCircle, FaUserLock, FaUsers, FaUtensils } from 'react-icons/fa'
 import { GROUPS, SECTIONS, sectionLink, sectionOf } from '../data/adminSections'
 import { useAuth } from '../context/AuthContext'
 import { useStaff } from '../context/StaffContext'
 import ThemeToggle from './ThemeToggle'
 
-const ICONS = { overview: FaChartLine, orders: FaClipboardList, kitchen: FaUtensils, messages: FaEnvelope, menu: FaIceCream, coupons: FaTags, shop: FaStore, themes: FaPalette, customers: FaUsers, activity: FaHistory }
+const ICONS = { overview: FaChartLine, orders: FaClipboardList, kitchen: FaUtensils, messages: FaEnvelope, menu: FaIceCream, coupons: FaTags, shop: FaStore, themes: FaPalette, staff: FaUserLock, reports: FaChartBar, customers: FaUsers, activity: FaHistory }
 const WAITS = { messages: 'to answer', kitchen: 'new', menu: 'low on stock' }
 const DAILY = GROUPS[0].items
 
@@ -59,6 +59,17 @@ function useNames(slim) {
   const hide = () => setTip(null)
   const on = { onPointerOver: (e) => show(e, e.pointerType !== 'touch'), onPointerLeave: hide, onFocus: (e) => show(e, e.target.matches(':focus-visible')), onBlur: hide, onScrollCapture: hide, onKeyDown: (e) => { if (e.key === 'Escape') hide() } }
   return [on, slim && tip && <span className="staff-tip" style={{ top: tip.top, left: tip.left }} aria-hidden="true">{tip.text}</span>, hide]
+}
+
+/** For a kitchen login: there is only one page, so there is nothing to choose. */
+export function KitchenBar() {
+  const { user, logout } = useAuth()
+  return (
+    <header className="staff-top">
+      <span className="staff-brand"><FaIceCream aria-hidden="true" /><span>Scoopy Delight</span></span>
+      <div className="d-flex align-items-center"><span className="kitchen-who">{user.name}</span><ThemeToggle /><button type="button" className="staff-link w-auto" onClick={logout}><FaSignOutAlt aria-hidden="true" />Log out</button></div>
+    </header>
+  )
 }
 
 /** Keeps the place of the sidebar while the page finds out who is logged in. */

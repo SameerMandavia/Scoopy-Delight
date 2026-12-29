@@ -49,7 +49,7 @@ describe('Hindi', () => {
     const texts = [...java.matchAll(/(?:ApiException\.\w+\(|new ApiException\(HttpStatus\.\w+, |message = |forStatusAndDetail\([\w.]+, )"([^"]+)"(?= ?[),])/g)].map((m) => m[1])
     expect(texts.length).toBeGreaterThan(40)
     // only the admin pages (or the server's own start-up) can show these
-    const admin = /JWT_SECRET|BIRTHDAY_PERCENT|SLOT_CAPACITY|time zone|last day|page number|date is too far|unit must|orders do not exist|Discount must|[Mm]inimum order|Price |Stock |usage limit|for the code|Admin accounts|No such message|Sample orders|phone number with|full link|time like|Closing time|That amount|coupon title|coupon description|not both|no such category|no such flavour|choose up to 40|500 PIN codes|Every PIN code|one valid email|Address must/
+    const admin = /JWT_SECRET|BIRTHDAY_PERCENT|SLOT_CAPACITY|time zone|last day|page number|date is too far|unit must|orders do not exist|Discount must|[Mm]inimum order|Price |Stock |usage limit|for the code|Staff accounts|No such message|Sample orders|phone number with|full link|time like|Closing time|That amount|coupon title|coupon description|not both|no such category|no such flavour|choose up to 40|500 PIN codes|Every PIN code|one valid email|Flavour name|for the flavour|Flavour description|allergies|allergy answers|flavour named|new flavour|The photo|closed message|opening time in|staff login|Only an admin|Address must/
     expect(missing(texts.filter((x) => !admin.test(x)))).toEqual([])
   })
   it('covers server messages with a number or a name in them', () => {

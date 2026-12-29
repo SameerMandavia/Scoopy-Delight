@@ -2,23 +2,22 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FaChevronRight } from 'react-icons/fa'
 import LoadError from './LoadError'
+import RangePicker from './RangePicker'
 import RevenueChart from './RevenueChart'
 import StaffHead from './StaffHead'
 import { AdminSkeleton } from './Skeleton'
 import useApi from '../hooks/useApi'
+import { closedNow } from '../data/config'
 import { getFlavour } from '../data/flavours'
 import { useStaff } from '../context/StaffContext'
 import { shortTime, STATUS, toOrder } from '../utils/orders'
 import { formatINR } from '../utils/pricing'
+import { DAY, rangeStart, startOfToday, zone } from '../utils/range'
 
-const RANGES = [['today', 'Today'], ['7', '7 days'], ['30', '30 days'], ['all', 'All']]
 const BEFORE = { today: 'yesterday by now', 7: 'the 7 days before', 30: 'the 30 days before' }
-const DAY = 86400000
 const HOUR = 3600000
 const MANY = 6 // low-stock rows on this page; the Menu page has them all
 const EMPTY = { points: [], statusCounts: {}, topFlavours: [], hasSamples: false, samplesAllowed: false, customers: 0, savings: { coupons: 0, points: 0 }, lowStock: [] }
-const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() }
-const zone = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`
 
 /** Chart slots for the selected range: 3 hours for today, days for 7 and 30, weeks for all time. */
@@ -99,7 +98,7 @@ export default function AdminOverview({ send }) {
   const [asked, setRange] = useState('7')
   const [view, setView] = useState(null) // the numbers on screen and the range they belong to
   const span = asked === 'today' ? DAY : Number(asked) * DAY
-  const from = asked === 'all' ? 0 : startOfToday() + DAY - span
+  const from = rangeStart(asked)
   const report = (start, unit) => `/admin/reports/overview?unit=${unit}&zone=${zone}${start ? `&from=${new Date(start).toISOString()}` : ''}`
   const { data: answer, error, reload } = useApi(report(from, asked === 'today' ? 'hour' : 'day'), { every: 15000 })
   const { data: older, error: noOlder } = useApi(from ? report(from - span, 'hour') : null)
@@ -123,9 +122,8 @@ export default function AdminOverview({ send }) {
   return (
     <>
       <StaffHead id="overview">
-        <div role="group" aria-label="Date range" className="segments">
-          {RANGES.map(([id, label]) => <button key={id} type="button" aria-pressed={asked === id} onClick={() => setRange(id)}>{label}</button>)}
-        </div>
+        <RangePicker value={asked} onChange={setRange} />
+        {!closedNow() && <Link to="/admin?tab=shop" className="btn btn-outline-scoop">Close the shop</Link>}
       </StaffHead>
       {error ? <LoadError error={error} onRetry={reload} /> : !data ? <AdminSkeleton /> : (
         <div className="over">

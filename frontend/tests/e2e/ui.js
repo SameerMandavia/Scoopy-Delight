@@ -1,5 +1,5 @@
 import { expect, test as base } from '@playwright/test'
-import { ADMIN, URL_, address, auth, call, newCustomer } from './client.js'
+import { ADMIN, URL_, address, auth, call, newCustomer, newKitchen } from './client.js'
 
 /** `watch.allow(/x/)`: a problem this test causes on purpose. Everything else in the console or network fails the test. */
 export const test = base.extend({
@@ -18,14 +18,15 @@ export const test = base.extend({
 export { expect }
 
 /** Puts a session in the browser, as if this person had logged in earlier. */
-async function session(page, refresh) {
+async function session(page, refresh, home = '/account', title = /^Hi, /) {
   const [name, value] = refresh.split('=')
   await page.context().addCookies([{ name, value, domain: new URL(URL_).hostname, path: '/api/auth', httpOnly: true, sameSite: 'Strict' }])
   await page.goto('/about')
   await page.evaluate((key) => localStorage.setItem(key, '1'), 'scoopy-delight:signed-in:v1')
-  await page.goto('/account'); await expect(page.locator('h1')).toHaveText(/^Hi, /) // really logged in, so later checks mean something
+  await page.goto(home); await expect(page.locator('h1')).toHaveText(title) // really logged in, so later checks mean something
 }
 export async function asCustomer(page, name) { const c = await newCustomer(name); await session(page, c.refresh); return c }
+export async function asKitchen(page, name) { const k = await newKitchen(name); await session(page, k.refresh, '/kitchen', 'Kitchen'); return k }
 export async function asAdmin(page) {
   const r = await auth('login', ADMIN)
   await session(page, r.cookies.map((c) => c.split(';')[0]).find((c) => c.startsWith('sd_refresh=')))

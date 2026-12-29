@@ -9,7 +9,7 @@ import { api } from '../utils/api'
 import { couponFor } from '../utils/coupons'
 import { formatINR } from '../utils/pricing'
 import { CATEGORIES } from '../data/categories'
-import { FLAVOURS } from '../data/flavours'
+import { allFlavours } from '../data/flavours'
 import { useToast } from '../context/ToastContext'
 
 const EMPTY = { code: '', percent: '10', minOrder: '0', expiresOn: '', usageLimit: '', title: '', description: '' }
@@ -18,7 +18,8 @@ const digits = (v) => v.replace(/\D/g, '')
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
 const rulesOf = (c) => ({ percent: c.percent, active: c.active, minOrder: c.minOrder, expiresOn: c.expiresOn, usageLimit: c.usageLimit, title: c.title, description: c.description, categories: c.categories, flavours: c.flavours })
 const WORKS_ON = [{ id: 'all', label: 'Everything' }, { id: 'categories', label: 'Some categories' }, { id: 'flavours', label: 'Some flavours' }]
-const CHOICES = { categories: CATEGORIES.map((c) => ({ id: c.id, label: c.id })), flavours: FLAVOURS.map((f) => ({ id: f.id, label: f.name })) }
+/** Flavours that are off the menu only when this coupon already has them. */
+const choices = (kind, chosen) => (kind === 'categories' ? CATEGORIES.map((c) => ({ id: c.id, label: c.id })) : allFlavours().filter((f) => !f.hidden || chosen.includes(f.id)).map((f) => ({ id: f.id, label: f.name })))
 const state = (c) => (!c.active ? ['Off', 'cancelled'] : c.expiresOn && c.expiresOn < today() ? ['Expired', 'cancelled'] : c.usageLimit && c.used >= c.usageLimit ? ['Used up', 'preparing'] : ['On', 'delivered'])
 
 function CouponForm({ coupon, onSave, onCancel }) {
@@ -67,7 +68,7 @@ function CouponForm({ coupon, onSave, onCancel }) {
         {limit !== 'all' && (
           <fieldset className="mt-2" aria-describedby={errors.choice ? 'choice-err' : 'choice-hint'}>
             <legend className="visually-hidden">{limit === 'categories' ? 'Categories' : 'Flavours'}</legend>
-            <div className="choice-grid">{CHOICES[limit].map((o) => <label key={o.id} className="check-row"><input type="checkbox" name="choice" className="form-check-input" checked={chosen[limit].includes(o.id)} onChange={() => pick(o.id)} />{o.label}</label>)}</div>
+            <div className="choice-grid">{choices(limit, chosen[limit]).map((o) => <label key={o.id} className="check-row"><input type="checkbox" name="choice" className="form-check-input" checked={chosen[limit].includes(o.id)} onChange={() => pick(o.id)} />{o.label}</label>)}</div>
             {errors.choice ? <span id="choice-err" className="invalid-msg" role="alert">{errors.choice}</span> : <span id="choice-hint" className="small text-soft d-block mt-1">A custom sundae gets the discount only when all its scoops are chosen here. The minimum order counts all items in the cart.</span>}
           </fieldset>
         )}

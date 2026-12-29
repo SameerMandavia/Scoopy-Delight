@@ -31,9 +31,10 @@ export const SHOP = {
   prices: { deliveryFee: 49, freeDeliveryAbove: 499, medium: 40, large: 80, topping: 20 },
   hours: { weekday: { open: '11:00', close: '22:00' }, saturday: { open: '10:00', close: '23:30' }, sunday: { open: '10:00', close: '23:00' } }, // null = closed
   delivery: { pins: [] }, // empty = everywhere
+  closed: null, // or { message, until }: see closedNow()
 }
 const SHOP_KEY = 'scoopy-delight:shop:v1'
-const parts = ({ contact, prices, hours, delivery }) => ({ contact, prices, hours, delivery: delivery ?? { pins: [] } }) // older saved copies have no delivery area
+const parts = ({ contact, prices, hours, delivery, closed }) => ({ contact, prices, hours, delivery: delivery ?? { pins: [] }, closed: closed ?? null }) // older saved copies have no delivery area
 
 /** Updates SHOP, SIZES and TOPPINGS in place; returns true when something actually changed. */
 export function applyServerShop(next) {
@@ -49,6 +50,9 @@ try { applyServerShop(JSON.parse(localStorage.getItem(SHOP_KEY))) } catch { /* b
 
 /** False for a complete PIN code outside the delivery area. Only a quick answer: the server checks it again. */
 export const deliversTo = (pin) => !SHOP.delivery.pins.length || !/^[1-9]\d{5}$/.test(pin) || SHOP.delivery.pins.includes(pin)
+
+/** The admin closed the shop: { message, until }, where until is null when nobody knows yet. Otherwise null; the normal opening hours are not looked at. */
+export const closedNow = () => (SHOP.closed && (!SHOP.closed.until || Date.parse(SHOP.closed.until) > Date.now()) ? SHOP.closed : null)
 
 /** '22:00' -> '10:00 PM' */
 const clock = (time) => { const [h, m] = time.split(':'); return `${h % 12 || 12}:${m} ${h < 12 ? 'AM' : 'PM'}` }

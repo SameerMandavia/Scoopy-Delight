@@ -1,5 +1,5 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useReducer } from 'react'
-import { FLAVOURS, getFlavour } from '../data/flavours'
+import { getFlavour } from '../data/flavours'
 import { MAX_QTY, STORAGE_KEY, SIZES, TOPPINGS } from '../data/config'
 import { api } from '../utils/api'
 import { sundaeImage } from '../utils/sundaeImage'
@@ -93,7 +93,7 @@ export function CartProvider({ children }) {
             unit: unitPrice(sundaeBase(i.scoops), i.size, i.toppings),
           }
         }
-        const flavour = FLAVOURS.find((f) => f.id === i.id)
+        const flavour = getFlavour(i.id)
         return { ...i, flavour, short: short[i.key], href: `/menu/${i.id}`, unit: unitPrice(flavour.price, i.size, i.toppings) }
       })
     const count = lines.reduce((s, l) => s + l.qty, 0)

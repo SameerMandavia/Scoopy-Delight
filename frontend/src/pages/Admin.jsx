@@ -7,6 +7,8 @@ import AdminMenu from '../components/AdminMenu'
 import AdminMessages from '../components/AdminMessages'
 import AdminOrders from '../components/AdminOrders'
 import AdminOverview from '../components/AdminOverview'
+import AdminReports from '../components/AdminReports'
+import AdminStaff from '../components/AdminStaff'
 import AdminShop from '../components/AdminShop'
 import ThemesAdmin from '../components/ThemesAdmin'
 import { useCatalog } from '../context/CatalogContext'
@@ -14,7 +16,7 @@ import { useToast } from '../context/ToastContext'
 import { sectionOf, TABS } from '../data/adminSections'
 import { api } from '../utils/api'
 
-const BODIES = { overview: AdminOverview, orders: AdminOrders, menu: AdminMenu, coupons: AdminCoupons, customers: AdminCustomers, messages: AdminMessages, shop: AdminShop, themes: ThemesAdmin, activity: AdminActivity }
+const BODIES = { overview: AdminOverview, orders: AdminOrders, menu: AdminMenu, coupons: AdminCoupons, customers: AdminCustomers, reports: AdminReports, staff: AdminStaff, messages: AdminMessages, shop: AdminShop, themes: ThemesAdmin, activity: AdminActivity }
 
 /** The staff area. The sidebar is in StaffNav; each section draws its own title and actions. */
 export default function Admin() {

@@ -20,6 +20,8 @@ import useStickyBuy from '../hooks/useStickyBuy'
 import { unitPrice, formatINR, getSize } from '../utils/pricing'
 import { useT } from '../context/LanguageContext'
 import { useAuth } from '../context/AuthContext'
+import { useCatalog } from '../context/CatalogContext'
+import { PageSkeleton } from '../components/Skeleton'
 import { useFly } from '../context/FlyContext'
 
 export default function ProductDetails() {
@@ -34,11 +36,13 @@ export default function ProductDetails() {
   const { addToCart } = useFly()
   const { ratingOf } = useReviews()
   const { isAdmin } = useAuth()
+  const { loaded } = useCatalog()
   const { t, tr } = useT()
 
   const stickyOn = useStickyBuy(buyPanel, !!flavour && !isAdmin && !flavour.soldOut)
 
-  if (!flavour) return <NotFound message={t('pd.none', "We couldn't find that flavour.")} />
+  if (!flavour && !loaded) return <PageSkeleton /> // a new flavour that this browser has not heard of yet
+  if (!flavour || flavour.hidden) return <NotFound message={t('pd.none', "We couldn't find that flavour.")} />
 
   const unit = unitPrice(flavour.price, size, toppings)
 

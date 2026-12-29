@@ -19,17 +19,24 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 class ShopController {
+    /** What everybody can read. closed: null = the shop follows its hours. */
+    record Shop(ShopConfig.Contact contact, ShopConfig.Prices prices, ShopConfig.Hours hours, ShopConfig.Delivery delivery, Closing.Closed closed) {
+    }
+
+    private final Closing closing;
     private final ShopSettings settings;
     private final ActivityService activity;
 
-    ShopController(ShopSettings settings, ActivityService activity) {
+    ShopController(ShopSettings settings, Closing closing, ActivityService activity) {
+        this.closing = closing;
         this.settings = settings;
         this.activity = activity;
     }
 
     @GetMapping("/api/shop")
-    ShopConfig get() {
-        return settings.current();
+    Shop get() {
+        var now = settings.current();
+        return new Shop(now.contact(), now.prices(), now.hours(), now.delivery(), closing.current().orElse(null));
     }
 
     @PutMapping("/api/admin/shop")

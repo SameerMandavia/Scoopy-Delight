@@ -1,10 +1,10 @@
-import { FaClipboardList, FaIceCream, FaPalette, FaStore, FaTags } from 'react-icons/fa'
+import { FaClipboardList, FaIceCream, FaPalette, FaStore, FaTags, FaUserLock } from 'react-icons/fa'
 import StaffHead from './StaffHead'
 import { DayFilters, ListBody, ListTools, PickFilter } from './StaffList'
 import useApi from '../hooks/useApi'
 import useList from '../hooks/useList'
 
-const KINDS = { orders: ['Orders', FaClipboardList], menu: ['Menu', FaIceCream], coupons: ['Coupons', FaTags], shop: ['Shop details', FaStore], themes: ['Themes', FaPalette] }
+const KINDS = { orders: ['Orders', FaClipboardList], menu: ['Menu', FaIceCream], coupons: ['Coupons', FaTags], shop: ['Shop details', FaStore], themes: ['Themes', FaPalette], staff: ['Staff logins', FaUserLock] }
 const FILTERS = { kind: Object.keys(KINDS), actor: null, from: 'day', to: 'day' }
 
 const dayOf = (at) => new Date(at).toDateString()

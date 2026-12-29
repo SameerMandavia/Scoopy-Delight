@@ -10,6 +10,7 @@ import { api } from '../utils/api'
 import { itemDetails, toOrder } from '../utils/orders'
 import { getSize } from '../utils/pricing'
 import { slotLabel } from '../utils/slots'
+import { useAuth } from '../context/AuthContext'
 import { useSound } from '../context/SoundContext'
 import { useToast } from '../context/ToastContext'
 
@@ -45,6 +46,7 @@ function Ticket({ order: o, now, fresh, busy, onNext }) {
 /** The screen that hangs in the kitchen: open orders in big letters, one button each. For staff, so English like the admin area. */
 export default function Kitchen() {
   const { data, error, reload } = useApi('/admin/kitchen', { every: 5000 })
+  const { isAdmin } = useAuth()
   const { ring } = useSound()
   const { show } = useToast()
   const [soundOn, setSoundOn] = useState(false) // browsers only allow sound after a tap, so it starts off
@@ -78,7 +80,7 @@ export default function Kitchen() {
   const move = async (code, status, undo = false) => {
     setBusy(code)
     try {
-      await api('/admin/orders/status', { method: 'PATCH', body: { codes: [code], status } })
+      await api(`/admin/kitchen/${code}`, { method: 'PATCH', body: { status } })
       setFresh((f) => f.filter((c) => c !== code))
       if (SAID[status] && !undo) show({ message: `Order ${code} ${SAID[status]}`, actions: [{ label: 'Undo', onClick: () => move(code, STEP_BACK[status], true) }] })
     } catch (e) { show({ message: e.message }) }
@@ -95,7 +97,7 @@ export default function Kitchen() {
     <div className="kitchen">
       <StaffHead id="kitchen">
           <button type="button" className={`btn ${soundOn ? 'btn-outline-scoop' : 'btn-scoop'}`} aria-pressed={soundOn} onClick={() => { if (!soundOn) ring('order'); setSoundOn(!soundOn) }}>{soundOn ? <FaBell aria-hidden="true" /> : <FaBellSlash aria-hidden="true" />} {soundOn ? 'Sound is on' : 'Turn on the sound'}</button>
-          <Link to="/admin?tab=orders" className="btn btn-outline-scoop">All orders</Link>
+          {isAdmin && <Link to="/admin?tab=orders" className="btn btn-outline-scoop">All orders</Link>}
       </StaffHead>
       <p className="visually-hidden" role="status">{fresh.length ? `New order ${fresh.at(-1)}` : ''}</p>
       {lost && <p className="form-problem" role="alert">No connection to the shop. New orders may be missing. Trying again…</p>}

@@ -12,6 +12,11 @@ import org.springframework.data.jpa.repository.Query;
 public interface FlavourRepository extends JpaRepository<Flavour, String> {
     Page<Flavour> findAllByOrderBySortOrder(Pageable page);
 
+    boolean existsByNameIgnoreCaseAndIdNot(String name, String id);
+
+    @Query("select coalesce(max(f.sortOrder), 0) from Flavour f")
+    int lastPlace();
+
     /** SELECT ... FOR UPDATE: an admin edit and a buyer cannot overwrite each other. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select f from Flavour f where f.id = :id")
@@ -27,7 +32,7 @@ public interface FlavourRepository extends JpaRepository<Flavour, String> {
                set f.stock = f.stock - :n,
                    f.soldOut = case when f.stock = :n then true else false end,
                    f.updatedAt = instant
-             where f.id = :id and f.soldOut = false and f.stock >= :n""")
+             where f.id = :id and f.hidden = false and f.soldOut = false and f.stock >= :n""")
     int take(String id, int n);
 
     @Modifying

@@ -1,19 +1,23 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import FlavourForm from './FlavourForm'
 import StaffHead from './StaffHead'
 import { ListBody, ListTools } from './StaffList'
 import { useLocalList } from '../hooks/useList'
 import { useCatalog } from '../context/CatalogContext'
+import { useEffects } from '../context/EffectsContext'
 import { useToast } from '../context/ToastContext'
-import { FLAVOURS, LOW_STOCK, defaultPrice } from '../data/flavours'
+import { LOW_STOCK, allFlavours } from '../data/flavours'
 import { api } from '../utils/api'
 
 const SHOW = [['', 'All'], ['low', 'Low stock'], ['out', 'Not for sale']]
 const FILTERS = { show: ['low', 'out'] }
-const fits = { '': () => true, low: (f) => f.stock <= LOW_STOCK, out: (f) => f.soldOut || f.stock === 0 }
+const fits = { '': () => true, low: (f) => !f.hidden && f.stock <= LOW_STOCK, out: (f) => f.soldOut || f.stock === 0 } // off the menu = not for sale too
 
 export default function AdminMenu() {
   const [drafts, setDrafts] = useState({})
+  const [editing, setEditing] = useState(null) // a flavour, or 'new'
+  const { reduceMotion } = useEffects()
   const { show } = useToast()
   const { refresh } = useCatalog()
   const draft = (id, field) => drafts[`${field}:${id}`]
@@ -38,10 +42,14 @@ export default function AdminMenu() {
   }
   const commitPrice = (f) => commit(f, 'price', 1, (n) => `${f.name} is now \u20B9${n}.`)
   const commitStock = (f) => commit(f, 'stock', 0)
-  const list = useLocalList((q, { show: only }) => FLAVOURS.filter((f) => fits[only](f) && f.name.toLowerCase().includes(q)), FILTERS)
+  const saved = async (message) => { await refresh(); setEditing(null); show({ message }) }
+  const edit = (f) => { setEditing(f); window.scrollTo({ top: 0, behavior: reduceMotion ? 'instant' : 'smooth' }) }
+  const hide = (f) => patch(f, { hidden: !f.hidden }, f.hidden ? `${f.name} is on the menu again.` : `${f.name} is off the menu. You find it here under “Not for sale”.`).then(() => setEditing(null))
+  const list = useLocalList((q, { show: only }) => allFlavours().filter((f) => fits[only](f) && f.name.toLowerCase().includes(q)), FILTERS)
   return (
     <>
-      <StaffHead id="menu"><button type="button" className="btn btn-outline-scoop" onClick={() => { if (window.confirm('Put every price and stock number back to the first ones?')) save('/admin/flavours/reset', { method: 'POST' }, 'Menu reset to defaults.') }}>Reset menu to defaults</button></StaffHead>
+      <StaffHead id="menu">{!editing && <button type="button" className="btn btn-scoop" onClick={() => setEditing('new')}>New flavour</button>}<button type="button" className="btn btn-outline-scoop" onClick={() => { if (window.confirm('Put every price and stock number back to the first ones?')) save('/admin/flavours/reset', { method: 'POST' }, 'Menu reset to defaults.') }}>Reset prices and stock</button></StaffHead>
+      {editing && <FlavourForm key={editing.id ?? 'new'} flavour={editing === 'new' ? null : editing} onSaved={saved} onHide={() => hide(editing)} onCancel={() => setEditing(null)} />}
       <ListTools list={list} id="fq" label="Search flavours" placeholder="Name of a flavour">
         <div role="group" aria-label="Show" className="segments">{SHOW.map(([id, label]) => <button key={id} type="button" aria-pressed={list.values.show === id} onClick={() => list.change({ show: id })}>{label}</button>)}</div>
       </ListTools>
@@ -49,11 +57,11 @@ export default function AdminMenu() {
       <div className="table-responsive panel p-0">
         <table className="table admin-table at-menu align-middle mb-0">
           <caption className="visually-hidden">Menu items</caption>
-          <thead><tr><th scope="col">Flavour</th><th scope="col">Price (small)</th><th scope="col">Stock</th><th scope="col">Available</th></tr></thead>
+          <thead><tr><th scope="col">Flavour</th><th scope="col">Price (small)</th><th scope="col">Stock</th><th scope="col">Available</th><th scope="col"><span className="visually-hidden">Edit</span></th></tr></thead>
           <tbody>
             {list.items.map((f) => (
               <tr key={f.id}>
-                <th scope="row"><div className="at-item"><img src={f.image} alt="" width="36" height="36" className="at-pic" /><div><Link to={`/menu/${f.id}`}>{f.name}</Link><div className="small text-soft fw-normal">{f.category}{f.price !== defaultPrice(f.id) && ` \u00B7 default \u20B9${defaultPrice(f.id)}`}</div></div></div></th>
+                <th scope="row"><div className="at-item"><img src={f.image} alt="" width="36" height="36" className="at-pic" /><div>{f.hidden ? f.name : <Link to={`/menu/${f.id}`}>{f.name}</Link>}<div className="small text-soft fw-normal">{f.category}{f.price !== f.defaultPrice && `, first price \u20B9${f.defaultPrice}`}</div></div></div></th>
                 <td data-label="Price (small)">
                   <div className="input-group input-group-sm price-input">
                     <span className="input-group-text" aria-hidden="true">{'\u20B9'}</span>
@@ -67,11 +75,12 @@ export default function AdminMenu() {
                   </div>
                 </td>
                 <td data-label="Available">
-                  <div className="form-check form-switch mb-0">
+                  {f.hidden ? <span className="status-pill s-cancelled">Off the menu</span> : <div className="form-check form-switch mb-0">
                     <input id={`av-${f.id}`} type="checkbox" role="switch" className="form-check-input" checked={!f.soldOut} onChange={(e) => patch(f, { soldOut: !e.target.checked })} />
                     <label htmlFor={`av-${f.id}`} className="form-check-label small">{f.soldOut ? 'Sold out' : 'In stock'}<span className="visually-hidden"> {f.name}</span></label>
-                  </div>
+                  </div>}
                 </td>
+                <td><button type="button" className="btn btn-outline-scoop btn-sm" onClick={() => edit(f)} aria-label={`Edit ${f.name}`}>Edit</button></td>
               </tr>
             ))}
           </tbody>

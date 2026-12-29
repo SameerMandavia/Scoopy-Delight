@@ -12,6 +12,11 @@ public final class CurrentUser {
         return jwt == null ? null : UUID.fromString(jwt.getSubject());
     }
 
+    /** Admin or kitchen: they run the shop, so they do not buy in it. */
+    public static boolean isStaff(Jwt jwt) {
+        return jwt != null && !"CUSTOMER".equals(jwt.getClaimAsString("role"));
+    }
+
     public static boolean isAdmin(Jwt jwt) {
         return jwt != null && "ADMIN".equals(jwt.getClaimAsString("role"));
     }

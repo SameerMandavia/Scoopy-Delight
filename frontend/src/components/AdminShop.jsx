@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Field, { fieldProps } from './Field'
+import CloseShop from './CloseShop'
 import LoadError from './LoadError'
 import OrderAlert from './OrderAlert'
 import StaffHead from './StaffHead'
@@ -148,5 +149,5 @@ function ShopForm({ shop }) {
 
 export default function AdminShop() {
   const { data, error, reload } = useApi('/shop')
-  return <><StaffHead id="shop" />{error ? <LoadError error={error} onRetry={reload} /> : data ? <><ShopForm shop={data} /><div className="set-form mt-4"><OrderAlert /></div></> : <AdminSkeleton tab="list" />}</>
+  return <><StaffHead id="shop" />{error ? <LoadError error={error} onRetry={reload} /> : data ? <><div className="set-form mb-4"><CloseShop /></div><ShopForm shop={data} /><div className="set-form mt-4"><OrderAlert /></div></> : <AdminSkeleton tab="list" />}</>
 }

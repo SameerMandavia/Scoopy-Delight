@@ -30,6 +30,22 @@ class ReportRepository {
     record Customer(UUID id, String name, String email, Role role, Instant createdAt, long orders) {
     }
 
+    /** day: 1 = Monday. */
+    record Busy(int day, int hour, long orders, long total) {
+    }
+
+    /** customers: everybody who ordered. returning: those who had ordered before, or ordered twice. */
+    record Loyalty(long customers, long returning, long total, long returningTotal) {
+    }
+
+    /** All orders of a returning customer, not only those in the range. */
+    record Regular(String name, boolean account, long orders, long total, Instant lastAt) {
+    }
+
+    /** code: null = all birthday treats together, because each has its own code. */
+    record CouponResult(String code, long orders, long discount, long total) {
+    }
+
     private final JdbcClient db;
 
     ReportRepository(JdbcClient db) {
@@ -93,7 +109,7 @@ class ReportRepository {
                         SELECT f.id, f.name, f.stock, floor(f.stock * 7.0 / w.sold)::int AS days_left
                           FROM flavours f
                           LEFT JOIN week w ON w.flavour_id = f.id
-                         WHERE f.stock <= :few OR f.stock * 7.0 / w.sold < 2
+                         WHERE NOT f.hidden AND (f.stock <= :few OR f.stock * 7.0 / w.sold < 2)
                          ORDER BY f.stock, days_left NULLS LAST, f.name""")
                 .param("samples", false).param("few", few).param("from", Timestamp.from(weekAgo))
                 .query((rs, n) -> new LowStock(rs.getString("id"), rs.getString("name"), rs.getInt("stock"),
@@ -108,6 +124,65 @@ class ReportRepository {
                 .param("from", Timestamp.from(from))
                 .query((rs, n) -> new Savings(rs.getLong("coupons"), rs.getLong("points")))
                 .single();
+    }
+
+    /** When people want their ice cream: a booked order counts at its delivery time. */
+    List<Busy> busy(Instant from, String zone) {
+        return db.sql("""
+                        SELECT extract(isodow FROM at)::int AS day, extract(hour FROM at)::int AS hour, count(*) AS orders, sum(total) AS total
+                          FROM (SELECT coalesce(slot_start, placed_at) AT TIME ZONE :zone AS at, total
+                                  FROM orders WHERE placed_at >= :from AND status <> 'CANCELLED') o
+                         GROUP BY day, hour
+                         ORDER BY day, hour""")
+                .param("zone", zone).param("from", Timestamp.from(from))
+                .query((rs, n) -> new Busy(rs.getInt("day"), rs.getInt("hour"), rs.getLong("orders"), rs.getLong("total")))
+                .list();
+    }
+
+    /** One row per person: an account, or a guest's phone number (for a gift, the number of the person who paid). All sample orders share a number, so there the name counts. */
+    private static final String PEOPLE = """
+            WITH people AS (
+                SELECT (array_agg(coalesce(u.name, o.gift_from, o.customer_name) ORDER BY o.placed_at DESC))[1] AS name,
+                       bool_or(o.user_id IS NOT NULL) AS account, count(*) AS orders, sum(o.total) AS total, max(o.placed_at) AS last_at,
+                       coalesce(sum(o.total) FILTER (WHERE o.placed_at >= :from), 0) AS total_now
+                  FROM orders o
+                  LEFT JOIN users u ON u.id = o.user_id
+                 WHERE o.status <> 'CANCELLED'
+                 GROUP BY CASE WHEN o.sample THEN 'sample ' || o.customer_name
+                               ELSE coalesce(o.user_id::text, o.gift_phone, o.phone) END
+                HAVING max(o.placed_at) >= :from)
+            """;
+
+    Loyalty loyalty(Instant from) {
+        return db.sql(PEOPLE + """
+                        SELECT count(*) AS customers, count(*) FILTER (WHERE orders > 1) AS returning_n, coalesce(sum(total_now), 0) AS total,
+                               coalesce(sum(total_now) FILTER (WHERE orders > 1), 0) AS returning_total
+                          FROM people""")
+                .param("from", Timestamp.from(from))
+                .query((rs, n) -> new Loyalty(rs.getLong("customers"), rs.getLong("returning_n"), rs.getLong("total"), rs.getLong("returning_total")))
+                .single();
+    }
+
+    List<Regular> regulars(Instant from) {
+        return db.sql(PEOPLE + "SELECT * FROM people WHERE orders > 1 ORDER BY orders DESC, total DESC, name LIMIT 10")
+                .param("from", Timestamp.from(from))
+                .query((rs, n) -> new Regular(rs.getString("name"), rs.getBoolean("account"), rs.getLong("orders"), rs.getLong("total"),
+                        rs.getTimestamp("last_at").toInstant()))
+                .list();
+    }
+
+    List<CouponResult> coupons(Instant from) {
+        return db.sql("""
+                        SELECT CASE WHEN b.coupon_code IS NULL THEN o.coupon_code END AS code, count(*) AS orders,
+                               sum(o.discount) AS discount, sum(o.total) AS total
+                          FROM orders o
+                          LEFT JOIN birthday_treats b ON b.coupon_code = o.coupon_code
+                         WHERE o.coupon_code IS NOT NULL AND o.placed_at >= :from AND o.status <> 'CANCELLED'
+                         GROUP BY 1
+                         ORDER BY total DESC, code""")
+                .param("from", Timestamp.from(from))
+                .query((rs, n) -> new CouponResult(rs.getString("code"), rs.getLong("orders"), rs.getLong("discount"), rs.getLong("total")))
+                .list();
     }
 
     Instant firstOrderAt() {

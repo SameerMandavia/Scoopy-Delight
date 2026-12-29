@@ -39,7 +39,7 @@ CI (`.github/workflows/ci.yml`) runs the same on GitHub.
 ## Shop rules (enforced by the server: `order/Pricing.java`)
 The amounts and opening hours below are the start values. The admin changes them in **Admin > Shop details** (saved in `shop_settings`); they count from the next order.
 Small +0, Medium +40, Large +80, toppings +20 each (rupees). Delivery 49, free when items after discount are above 499.
-Coupons SCOOP10, RAIN10, XMAS10: 10% off items (change them in Admin > Coupons). A coupon can have a title and a description that customers see in the cart; this is only text and does not change the discount. Admin accounts cannot shop. Each order takes stock.
+Coupons SCOOP10, RAIN10, XMAS10: 10% off items (change them in Admin > Coupons). A coupon can have a title and a description that customers see in the cart; this is only text and does not change the discount. Staff accounts cannot shop. Each order takes stock.
 Delivery slots: one hour each, today and tomorrow, inside opening hours. Each takes `SLOT_CAPACITY` orders (`backend/.env`, 8 if missing).
 "Deliver now" works only while the shop is open. A new size or topping still needs code, because each has its own drawing.
 Scoop points: 1 point per 10 rupees paid for items, given when the order is delivered. 1 point = 1 rupee off, up to half the items' price.
@@ -52,7 +52,7 @@ A cancelled order gives back its stock, slot, coupon use and points. Customers c
 Order emails: enter an address in **Admin > Shop details** and it gets an email for each new order, and when a customer cancels one. It needs `MAIL_API_KEY` and `MAIL_FROM`. The email has no phone number and no address, only a link to the order. A mail problem never stops an order; it is written to the server log.
 Gifts: the friend's name, number and address go in the delivery fields; the sender adds their own name, number and a message for the card. Someone with only the order number does not see the message, and the page hides the prices.
 Birthday treat: customers save day and month in their account. From 3 days before to 3 days after they get one personal coupon (`BIRTHDAY_PERCENT`, 20 if missing), once a year.
-Kitchen screen: `/kitchen` (admin login) shows open orders of the last 24 hours and booked ones. "Ready" means packed and waiting; "Rider took it" sets the order to "On the way".
+Kitchen screen: `/kitchen` (admin or kitchen login) shows open orders of the last 24 hours and booked ones. "Ready" means packed and waiting; "Rider took it" sets the order to "On the way".
 Guests can order; with only an order number you see status and items, not the address or phone.
 
 The frontend has a copy of the prices only to show totals. If they differ, the server refuses the order and says why.
@@ -82,9 +82,15 @@ The setting is stored on the server (`/api/theme`), so every visitor sees it wit
 
 ## Before the real opening
 - **Shop details:** fill in **Admin > Shop details**: contact details, opening hours, delivery fee, prices of sizes and toppings. Empty contact fields are not shown.
-- **Allergies:** check vegan, eggless and nut-free for every flavour against the real recipes. They are in `frontend/src/data/flavours.js` and in the table `flavours`; change both (the table with a new migration).
+- **Allergies:** check vegan, eggless and nut-free for every flavour against the real recipes. Change them in **Admin > Menu > Edit**.
 - **Texts:** check that the story and promises on the About page (`frontend/src/pages/About.jsx`) are true.
 - **Sample orders:** press **Admin > Overview > Remove sample orders** if any are left. They can only be added on localhost.
+
+## Running the shop
+- **Flavours:** **Admin > Menu > New flavour** or **Edit**: name, photo, description, Hindi texts, allergy information. The browser makes the photo small; it is saved in the database (`flavour_photos`). "Take off the menu" hides a flavour; it is not deleted, because old orders need its name. Price and stock are changed in the list.
+- **Close the shop:** **Admin > Shop details**. Write a message and choose when you open again, or open it yourself. Every shop page shows it. Until then nobody can order for now; customers can still order for a time after you open.
+- **Staff logins:** **Admin > Staff logins** makes a login for the kitchen. It opens only `/kitchen`: orders to make, without customers or prices. It cannot cancel an order. Removing it works at once.
+- **Reports:** **Admin > Reports**: best hours and days, repeat customers, and what each coupon brought in. A guest is known by the phone number.
 
 ## Messages
 The contact form saves to the database. Read and answer them in **Admin > Messages**; the menu shows how many are open. No email is sent to the shop.

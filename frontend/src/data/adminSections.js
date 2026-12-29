@@ -7,12 +7,14 @@ export const GROUPS = [
     { id: 'messages', label: 'Messages', about: 'What customers send from the Contact page. You answer from your own email app.' },
   ] },
   { name: 'Your shop', items: [
-    { id: 'menu', label: 'Menu', about: 'Prices and stock. A change is saved when you leave the box or press Enter.' },
+    { id: 'menu', label: 'Menu', about: 'Flavours, prices and stock. A price or stock is saved when you leave the box.' },
     { id: 'coupons', label: 'Coupons', about: 'Codes that customers type in the cart.' },
-    { id: 'shop', label: 'Shop details', about: 'Contact details, opening hours, delivery and order emails.' },
+    { id: 'shop', label: 'Shop details', about: 'Contact details, opening hours, days off, delivery and order emails.' },
+    { id: 'staff', label: 'Staff logins', about: 'For the people in the kitchen. They see orders, but no customers, addresses or prices.' },
     { id: 'themes', label: 'Themes', about: 'The look that visitors see. This admin area always keeps its own look.' },
   ] },
   { name: 'Records', items: [
+    { id: 'reports', label: 'Reports', about: 'Your best hours, the customers who come back, and what each coupon brought in.' },
     { id: 'customers', label: 'Customers', about: 'Everyone with an account.' },
     { id: 'activity', label: 'Activity', about: 'Who changed what, newest first.' },
   ] },

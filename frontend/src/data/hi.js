@@ -57,6 +57,7 @@ export const HI = {
   'adr.title': 'सेव किए पते', 'adr.none': 'अगली बार जल्दी ऑर्डर करने के लिए पता सेव करें।', 'adr.add': 'पता जोड़ें', 'adr.new': 'नया पता', 'adr.edit': 'पता बदलें', 'adr.editBtn': 'बदलें', 'adr.delete': 'हटाएँ', 'adr.default': 'मुख्य',
   'adr.label': 'पते का नाम', 'adr.labelHint': 'घर, ऑफ़िस…', 'adr.makeDefault': 'इसे मुख्य पता बनाएँ', 'adr.save': 'पता सेव करें', 'adr.cancel': 'रद्द करें', 'adr.removed': '{name} हटा दिया गया।', 'adr.undo': 'वापस लाएँ',
   'adr.pick': 'कहाँ पहुँचाएँ?', 'adr.other': 'दूसरा पता', 'adr.keep': 'यह पता अगली बार के लिए सेव करें',
+  'closed.now': 'दुकान अभी बंद है।', 'closed.until': 'हम फिर खुलेंगे: {when}।', 'closed.checkout': 'अभी हम ऑर्डर नहीं ले रहे। आपका कार्ट यहीं रहेगा, हमारे खुलने पर ऑर्डर कीजिए।',
   'slot.when': 'कब पहुँचाएँ?', 'slot.now': 'अभी', 'slot.nowText': 'लगभग 30 मिनट में', 'slot.closed': 'दुकान अभी बंद है', 'slot.later': 'समय चुनें', 'slot.day': 'दिन', 'slot.today': 'आज', 'slot.tomorrow': 'कल', 'slot.full': 'भर गया', 'slot.left': '{n} बाकी', 'slot.arrives': 'डिलीवरी का समय:', 'slot.pick': 'डिलीवरी का समय चुनें।',
   'pts.title': 'स्कूप पॉइंट', 'pts.have': 'आपके पास {n} पॉइंट हैं', 'pts.how': 'ऑर्डर पहुँचने पर आइटम के हर ₹10 पर 1 पॉइंट मिलता है। 1 पॉइंट से अगले ऑर्डर पर ₹1 की छूट।', 'pts.history': 'पॉइंट का हिसाब',
   'pts.EARNED': 'मिले', 'pts.USED': 'इस्तेमाल किए', 'pts.RETURNED': 'वापस मिले, ऑर्डर रद्द', 'pts.REMOVED': 'हटाए गए, ऑर्डर रद्द', 'pts.use': '{n} स्कूप पॉइंट लगाएँ, ₹{n} बचाएँ', 'pts.soon': 'ऑर्डर पहुँचने पर आपको {n} स्कूप पॉइंट मिलेंगे।',

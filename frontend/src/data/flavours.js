@@ -1,3 +1,5 @@
+import { learnHindi } from './hiText'
+
 const img = (slug) => `/images/${slug}.svg`
 
 const COLORS = {
@@ -58,20 +60,34 @@ export const DEFAULT_STOCK = 40
 export const LOW_STOCK = 10
 FLAVOURS.forEach((f) => Object.assign(f, { defaultPrice: f.price, stock: DEFAULT_STOCK, soldOut: false }))
 
-const LIVE = ['name', 'category', 'description', 'price', 'defaultPrice', 'stock', 'soldOut', 'bestseller', 'rating', 'reviews']
-/** Updates the flavour objects in place; returns true when something actually changed. */
+/** Also the flavours that were taken off the menu: old orders and favourites still need their names. FLAVOURS is what customers can choose from. */
+const ALL = [...FLAVOURS]
+export const allFlavours = () => ALL
+
+const LIVE = ['name', 'nameHi', 'category', 'description', 'descriptionHi', 'price', 'defaultPrice', 'stock', 'soldOut', 'bestseller', 'rating', 'reviews', 'color', 'image', 'vegan', 'eggless', 'nutFree', 'hidden']
+/** Updates both lists in place; returns true when something actually changed. */
 export const applyServerCatalog = (list) => {
   let changed = false
   list.forEach((s) => {
-    const f = FLAVOURS.find((x) => x.id === s.id)
-    if (!f) return
-    LIVE.forEach((k) => { if (s[k] !== undefined && f[k] !== s[k]) { f[k] = s[k]; changed = true } })
+    let f = ALL.find((x) => x.id === s.id)
+    if (!f) {
+      if (!s.id || !s.name || !(s.price > 0)) return
+      f = { id: s.id }
+      ALL.push(f) // the server gives new flavours the last place too
+    }
+    // off the menu = nobody can buy it: a cart or an old order that has it says "sold out"
+    LIVE.forEach((k) => { const v = k === 'soldOut' ? !!(s.soldOut || s.hidden) : s[k]; if (v !== undefined && f[k] !== v) { f[k] = v; changed = true } })
+    learnHindi(f.name, f.nameHi)
+    learnHindi(f.description, f.descriptionHi)
   })
-  if (changed) { try { localStorage.setItem(CATALOG_KEY, JSON.stringify(FLAVOURS)) } catch { /* ignore */ } }
+  if (changed) {
+    FLAVOURS.splice(0, FLAVOURS.length, ...ALL.filter((f) => !f.hidden))
+    try { localStorage.setItem(CATALOG_KEY, JSON.stringify(ALL)) } catch { /* ignore */ }
+  }
   return changed
 }
 try { applyServerCatalog(JSON.parse(localStorage.getItem(CATALOG_KEY)) ?? []) } catch { /* bad cache: use the built-in menu */ }
-export const defaultPrice = (id) => FLAVOURS.find((f) => f.id === id)?.defaultPrice
-export const getPriceRange = () => { const p = FLAVOURS.map((f) => f.price); return [Math.min(...p), Math.max(...p)] }
+export const getPriceRange = () => { const p = FLAVOURS.map((f) => f.price); return !p.length ? [0, 0] : [Math.min(...p), Math.max(...p)] }
 
-export const getFlavour = (id) => FLAVOURS.find((f) => f.id === id)
+/** Also finds a flavour that is off the menu (`hidden`). */
+export const getFlavour = (id) => ALL.find((f) => f.id === id)

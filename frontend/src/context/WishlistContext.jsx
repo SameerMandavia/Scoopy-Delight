@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useAuth } from './AuthContext'
+import { useCatalog } from './CatalogContext'
 import { useToast } from './ToastContext'
 import { api } from '../utils/api'
-import { FLAVOURS } from '../data/flavours'
+import { getFlavour } from '../data/flavours'
 
 const WishlistContext = createContext(null)
 const KEY = 'scoopy-delight:wishlist:v1'
@@ -10,7 +11,7 @@ const KEY = 'scoopy-delight:wishlist:v1'
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY))
-    return Array.isArray(raw) ? raw.filter((id) => FLAVOURS.some((f) => f.id === id)) : []
+    return Array.isArray(raw) ? raw.filter(getFlavour) : []
   } catch {
     return []
   }
@@ -23,6 +24,7 @@ const put = (id, on) => api(`${PATH}/${encodeURIComponent(id)}`, { method: on ? 
 export function WishlistProvider({ children }) {
   const { user } = useAuth()
   const { show } = useToast()
+  const { version } = useCatalog()
   const [local, setLocal] = useState(load)
   const [server, setServer] = useState([])
 
@@ -54,7 +56,7 @@ export function WishlistProvider({ children }) {
     setServer(flip) // show it at once, undo if the server says no
     put(id, on).catch((e) => { setServer(flip); show({ message: e.message }) })
   }, [user, server, show])
-  const value = useMemo(() => ({ ids, count: ids.length, has: (id) => ids.includes(id), toggle }), [ids, toggle])
+  const value = useMemo(() => ({ ids, count: ids.filter((id) => !getFlavour(id)?.hidden).length, has: (id) => ids.includes(id), toggle }), [ids, toggle, version]) // eslint-disable-line react-hooks/exhaustive-deps
   return <WishlistContext.Provider value={value}>{children}</WishlistContext.Provider>
 }
 

@@ -2,6 +2,7 @@ package com.scoopydelight.slot;
 
 import com.scoopydelight.common.ApiException;
 import com.scoopydelight.config.AppProperties;
+import com.scoopydelight.shop.Closing;
 import com.scoopydelight.shop.ShopConfig.Hours;
 import com.scoopydelight.shop.ShopSettings;
 import java.sql.Timestamp;
@@ -39,8 +40,10 @@ public class SlotService {
     private final int capacity;
     private final Clock clock;
     private final ShopSettings shop;
+    private final Closing closing;
 
-    SlotService(JdbcClient db, AppProperties props, Clock clock, ShopSettings shop) {
+    SlotService(JdbcClient db, AppProperties props, Clock clock, ShopSettings shop, Closing closing) {
+        this.closing = closing;
         this.shop = shop;
         this.db = db;
         this.capacity = props.slotCapacity();
@@ -74,25 +77,33 @@ public class SlotService {
         return times != null && !time.isBefore(times.opens()) && time.isBefore(times.closes());
     }
 
+    /** The slots of the opening hours, without those while the shop is closed. */
+    private List<Instant> available(Instant now) {
+        var closed = closing.current();
+        return starts(now, shop.current().hours()).stream().filter(s -> closed.isEmpty() || !closed.get().covers(s)).toList();
+    }
+
     /** "Deliver now" only works while the shop is open. */
     public void requireOpen() {
-        if (!isOpen(clock.instant(), shop.current().hours())) {
-            throw ApiException.conflict("The shop is closed right now. Please pick a delivery time.");
+        Instant now = clock.instant();
+        if (closing.current().isPresent() || !isOpen(now, shop.current().hours())) {
+            throw ApiException.conflict(available(now).isEmpty() ? "The shop is closed right now and takes no orders. Please come back later."
+                    : "The shop is closed right now. Please pick a delivery time.");
         }
     }
 
     @Transactional(readOnly = true)
     public Times times() {
         Instant now = clock.instant();
-        Hours hours = shop.current().hours();
-        List<Instant> starts = starts(now, hours);
+        boolean open = closing.current().isEmpty() && isOpen(now, shop.current().hours());
+        List<Instant> starts = available(now);
         var booked = new HashMap<Instant, Integer>();
         db.sql("SELECT slot_start, booked FROM delivery_slots WHERE slot_start >= :from")
                 .param("from", Timestamp.from(now))
                 .query(rs -> {
                     booked.put(rs.getTimestamp("slot_start").toInstant(), rs.getInt("booked"));
                 });
-        return new Times(isOpen(now, hours), starts.stream()
+        return new Times(open, starts.stream()
                 .map(s -> new Slot(s, s.plus(LENGTH), Math.max(0, capacity - booked.getOrDefault(s, 0))))
                 .toList());
     }
@@ -100,7 +111,7 @@ public class SlotService {
     /** Takes one place in the slot, or fails the whole order. Count and check are one statement, so a slot cannot be overbooked. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void book(Instant start) {
-        if (!starts(clock.instant(), shop.current().hours()).contains(start)) {
+        if (!available(clock.instant()).contains(start)) {
             throw ApiException.conflict("That delivery time is no longer available. Please pick another one.");
         }
         int changed = db.sql("""

@@ -70,6 +70,7 @@ const TEXT = {
   'Your cart is empty.': 'आपका कार्ट ख़ाली है।', 'Unknown flavour in your cart.': 'आपके कार्ट में एक ऐसा फ्लेवर है जो अब नहीं मिलता।', 'Unknown topping.': 'यह टॉपिंग नहीं मिलती।', 'No such flavour.': 'ऐसा कोई फ्लेवर नहीं है।',
   'That coupon code is not valid.': 'यह कूपन कोड सही नहीं है।', 'This coupon does not work for the items in your cart.': 'यह कूपन आपके कार्ट के आइटम पर नहीं लगता।', 'Only the person who ordered can cancel this order.': 'यह ऑर्डर सिर्फ़ वही रद्द कर सकता है जिसने ऑर्डर किया था।', 'We have already started on this order, so it can no longer be cancelled here.': 'हमने यह ऑर्डर बनाना शुरू कर दिया है, इसलिए अब इसे यहाँ रद्द नहीं किया जा सकता।', 'That coupon has expired.': 'इस कूपन की तारीख़ निकल चुकी है।', 'That coupon has been used up.': 'यह कूपन पूरा इस्तेमाल हो चुका है।', 'Please log in to use your points.': 'पॉइंट लगाने के लिए लॉग इन करें।',
   'That delivery time is no longer available. Please pick another one.': 'डिलीवरी का यह समय अब नहीं मिल सकता। दूसरा समय चुनें।', 'That delivery time just filled up. Please pick another one.': 'डिलीवरी का यह समय अभी-अभी भर गया। दूसरा समय चुनें।',
+  'The shop is closed right now and takes no orders. Please come back later.': 'दुकान अभी बंद है और ऑर्डर नहीं ले रही। थोड़ी देर बाद फिर आइए।',
   'The shop is closed right now. Please pick a delivery time.': 'दुकान अभी बंद है। डिलीवरी का समय चुनें।', 'This Idempotency-Key was already used for another order.': 'यह ऑर्डर दोबारा नहीं भेजा जा सका। फिर कोशिश करें।',
   'We could not find that order.': 'हमें यह ऑर्डर नहीं मिला।', 'We could not find that address.': 'हमें यह पता नहीं मिला।', 'You have already reviewed this flavour.': 'आप इस फ्लेवर का रिव्यू पहले ही लिख चुके हैं।', 'No such review.': 'ऐसा कोई रिव्यू नहीं है।',
 }
@@ -94,9 +95,13 @@ const PATTERNS = [
   [/^Unknown size: .*$/, () => 'यह साइज़ नहीं मिलता।'],
 ]
 
+const LEARNED = new Map() // from the server: the Hindi names and descriptions that the admin wrote
+export const learnHindi = (english, hindi) => { if (hindi) LEARNED.set(english, hindi); else LEARNED.delete(english) }
+
 /** Hindi for an English text, or the same text when there is none. */
 export function toHindi(text) {
   if (typeof text !== 'string') return text
+  if (LEARNED.has(text)) return LEARNED.get(text)
   if (Object.hasOwn(TEXT, text)) return TEXT[text]
   for (const [re, say] of PATTERNS) { const m = text.match(re); if (m) return say(m) }
   return text

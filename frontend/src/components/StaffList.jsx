@@ -57,10 +57,13 @@ export function numbers(page, pages) {
 
 function Pager({ list, what, onMove }) {
   const { page, pages, size, total } = list
+  const range = `Showing ${(page - 1) * size + 1}–${Math.min(page * size, total)} of ${total}`
+  const [said, setSaid] = useState(range) // changes together with the rows, not before they are here
+  if (!list.stale && said !== range) setSaid(range)
   const go = (n) => { if (n < 1 || n > pages) return; list.change({ page: n }); onMove() } // aria-disabled, so the keyboard does not lose its place
   return (
     <div className="pager">
-      <p role="status">Showing {(page - 1) * size + 1}–{Math.min(page * size, total)} of {total}</p>
+      <p role="status">{said}</p>
       {pages > 1 && (
         <nav aria-label={`Pages of ${what}`}>
           <button type="button" className="page-btn" aria-disabled={page <= 1} onClick={() => go(page - 1)}><FaChevronLeft aria-hidden="true" /><span>Previous</span></button>

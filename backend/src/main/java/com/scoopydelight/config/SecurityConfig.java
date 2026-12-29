@@ -75,7 +75,7 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error").permitAll()
                         .requestMatchers("/api/auth/me").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/flavours", "/api/flavours/*/reviews", "/api/reviews/recent", "/api/theme", "/api/shop", "/api/slots", "/api/coupons/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/flavours", "/api/flavours/*/reviews", "/api/reviews/recent", "/api/theme", "/api/shop", "/api/slots", "/api/coupons/*", "/api/photos/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/flavours/*/reviews").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/reviews/*").authenticated()
                         .requestMatchers("/api/me/**").authenticated()
@@ -84,6 +84,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/orders/*/cancel").permitAll()  // OrderService checks who ordered
                         .requestMatchers(HttpMethod.POST, "/api/contact").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/orders/*").permitAll()  // tracking by order number
+                        .requestMatchers("/api/admin/kitchen", "/api/admin/kitchen/*").hasAnyRole("ADMIN", "KITCHEN")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o

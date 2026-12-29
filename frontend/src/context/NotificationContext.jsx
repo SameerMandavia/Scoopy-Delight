@@ -35,7 +35,7 @@ const currentOrders = async () => {
 
 /** Watches your orders and turns every status change into a notification (plus a toast). Customers and guests only. */
 export function NotificationProvider({ children }) {
-  const { user, isAdmin, ready } = useAuth()
+  const { user, isAdmin, isKitchen, ready } = useAuth()
   const { show } = useToast()
   const { t } = useT()
   const say = useRef(t) // a ref, so changing the language does not restart the polling
@@ -50,7 +50,7 @@ export function NotificationProvider({ children }) {
 
   useEffect(() => {
     setRemote([])
-    if (isAdmin || !ready) return undefined
+    if (isAdmin || isKitchen || !ready) return undefined
     let live = true
     const tick = async () => {
       if (document.visibilityState !== 'visible') return
@@ -91,7 +91,7 @@ export function NotificationProvider({ children }) {
     const t = setInterval(tick, EVERY)
     window.addEventListener('sd:order', tick)
     return () => { live = false; clearInterval(t); window.removeEventListener('sd:order', tick) }
-  }, [user, isAdmin, ready, show, toasted])
+  }, [user, isAdmin, isKitchen, ready, show, toasted])
 
   const markAllRead = useCallback(() => {
     if (!user) return setState((c) => ({ ...c, list: c.list.map((n) => ({ ...n, read: true })) }))

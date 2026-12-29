@@ -38,6 +38,13 @@ export async function newCustomer(name = 'Asha Rao') {
   if (r.status !== 201) throw new Error(`signup failed: ${r.status} ${r.text}`)
   return { email: address, token: r.json.accessToken, id: r.json.user.id, refresh: r.cookies.map((c) => c.split(';')[0]).find((c) => c.startsWith('sd_refresh=')) }
 }
+/** A login for the kitchen, made by the admin. */
+export async function newKitchen(name = 'Ravi Kitchen') {
+  const mail = email(), made = await call('POST', '/api/admin/staff', { token: await adminToken(), body: { name, email: mail, password: PASSWORD } })
+  if (made.status !== 201) throw new Error(`kitchen login failed: ${made.status} ${made.text}`)
+  const r = await auth('login', { email: mail, password: PASSWORD })
+  return { id: made.json.id, name, email: mail, token: r.json.accessToken, refresh: r.cookies.map((c) => c.split(';')[0]).find((c) => c.startsWith('sd_refresh=')) }
+}
 export const adminToken = async () => (await auth('login', ADMIN)).json.accessToken
 
 export const order = (over = {}) => ({ customerName: 'Asha Rao', phone: '9876543210', address: '12 Rose Lane, Indiranagar', pin: '560038', items: [{ flavourId: 'mint-chip', size: 'small', qty: 1 }], ...over })

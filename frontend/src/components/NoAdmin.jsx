@@ -8,7 +8,7 @@ export default function NoAdmin({ children }) {
   if (!isAdmin) return children
   return (
     <Container className="py-5">
-      <EmptyState as="h1" art="chef" title="Admin accounts don’t place orders" text="You’re signed in as shop staff. Manage orders and the menu from the dashboard, or log out to shop as a customer." actionLabel="Go to dashboard" to="/admin" />
+      <EmptyState as="h1" art="chef" title="Staff accounts don’t place orders" text="You’re signed in as shop staff. Manage orders and the menu from the dashboard, or log out to shop as a customer." actionLabel="Go to dashboard" to="/admin" />
     </Container>
   )
 }

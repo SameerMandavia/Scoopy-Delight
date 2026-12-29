@@ -85,8 +85,19 @@ public class AdminOrderService {
 
     /** Open orders due in the last day or later. Older ones were forgotten, not waiting: they stay in the admin list. */
     @Transactional(readOnly = true)
-    public List<OrderResponse> kitchen() {
-        return orders.findByDueTime(List.of(OrderStatus.PLACED, OrderStatus.PREPARING, OrderStatus.READY), Instant.now().minus(Duration.ofDays(1))).stream().map(OrderResponse::of).toList();
+    public List<KitchenController.Ticket> kitchen() {
+        return orders.findByDueTime(List.of(OrderStatus.PLACED, OrderStatus.PREPARING, OrderStatus.READY), Instant.now().minus(Duration.ofDays(1))).stream().map(KitchenController.Ticket::of).toList();
+    }
+
+    /** The three steps of the kitchen, forwards or back. Cancelling and delivering move money and points: only for the admin. */
+    @Transactional
+    public void moveInKitchen(String code, OrderStatus next, UUID actor) {
+        var steps = List.of(OrderStatus.PREPARING, OrderStatus.READY, OrderStatus.OUT);
+        var order = orders.lockByCodes(List.of(code)).stream().findFirst().orElseThrow(() -> ApiException.notFound("Some of those orders do not exist."));
+        if (!steps.contains(next) || order.getStatus() == OrderStatus.DELIVERED) {
+            throw ApiException.conflict("Only an admin can do that with order " + code + ".");
+        }
+        changeStatus(List.of(code), next, actor);
     }
 
     @Transactional

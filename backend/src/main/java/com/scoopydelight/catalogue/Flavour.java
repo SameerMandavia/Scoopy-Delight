@@ -1,15 +1,18 @@
 package com.scoopydelight.catalogue;
 
+import com.scoopydelight.catalogue.FlavourDtos.FlavourForm;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Locale;
 
 @Entity
 @Table(name = "flavours")
 public class Flavour {
     static final int DEFAULT_STOCK = 40;
+    private static final String NO_PHOTO = "/images/no-photo.svg";
 
     @Id
     private String id;
@@ -28,10 +31,49 @@ public class Flavour {
     private boolean vegan;
     private boolean eggless;
     private boolean nutFree;
+    private boolean hidden;
+    private String nameHi;
+    private String descriptionHi;
     private int sortOrder;
     private Instant updatedAt;
 
     protected Flavour() {
+    }
+
+    /** No photo yet: the picture is set right after, when there is one. */
+    Flavour(String id, int price, int stock, int sortOrder) {
+        this.id = id;
+        this.price = price;
+        this.defaultPrice = price;
+        this.stock = stock;
+        this.soldOut = stock == 0;
+        this.sortOrder = sortOrder;
+        this.rating = BigDecimal.ZERO;
+        this.image = NO_PHOTO;
+    }
+
+    void describe(FlavourForm form) {
+        name = form.name();
+        nameHi = form.nameHi();
+        category = form.category();
+        description = form.description();
+        descriptionHi = form.descriptionHi();
+        color = form.color().toLowerCase(Locale.ROOT);
+        bestseller = form.bestseller();
+        vegan = form.vegan();
+        eggless = form.eggless();
+        nutFree = form.nutFree();
+        updatedAt = Instant.now();
+    }
+
+    void changeImage(String address) {
+        image = address;
+        updatedAt = Instant.now();
+    }
+
+    void changeHidden(boolean value) {
+        hidden = value;
+        updatedAt = Instant.now();
     }
 
     void changePrice(int newPrice) {
@@ -78,4 +120,7 @@ public class Flavour {
     public boolean isVegan() { return vegan; }
     public boolean isEggless() { return eggless; }
     public boolean isNutFree() { return nutFree; }
+    public boolean isHidden() { return hidden; }
+    public String getNameHi() { return nameHi; }
+    public String getDescriptionHi() { return descriptionHi; }
 }

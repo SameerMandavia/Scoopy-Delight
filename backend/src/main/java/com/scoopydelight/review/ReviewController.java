@@ -78,8 +78,8 @@ class ReviewController {
     @PostMapping("/api/flavours/{flavourId}/reviews")
     @ResponseStatus(HttpStatus.CREATED)
     ReviewResponse add(@PathVariable String flavourId, @Valid @RequestBody NewReview body, @AuthenticationPrincipal Jwt jwt) {
-        if (CurrentUser.isAdmin(jwt)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Admin accounts can’t write reviews.");
+        if (CurrentUser.isStaff(jwt)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Staff accounts can’t write reviews.");
         }
         if (!flavours.existsById(flavourId)) {
             throw ApiException.notFound("No such flavour.");

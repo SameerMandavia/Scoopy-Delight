@@ -16,7 +16,7 @@ export default function AuthPage({ mode }) {
   const navigate = useNavigate()
   const location = useLocation()
   const from = location.state?.from
-  const landing = (u) => from || (u.role === 'admin' ? '/admin' : '/account')
+  const landing = (u) => (u.role === 'kitchen' ? '/kitchen' : from || (u.role === 'admin' ? '/admin' : '/account'))
   const [values, setValues] = useState({ name: '', email: '', password: '', confirm: '' })
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')

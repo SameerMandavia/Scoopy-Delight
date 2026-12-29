@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import ProductCard from './ProductCard'
+import { useCatalog } from '../context/CatalogContext'
 import { FLAVOURS, getFlavour } from '../data/flavours'
 import { useT } from '../context/LanguageContext'
 import { useReviews } from '../context/ReviewsContext'
@@ -9,6 +10,7 @@ import { CUSTOM_ID } from '../utils/pricing'
 export default function Recommendations({ exclude = [], seeds = [], title, limit = 4 }) {
   const { t } = useT()
   const { ratingOf } = useReviews()
+  const { version } = useCatalog()
   const picks = useMemo(() => {
     const skip = new Set([...exclude, CUSTOM_ID])
     const cats = new Set(seeds.map((id) => getFlavour(id)?.category).filter(Boolean))
@@ -17,7 +19,7 @@ export default function Recommendations({ exclude = [], seeds = [], title, limit
       .sort((a, b) => b.score - a.score)
       .slice(0, limit)
       .map((x) => x.f)
-  }, [exclude.join(','), seeds.join(','), ratingOf, limit]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [exclude.join(','), seeds.join(','), ratingOf, limit, version]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (picks.length === 0) return null
   return (

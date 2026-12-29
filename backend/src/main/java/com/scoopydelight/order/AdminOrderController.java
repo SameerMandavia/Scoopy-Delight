@@ -9,7 +9,6 @@ import com.scoopydelight.order.OrderDtos.StatusUpdate;
 import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Map;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -46,12 +45,6 @@ class AdminOrderController {
             @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "Asia/Kolkata") String zone, Pageable page) {
         return service.search(q, status, Filters.Days.of(from, to, zone), page);
-    }
-
-    /** Orders to make now, for the screen in the kitchen. */
-    @GetMapping("/kitchen")
-    List<OrderResponse> kitchen() {
-        return service.kitchen();
     }
 
     @PatchMapping("/orders/status")

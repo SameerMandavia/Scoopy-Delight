@@ -34,8 +34,8 @@ class OrderController {
     @PostMapping
     ResponseEntity<OrderResponse> place(@Valid @RequestBody PlaceOrderRequest body,
             @RequestHeader("Idempotency-Key") UUID key, @AuthenticationPrincipal Jwt jwt) {
-        if (CurrentUser.isAdmin(jwt)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Admin accounts can’t place orders.");
+        if (CurrentUser.isStaff(jwt)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Staff accounts can’t place orders.");
         }
         var placed = service.place(body, key, CurrentUser.id(jwt));
         return ResponseEntity.status(placed.created() ? HttpStatus.CREATED : HttpStatus.OK).body(placed.order());
