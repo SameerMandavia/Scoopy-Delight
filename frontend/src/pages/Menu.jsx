@@ -7,6 +7,7 @@ import EmptyState from '../components/EmptyState'
 import XmasBanner from '../components/XmasBanner'
 import RainBanner from '../components/RainBanner'
 import FestivalBanner from '../components/FestivalBanner'
+import { useCatalog } from '../context/CatalogContext'
 import { FLAVOURS, DIETS, getPriceRange } from '../data/flavours'
 import { CATEGORIES } from '../data/categories'
 import { useAuth } from '../context/AuthContext'
@@ -33,6 +34,7 @@ export default function Menu() {
   const maxPrice = limit ?? PRICE_MAX
   const [open, setOpen] = useState(false)
   const { isAdmin } = useAuth()
+  const { version } = useCatalog() // new flavours and prices
   const { ratingOf } = useReviews()
   const { t } = useT()
 
@@ -55,7 +57,7 @@ export default function Menu() {
     else if (sort === 'price-desc') list.sort((a, b) => b.price - a.price)
     else if (sort === 'rating') list.sort((a, b) => ratingOf(b).value - ratingOf(a).value)
     return list
-  }, [query, category, sort, ratingOf, diets, limit])
+  }, [query, category, sort, ratingOf, diets, limit, version]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleDiet = (id) => setDiets((d) => (d.includes(id) ? d.filter((x) => x !== id) : [...d, id]))
   const reset = () => { setQuery(''); setDiets([]); setLimit(null); setSort('featured'); setCategory('All') }

@@ -9,15 +9,17 @@ import { useEffects } from '../context/EffectsContext'
 import MotionToggle from './MotionToggle'
 import ChefToggle from './ChefToggle'
 import { useSound } from '../context/SoundContext'
+import { useCatalog } from '../context/CatalogContext'
 import { SHOP } from '../data/config'
-
-const SOCIAL = [[SHOP.instagram, 'Instagram', FaInstagram], [SHOP.facebook, 'Facebook', FaFacebookF], [SHOP.x, 'X (Twitter)', FaXTwitter]].filter(([url]) => url)
 
 export default function Footer() {
   const { trail, toggleTrail } = useEffects()
   const { enabled: sound, toggle: toggleSound } = useSound()
   const { t } = useT()
   const { season } = useSeason()
+  useCatalog() // re-draw when the shop's links arrive
+  const { instagram, facebook, x } = SHOP.contact
+  const social = [[instagram, 'Instagram', FaInstagram], [facebook, 'Facebook', FaFacebookF], [x, 'X (Twitter)', FaXTwitter]].filter(([url]) => url)
   return (
     <>
       <div style={{ background: 'var(--sd-cream)', lineHeight: 0, position: 'relative' }}>
@@ -51,10 +53,10 @@ export default function Footer() {
               </ul>
             </Col>
             <Col xs={6} md={4}>
-              {SOCIAL.length > 0 && <>
+              {social.length > 0 && <>
                 <h3 className="h6">{t('footer.follow', 'Follow us')}</h3>
                 <div className="d-flex gap-3 fs-4 mb-3">
-                  {SOCIAL.map(([url, name, Icon]) => <a key={name} href={url} aria-label={name} target="_blank" rel="noreferrer"><Icon /></a>)}
+                  {social.map(([url, name, Icon]) => <a key={name} href={url} aria-label={name} target="_blank" rel="noreferrer"><Icon /></a>)}
                 </div>
               </>}
               <div className="d-flex flex-wrap gap-2">

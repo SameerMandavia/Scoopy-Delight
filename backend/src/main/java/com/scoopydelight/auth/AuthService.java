@@ -62,13 +62,17 @@ public class AuthService {
 
     @Transactional
     public Session signup(SignupRequest request) {
+        return open(create(request, Role.CUSTOMER), UUID.randomUUID());
+    }
+
+    @Transactional
+    public User create(SignupRequest request, Role role) {
         String email = normalise(request.email());
         if (users.existsByEmail(email)) {
             throw emailTaken();
         }
         try {
-            User user = users.saveAndFlush(new User(request.name().trim(), email, encoder.encode(request.password()), Role.CUSTOMER));
-            return open(user, UUID.randomUUID());
+            return users.saveAndFlush(new User(request.name().trim(), email, encoder.encode(request.password()), role));
         } catch (DataIntegrityViolationException e) {
             throw emailTaken(); // two sign-ups at the same moment
         }
@@ -123,6 +127,13 @@ public class AuthService {
         if (raw != null) {
             findLocked(sha256(raw)).ifPresent(t -> tokens.revokeFamily(t.getFamilyId(), Instant.now()));
         }
+    }
+
+    /** Also ends every login of this account: whoever knew the old password is out. */
+    @Transactional
+    public void changePassword(UUID user, String password) {
+        users.changePassword(user, encoder.encode(password));
+        tokens.revokeAll(user, Instant.now());
     }
 
     @Transactional(readOnly = true)

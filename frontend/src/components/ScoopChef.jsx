@@ -7,19 +7,20 @@ import { useSeason } from '../context/SeasonContext'
 import { useEffects } from '../context/EffectsContext'
 import { useSound } from '../context/SoundContext'
 import { sparkle } from '../utils/effects'
+import { SHOP } from '../data/config'
 
 const ROUTE_TIPS = {
   '/': 'Hi, I’m Scoop! Want to build your own sundae?',
-  '/menu': 'Psst… Mango Sorbet is our top-rated scoop!',
+  '/menu': 'Psst… Have you tried the Mango Sorbet?',
   '/build': 'Mix and match any flavours you like!',
   '/cart': 'Got a coupon code? Type it in before you check out.',
   '/checkout': 'Almost there! Just your details to go.',
   '/wishlist': 'Your favourites are waiting for a scoop.',
 }
-const TIPS = [
-  'Free delivery on orders above ₹499!',
+const tips = () => [
+  ...(SHOP.prices.deliveryFee > 0 ? [`Free delivery on orders above ₹${SHOP.prices.freeDeliveryAbove}!`] : []),
   'Try the Kesar Pista Kulfi. It’s a classic!',
-  'Toppings are just ₹20 each. Go wild!',
+  `Toppings are just ₹${SHOP.prices.topping} each. Go wild!`,
   'You can tap the hero cone to change its flavours.',
   'Our look changes with the seasons and festivals. Come back soon!',
 ]
@@ -118,7 +119,7 @@ export default function ScoopChef() {
   if (!chef) return null
 
   const poke = () => {
-    const tip = TIPS[tipIdx % TIPS.length]
+    const all = tips(), tip = all[tipIdx % all.length]
     setTipIdx((i) => i + 1)
     feel('wave', 1800); say(tip, 5000); setAnnounce(tip); play('pop')
   }

@@ -19,6 +19,7 @@ import DeliveryFields from '../components/DeliveryFields'
 import useApi from '../hooks/useApi'
 import { api, errorText } from '../utils/api'
 import { cleanField, toAddress, toValues } from '../utils/addresses'
+import { deliversTo } from '../data/config'
 import { validateCheckout, validateGift } from '../utils/validation'
 import { formatINR, pointsEarned, usablePoints, withPoints } from '../utils/pricing'
 import { placeOrder, rememberGuestOrder } from '../utils/orders'
@@ -39,7 +40,7 @@ const NONE = []
 const NO_GIFT = { giftFrom: '', giftPhone: '', giftMessage: '' }
 
 export default function Checkout() {
-  const { lines, totals: fullTotals, coupon, blocked: short, clear, removeCoupon } = useCart()
+  const { lines, totals: fullTotals, coupon, blocked: short, clear, applyCoupon, removeCoupon } = useCart()
   const { play } = useSound()
   const { user } = useAuth()
   const { refresh } = useCatalog()
@@ -57,6 +58,7 @@ export default function Checkout() {
   const [picked, setPicked] = useState(null) // id of a saved address, or null for the form
   const { data: times, reload: reloadSlots } = useApi('/slots', { every: 60000 })
   const openNow = times?.openNow ?? true // until we know, the server decides
+  const shut = !!times && !times.openNow && !times.slots.length // closed, and no time to order for
   const [slot, setSlot] = useState(null) // see DeliveryTime
   const [slotError, setSlotError] = useState('')
   useEffect(() => { if (!openNow) setSlot((s) => s ?? '') }, [openNow]) // closed: "now" is not a choice
@@ -150,13 +152,14 @@ export default function Checkout() {
     if (errors[name]) setErrors((er) => ({ ...er, [name]: undefined }))
   }
 
+  const farAway = deliversTo(values.pin) ? '' : `Sorry, we do not deliver to PIN code ${values.pin}.` // the server's words
   const submit = async (e) => {
     e.preventDefault()
     if (blocked) return
-    const errs = { ...validateCheckout(values), ...(gift && validateGift(gift)) }
+    const errs = { ...validateCheckout(values), ...(farAway && { pin: farAway }), ...(gift && validateGift(gift)) }
     setErrors(errs)
     const first = Object.keys(errs)[0]
-    if (first) return formRef.current.querySelector(`[name="${first}"]`)?.focus()
+    if (first) return formRef.current.querySelector(picked === null || first.startsWith('gift') ? `[name="${first}"]` : '[name="saved-address"]:checked')?.focus()
     if (slot === '') {
       setSlotError(t('slot.pick', 'Please pick a delivery time.'))
       return formRef.current.querySelector('[name="slot"]:not(:disabled)')?.focus()
@@ -175,7 +178,7 @@ export default function Checkout() {
     setFormError('')
     try {
       const placed = await placeOrder(body, attempt.current.key)
-      if (!user) rememberGuestOrder(placed.id)
+      if (!user) rememberGuestOrder(placed.id, attempt.current.key)
       if (keep && canSave && picked === null) {
         // the order is already placed, so a problem here is only a message
         api('/me/addresses', { method: 'POST', body: toAddress(values, label.trim() || t('adr.home', 'Home'), false) }).catch((e) => show({ message: e.message }))
@@ -191,6 +194,7 @@ export default function Checkout() {
       refresh()
       if (usePoints) reloadPoints()
       if (/coupon/i.test(err.message)) removeCoupon() // it ended meanwhile: show the real total
+      else if (err.status === 409 && coupon) applyCoupon(coupon.code).catch((e) => { if (e.status) removeCoupon() }) // or its rules changed
       if (err.message.includes('delivery time')) { setSlot(''); reloadSlots() } // it just filled up, or the shop just closed
     } finally {
       setBusy(false)
@@ -216,10 +220,11 @@ export default function Checkout() {
                   ))}
                   <label className="opt opt-lines"><input type="radio" name="saved-address" checked={picked === null} onChange={() => pick(null)} /><strong>{t('adr.other', 'A different address')}</strong></label>
                 </div>
+                {picked !== null && farAway && <p className="invalid-msg mt-2 mb-0" role="alert">{tr(farAway)}</p>}
               </fieldset>
             )}
             {picked === null && <>
-              <DeliveryFields values={values} errors={errors} onChange={change} />
+              <DeliveryFields values={values} errors={farAway ? { ...errors, pin: farAway } : errors} onChange={change} />
               {canSave && <>
                 <label className="check-row"><input type="checkbox" className="form-check-input" checked={keep} onChange={(e) => setKeep(e.target.checked)} />{t('adr.keep', 'Save this address for next time')}</label>
                 {keep && <Field id="label" label={t('adr.label', 'Address name')}><input id="label" className="form-control" maxLength={30} value={label} onChange={(e) => setLabel(e.target.value)} /></Field>}
@@ -231,7 +236,8 @@ export default function Checkout() {
             <p className="small text-soft">{gift ? t('gift.pay', 'You pay, not your friend: our rider does not ask for money at the door. We will call you about the payment.') : t('co.pay', 'Payment: pay on delivery.')}</p>
             {formError && <p ref={errRef} className="form-problem" role="alert">{formError}</p>}
             <StockStop blocked={blocked}> <Link to="/cart" className="alert-link">{t('cart.full', 'View full cart')}</Link></StockStop>
-            <button ref={payRef} type="submit" className="btn btn-scoop btn-lg w-100 mt-3" disabled={busy || blocked}>{busy ? t('co.busy', 'Placing your order…') : `${t('co.place', 'Place order')} ${formatINR(totals.total)}`}</button>
+            <div role="status">{shut && <p className="form-problem mt-3 mb-0">{t('closed.checkout', 'We take no orders right now. Your cart stays here for when we open again.')}</p>}</div>
+            <button ref={payRef} type="submit" className="btn btn-scoop btn-lg w-100 mt-3" disabled={busy || blocked || shut}>{busy ? t('co.busy', 'Placing your order…') : `${t('co.place', 'Place order')} ${formatINR(totals.total)}`}</button>
           </form>
         </Col>
         <Col lg={5}>
@@ -245,7 +251,7 @@ export default function Checkout() {
         </Col>
       </Row>
       <StickyBar show={stickyOn} label={t('cart.total', 'Total')} amount={totals.total}>
-        <button type="submit" form="checkout-form" className="btn btn-scoop" disabled={busy || blocked}>{busy ? t('co.busy', 'Placing your order…') : t('co.place', 'Place order')}</button>
+        <button type="submit" form="checkout-form" className="btn btn-scoop" disabled={busy || blocked || shut}>{busy ? t('co.busy', 'Placing your order…') : t('co.place', 'Place order')}</button>
       </StickyBar>
     </Container>
   )

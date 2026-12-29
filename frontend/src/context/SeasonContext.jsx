@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { isStaffPath } from '../data/adminSections'
 import { SEASONS, getSeason } from '../data/seasons'
 import { EVENT, getConfig, resolveSeason, syncConfig } from '../utils/seasonConfig'
 
@@ -8,12 +10,14 @@ const resolveNow = () => resolveSeason(getConfig(), new Date())
 
 /**
  * The live theme is chosen by the admin (Admin > Themes): one fixed theme, or a calendar schedule.
+ * The staff area is a work tool and always looks the same, except on the Themes page during a preview.
  * Visitors cannot change it. `preview(id)` lets the admin try a theme in their own tab without saving it. The inline script in index.html applies the same rule before first paint.
  */
 export function SeasonProvider({ children }) {
   const [live, setLive] = useState(resolveNow)
   const [previewId, setPreviewId] = useState(null) // admin-only, this tab only, never saved
-  const season = previewId ?? live
+  const { pathname, search } = useLocation()
+  const season = isStaffPath(pathname) ? (search.includes('tab=themes') && previewId) || 'classic' : previewId ?? live
   useEffect(() => { document.documentElement.dataset.season = season }, [season])
   useEffect(() => {
     const update = () => setLive(resolveNow())

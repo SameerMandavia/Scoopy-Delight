@@ -2,9 +2,11 @@ package com.scoopydelight.slot;
 
 import com.scoopydelight.common.ApiException;
 import com.scoopydelight.config.AppProperties;
+import com.scoopydelight.shop.Closing;
+import com.scoopydelight.shop.ShopConfig.Hours;
+import com.scoopydelight.shop.ShopSettings;
 import java.sql.Timestamp;
 import java.time.Clock;
-import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -37,22 +39,28 @@ public class SlotService {
     private final JdbcClient db;
     private final int capacity;
     private final Clock clock;
+    private final ShopSettings shop;
+    private final Closing closing;
 
-    SlotService(JdbcClient db, AppProperties props, Clock clock) {
+    SlotService(JdbcClient db, AppProperties props, Clock clock, ShopSettings shop, Closing closing) {
+        this.closing = closing;
+        this.shop = shop;
         this.db = db;
         this.capacity = props.slotCapacity();
         this.clock = clock;
     }
 
-    /** Same hours as frontend/src/data/config.js. The last slot ends when the shop closes, or just before. */
-    static List<Instant> starts(Instant now) {
+    /** Full hours only: the first slot starts when the shop opens or just after, the last ends when it closes or just before. */
+    static List<Instant> starts(Instant now, Hours hours) {
         var starts = new ArrayList<Instant>();
         LocalDate today = now.atZone(SHOP_ZONE).toLocalDate();
         for (LocalDate day : List.of(today, today.plusDays(1))) {
-            boolean weekend = day.getDayOfWeek() == DayOfWeek.SATURDAY || day.getDayOfWeek() == DayOfWeek.SUNDAY;
-            int open = weekend ? 10 : 11;
-            int close = weekend ? 23 : 22;
-            for (int hour = open; hour < close; hour++) {
+            var times = hours.on(day.getDayOfWeek());
+            if (times == null) {
+                continue; // closed that day
+            }
+            int first = times.opens().getHour() + (times.opens().getMinute() > 0 ? 1 : 0);
+            for (int hour = first; hour < times.closes().getHour(); hour++) {
                 Instant start = day.atTime(hour, 0).atZone(SHOP_ZONE).toInstant();
                 if (!start.isBefore(now.plus(NOTICE))) {
                     starts.add(start);
@@ -62,40 +70,40 @@ public class SlotService {
         return starts;
     }
 
-    /** Opening hours as in frontend/src/data/config.js: Mon-Fri 11:00-22:00, Sat 10:00-23:30, Sun 10:00-23:00. */
-    static boolean isOpen(Instant now) {
+    static boolean isOpen(Instant now, Hours hours) {
         var local = now.atZone(SHOP_ZONE);
-        LocalTime opens = LocalTime.of(11, 0);
-        LocalTime closes = LocalTime.of(22, 0);
-        if (local.getDayOfWeek() == DayOfWeek.SATURDAY) {
-            opens = LocalTime.of(10, 0);
-            closes = LocalTime.of(23, 30);
-        } else if (local.getDayOfWeek() == DayOfWeek.SUNDAY) {
-            opens = LocalTime.of(10, 0);
-            closes = LocalTime.of(23, 0);
-        }
+        var times = hours.on(local.getDayOfWeek());
         LocalTime time = local.toLocalTime();
-        return !time.isBefore(opens) && time.isBefore(closes);
+        return times != null && !time.isBefore(times.opens()) && time.isBefore(times.closes());
+    }
+
+    /** The slots of the opening hours, without those while the shop is closed. */
+    private List<Instant> available(Instant now) {
+        var closed = closing.current();
+        return starts(now, shop.current().hours()).stream().filter(s -> closed.isEmpty() || !closed.get().covers(s)).toList();
     }
 
     /** "Deliver now" only works while the shop is open. */
     public void requireOpen() {
-        if (!isOpen(clock.instant())) {
-            throw ApiException.conflict("The shop is closed right now. Please pick a delivery time.");
+        Instant now = clock.instant();
+        if (closing.current().isPresent() || !isOpen(now, shop.current().hours())) {
+            throw ApiException.conflict(available(now).isEmpty() ? "The shop is closed right now and takes no orders. Please come back later."
+                    : "The shop is closed right now. Please pick a delivery time.");
         }
     }
 
     @Transactional(readOnly = true)
     public Times times() {
         Instant now = clock.instant();
-        List<Instant> starts = starts(now);
+        boolean open = closing.current().isEmpty() && isOpen(now, shop.current().hours());
+        List<Instant> starts = available(now);
         var booked = new HashMap<Instant, Integer>();
         db.sql("SELECT slot_start, booked FROM delivery_slots WHERE slot_start >= :from")
-                .param("from", Timestamp.from(starts.get(0)))
+                .param("from", Timestamp.from(now))
                 .query(rs -> {
                     booked.put(rs.getTimestamp("slot_start").toInstant(), rs.getInt("booked"));
                 });
-        return new Times(isOpen(now), starts.stream()
+        return new Times(open, starts.stream()
                 .map(s -> new Slot(s, s.plus(LENGTH), Math.max(0, capacity - booked.getOrDefault(s, 0))))
                 .toList());
     }
@@ -103,7 +111,7 @@ public class SlotService {
     /** Takes one place in the slot, or fails the whole order. Count and check are one statement, so a slot cannot be overbooked. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void book(Instant start) {
-        if (!starts(clock.instant()).contains(start)) {
+        if (!available(clock.instant()).contains(start)) {
             throw ApiException.conflict("That delivery time is no longer available. Please pick another one.");
         }
         int changed = db.sql("""

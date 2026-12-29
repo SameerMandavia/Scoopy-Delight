@@ -1,7 +1,7 @@
 import { Container } from 'react-bootstrap'
 import { useT } from '../context/LanguageContext'
 import SafeImage from '../components/SafeImage'
-import { HOURS } from '../data/config'
+import { openingHours } from '../data/config'
 import { FLAVOURS } from '../data/flavours'
 
 const VALUES = [
@@ -29,7 +29,7 @@ export default function About() {
           {VALUES.map(([id, name, text]) => <div key={id}><dt>{t(`about.${id}`, name)}</dt><dd>{t(`about.${id}Text`, text)}</dd></div>)}
         </dl>
         <h2 className="section-title mt-5 mb-3">{t('hours.title', 'Opening hours')}</h2>
-        <dl className="hours">{HOURS.map(([d, h]) => <div key={d}><dt>{t(`hours.${d}`, d)}</dt><dd>{tr(h)}</dd></div>)}</dl>
+        <dl className="hours">{openingHours().map(([d, h]) => <div key={d}><dt>{t(`hours.${d}`, d)}</dt><dd>{tr(h)}</dd></div>)}</dl>
       </Container>
     </>
   )

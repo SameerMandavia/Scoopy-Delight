@@ -8,6 +8,7 @@ import SafeImage from './SafeImage'
 import Rating from './Rating'
 import QuantityStepper from './QuantityStepper'
 import { useQuickView } from '../context/QuickViewContext'
+import { useCatalog } from '../context/CatalogContext'
 import { useReviews } from '../context/ReviewsContext'
 import { useT } from '../context/LanguageContext'
 import { useFly } from '../context/FlyContext'
@@ -22,6 +23,7 @@ function Body({ flavour, origin, onClose }) {
   const { isAdmin } = useAuth()
   const { t, tr } = useT()
   const { ratingOf } = useReviews()
+  useCatalog() // prices may change while it is open
   const rating = ratingOf(flavour)
   const unit = unitPrice(flavour.price, size, [])
 

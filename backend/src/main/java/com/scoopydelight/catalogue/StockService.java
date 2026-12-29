@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(propagation = Propagation.MANDATORY)
 public class StockService {
-    public record Sellable(String id, String name, int price) {
+    public record Sellable(String id, String name, String category, int price) {
     }
 
     private final FlavourRepository flavours;
@@ -25,7 +25,7 @@ public class StockService {
 
     public Map<String, Sellable> prices(Collection<String> ids) {
         return flavours.findAllById(ids).stream()
-                .collect(Collectors.toMap(Flavour::getId, f -> new Sellable(f.getId(), f.getName(), f.getPrice())));
+                .collect(Collectors.toMap(Flavour::getId, f -> new Sellable(f.getId(), f.getName(), f.getCategory(), f.getPrice())));
     }
 
     /** Fails the whole order if any flavour is short. Always in id order, so two orders cannot deadlock. */

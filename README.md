@@ -37,15 +37,22 @@ cd frontend && npm run build
 CI (`.github/workflows/ci.yml`) runs the same on GitHub.
 
 ## Shop rules (enforced by the server: `order/Pricing.java`)
+The amounts and opening hours below are the start values. The admin changes them in **Admin > Shop details** (saved in `shop_settings`); they count from the next order.
 Small +0, Medium +40, Large +80, toppings +20 each (rupees). Delivery 49, free when items after discount are above 499.
-Coupons SCOOP10, RAIN10, XMAS10: 10% off items (change them in Admin > Coupons). Admin accounts cannot shop. Each order takes stock.
+Coupons SCOOP10, RAIN10, XMAS10: 10% off items (change them in Admin > Coupons). A coupon can have a title and a description that customers see in the cart; this is only text and does not change the discount. Staff accounts cannot shop. Each order takes stock.
 Delivery slots: one hour each, today and tomorrow, inside opening hours. Each takes `SLOT_CAPACITY` orders (`backend/.env`, 8 if missing).
-"Deliver now" works only while the shop is open. Hours are in `slot/SlotService.java` and `frontend/src/data/config.js`; change both.
+"Deliver now" works only while the shop is open. A new size or topping still needs code, because each has its own drawing.
 Scoop points: 1 point per 10 rupees paid for items, given when the order is delivered. 1 point = 1 rupee off, up to half the items' price.
-A cancelled order gives back its stock, slot, coupon use and points.
+Delivery area: enter the PIN codes in **Admin > Shop details**. Empty = the shop delivers everywhere. The server checks it for every order.
+
+A coupon can be limited to categories or to single flavours. Only those items get the discount; a custom sundae counts when all its scoops do. The minimum order counts all items.
+
+A cancelled order gives back its stock, slot, coupon use and points. Customers can cancel on the tracking page until the shop starts scooping. A signed-in customer needs the account; a guest can cancel only in the browser that ordered, because the tracking link is often shared.
+
+Order emails: enter an address in **Admin > Shop details** and it gets an email for each new order, and when a customer cancels one. It needs `MAIL_API_KEY` and `MAIL_FROM`. The email has no phone number and no address, only a link to the order. A mail problem never stops an order; it is written to the server log.
 Gifts: the friend's name, number and address go in the delivery fields; the sender adds their own name, number and a message for the card. Someone with only the order number does not see the message, and the page hides the prices.
 Birthday treat: customers save day and month in their account. From 3 days before to 3 days after they get one personal coupon (`BIRTHDAY_PERCENT`, 20 if missing), once a year.
-Kitchen screen: `/kitchen` (admin login) shows open orders of the last 24 hours and booked ones. "Ready" means packed and waiting; "Rider took it" sets the order to "On the way".
+Kitchen screen: `/kitchen` (admin or kitchen login) shows open orders of the last 24 hours and booked ones. "Ready" means packed and waiting; "Rider took it" sets the order to "On the way".
 Guests can order; with only an order number you see status and items, not the address or phone.
 
 The frontend has a copy of the prices only to show totals. If they differ, the server refuses the order and says why.
@@ -74,13 +81,21 @@ Where things live (under `frontend/`): `src/data/seasons.js` (registry: names, p
 The setting is stored on the server (`/api/theme`), so every visitor sees it within a minute.
 
 ## Before the real opening
-- **Contact details:** fill in `SHOP` in `frontend/src/data/config.js` (address, phone, email, social links). Empty ones are not shown.
-- **Allergies:** check vegan, eggless and nut-free for every flavour against the real recipes. They are in `frontend/src/data/flavours.js` and in the table `flavours`; change both (the table with a new migration).
-- **Texts:** check that the story and promises on the About page (`frontend/src/pages/About.jsx`) and the opening hours are true.
+- **Shop details:** fill in **Admin > Shop details**: contact details, opening hours, delivery fee, prices of sizes and toppings. Empty contact fields are not shown.
+- **Allergies:** check vegan, eggless and nut-free for every flavour against the real recipes. Change them in **Admin > Menu > Edit**.
+- **Texts:** check that the story and promises on the About page (`frontend/src/pages/About.jsx`) are true.
 - **Sample orders:** press **Admin > Overview > Remove sample orders** if any are left. They can only be added on localhost.
 
+## Running the shop
+- **Flavours:** **Admin > Menu > New flavour** or **Edit**: name, photo, description, Hindi texts, allergy information. The browser makes the photo small; it is saved in the database (`flavour_photos`). "Take off the menu" hides a flavour; it is not deleted, because old orders need its name. Price and stock are changed in the list.
+- **Close the shop:** **Admin > Shop details**. Write a message and choose when you open again, or open it yourself. Every shop page shows it. Until then nobody can order for now; customers can still order for a time after you open.
+- **Staff logins:** **Admin > Staff logins** makes a login for the kitchen. It opens only `/kitchen`: orders to make, without customers or prices. It cannot cancel an order. Removing it works at once.
+- **Reports:** **Admin > Reports**: best hours and days, repeat customers, and what each coupon brought in. A guest is known by the phone number.
+
 ## Messages
-The contact form saves to the database. Read and answer them in **Admin > Messages**; the tab shows how many are open. No email is sent to the shop.
+The contact form saves to the database. Read and answer them in **Admin > Messages**; the menu shows how many are open. No email is sent to the shop.
+
+**Admin > Activity** shows who changed orders, the menu, coupons, shop details or themes, with the old and the new value. Orders, customers, messages, coupons and activity can be searched and filtered; the search is kept in the page address, so you can reload or save it as a bookmark.
 
 ## Reviews, favourites, notifications
 Only signed-in customers can write reviews, one per flavour; the admin can delete any. A flavour's rating is the average of these reviews; without one, no rating is shown. Favourites and order notifications follow the account to any device.
@@ -99,7 +114,7 @@ Only signed-in customers can write reviews, one per flavour; the admin can delet
 | `COOKIE_SECURE` | `true` |
 | `CORS_ORIGINS` | your Vercel address, no slash at the end |
 | `API_DOCS` | `false` |
-| `MAIL_API_KEY`, `MAIL_FROM` | for "Forgot your password?": make a free account at brevo.com, confirm a sender address, create an API key. Without them the page says that emails cannot be sent. (Render's free plan blocks normal SMTP, so the app uses Brevo's web API.) The link in the email uses the first address in `CORS_ORIGINS`. |
+| `MAIL_API_KEY`, `MAIL_FROM` | for "Forgot your password?" and order emails: make a free account at brevo.com, confirm a sender address, create an API key. Without them the page says that emails cannot be sent. (Render's free plan blocks normal SMTP, so the app uses Brevo's web API.) The link in the email uses the first address in `CORS_ORIGINS`. |
 
 3. In `frontend/vercel.json`, replace `REPLACE-WITH-YOUR-BACKEND.onrender.com` with the Render address, commit and push.
 4. **Vercel:** import this repo with Root Directory `frontend`. Set `VITE_SITE_URL` to the Vercel address.

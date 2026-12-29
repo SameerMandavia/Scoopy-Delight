@@ -3,6 +3,7 @@ package com.scoopydelight.order;
 import com.scoopydelight.common.ApiException;
 import com.scoopydelight.common.CurrentUser;
 import com.scoopydelight.common.PageResponse;
+import com.scoopydelight.order.OrderDtos.CancelRequest;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
 import com.scoopydelight.order.OrderDtos.PlaceOrderRequest;
 import jakarta.validation.Valid;
@@ -33,11 +34,17 @@ class OrderController {
     @PostMapping
     ResponseEntity<OrderResponse> place(@Valid @RequestBody PlaceOrderRequest body,
             @RequestHeader("Idempotency-Key") UUID key, @AuthenticationPrincipal Jwt jwt) {
-        if (CurrentUser.isAdmin(jwt)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Admin accounts can’t place orders.");
+        if (CurrentUser.isStaff(jwt)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Staff accounts can’t place orders.");
         }
         var placed = service.place(body, key, CurrentUser.id(jwt));
         return ResponseEntity.status(placed.created() ? HttpStatus.CREATED : HttpStatus.OK).body(placed.order());
+    }
+
+    /** For the person who ordered, until the shop starts on it. */
+    @PostMapping("/{code}/cancel")
+    OrderResponse cancel(@PathVariable String code, @RequestBody CancelRequest body, @AuthenticationPrincipal Jwt jwt) {
+        return service.cancel(code, body.key(), CurrentUser.id(jwt));
     }
 
     @GetMapping("/mine")

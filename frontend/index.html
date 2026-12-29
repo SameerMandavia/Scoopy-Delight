@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/images/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Handcrafted small-batch ice cream in 14 flavours: kulfi, sorbets and classics. Build your own sundae and get it delivered in about 30 minutes." />
+    <meta name="description" content="Handcrafted small-batch ice cream: kulfi, sorbets and classics. Build your own sundae and get it delivered in about 30 minutes." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Scoopy Delight" />
     <meta property="og:title" content="Scoopy Delight | Handcrafted ice cream, delivered happy" />
@@ -52,6 +52,7 @@
             if (ok(r.season) && (a <= b ? n >= a && n <= b : n >= a || n <= b)) { s = r.season; break; }
           }
         }
+        if (/^\/(admin|kitchen)\/?$/.test(location.pathname)) s = 'classic'; /* the staff area has its own look */
         document.documentElement.dataset.season = s;
       } catch (e) {}
     </script>

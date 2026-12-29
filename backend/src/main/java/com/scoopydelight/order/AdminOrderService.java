@@ -1,15 +1,17 @@
 package com.scoopydelight.order;
 
+import com.scoopydelight.activity.ActivityKind;
 import com.scoopydelight.activity.ActivityService;
 import com.scoopydelight.catalogue.StockService;
 import com.scoopydelight.common.ApiException;
+import com.scoopydelight.common.Filters;
 import com.scoopydelight.common.PageResponse;
 import com.scoopydelight.config.AppProperties;
-import com.scoopydelight.coupon.CouponService;
 import com.scoopydelight.notification.Notifications;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
 import com.scoopydelight.points.PointsService;
-import com.scoopydelight.slot.SlotService;
+import com.scoopydelight.shop.ShopConfig.Prices;
+import com.scoopydelight.shop.ShopSettings;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -40,31 +42,32 @@ public class AdminOrderService {
     private final StockService stock;
     private final ActivityService activity;
     private final Notifications notifications;
-    private final SlotService slots;
     private final PointsService points;
-    private final CouponService coupons;
+    private final GiveBack giveBack;
     private final AppProperties props;
+    private final ShopSettings shop;
 
-    AdminOrderService(OrderRepository orders, StockService stock, ActivityService activity, Notifications notifications, SlotService slots, PointsService points, CouponService coupons, AppProperties props) {
+    AdminOrderService(OrderRepository orders, StockService stock, ActivityService activity, Notifications notifications, PointsService points, GiveBack giveBack, AppProperties props, ShopSettings shop) {
+        this.shop = shop;
         this.props = props;
-        this.coupons = coupons;
+        this.giveBack = giveBack;
         this.points = points;
-        this.slots = slots;
         this.notifications = notifications;
         this.orders = orders;
         this.stock = stock;
         this.activity = activity;
     }
 
-    private static Specification<CustomerOrder> matching(String q, OrderStatus status) {
+    private static Specification<CustomerOrder> matching(String q, OrderStatus status, Filters.Days days) {
         return (order, query, cb) -> {
             var where = new ArrayList<jakarta.persistence.criteria.Predicate>();
+            where.add(cb.greaterThanOrEqualTo(order.get("placedAt"), days.since()));
+            where.add(cb.lessThan(order.get("placedAt"), days.until()));
             if (status != null) {
                 where.add(cb.equal(order.get("status"), status));
             }
             if (q != null && !q.isBlank()) {
-                // % and _ typed by the user are ordinary characters, not wildcards
-                String like = "%" + q.trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+                String like = Filters.like(q);
                 where.add(cb.or(
                         cb.like(cb.lower(order.get("code")), like, '\\'),
                         cb.like(cb.lower(order.get("customerName")), like, '\\'),
@@ -75,15 +78,26 @@ public class AdminOrderService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<OrderResponse> search(String q, OrderStatus status, Pageable page) {
+    public PageResponse<OrderResponse> search(String q, OrderStatus status, Filters.Days days, Pageable page) {
         var sorted = PageResponse.sorted(page, NEWEST);
-        return PageResponse.of(orders.findAll(matching(q, status), sorted), OrderResponse::of);
+        return PageResponse.of(orders.findAll(matching(q, status, days), sorted), OrderResponse::of);
     }
 
     /** Open orders due in the last day or later. Older ones were forgotten, not waiting: they stay in the admin list. */
     @Transactional(readOnly = true)
-    public List<OrderResponse> kitchen() {
-        return orders.findByDueTime(List.of(OrderStatus.PLACED, OrderStatus.PREPARING, OrderStatus.READY), Instant.now().minus(Duration.ofDays(1))).stream().map(OrderResponse::of).toList();
+    public List<KitchenController.Ticket> kitchen() {
+        return orders.findByDueTime(List.of(OrderStatus.PLACED, OrderStatus.PREPARING, OrderStatus.READY), Instant.now().minus(Duration.ofDays(1))).stream().map(KitchenController.Ticket::of).toList();
+    }
+
+    /** The three steps of the kitchen, forwards or back. Cancelling and delivering move money and points: only for the admin. */
+    @Transactional
+    public void moveInKitchen(String code, OrderStatus next, UUID actor) {
+        var steps = List.of(OrderStatus.PREPARING, OrderStatus.READY, OrderStatus.OUT);
+        var order = orders.lockByCodes(List.of(code)).stream().findFirst().orElseThrow(() -> ApiException.notFound("Some of those orders do not exist."));
+        if (!steps.contains(next) || order.getStatus() == OrderStatus.DELIVERED) {
+            throw ApiException.conflict("Only an admin can do that with order " + code + ".");
+        }
+        changeStatus(List.of(code), next, actor);
     }
 
     @Transactional
@@ -92,11 +106,8 @@ public class AdminOrderService {
         if (found.size() != codes.stream().distinct().count()) {
             throw ApiException.notFound("Some of those orders do not exist.");
         }
-        var changed = new ArrayList<String>();
+        var changed = new TreeMap<OrderStatus, List<String>>(); // by the status they had
         var done = new ArrayList<CustomerOrder>();
-        var restock = new TreeMap<String, Integer>();
-        var freed = new ArrayList<Instant>();
-        var couponUses = new ArrayList<String>();
         for (CustomerOrder order : found) {
             if (order.getStatus() == next) {
                 continue;
@@ -105,46 +116,35 @@ public class AdminOrderService {
                 throw ApiException.conflict("Order " + order.getCode() + " is " + order.getStatus().label().toLowerCase(Locale.ROOT)
                         + " and cannot be changed to " + next.label().toLowerCase(Locale.ROOT) + ".");
             }
+            changed.computeIfAbsent(order.getStatus(), s -> new ArrayList<>()).add(order.getCode());
             order.changeStatus(next);
-            changed.add(order.getCode());
             done.add(order);
             notifications.add(order.getUserId(), order.getCode(), next.name().toLowerCase(Locale.ROOT));
-            if (next == OrderStatus.CANCELLED && !order.isSample()) {
-                if (order.getCouponCode() != null) {
-                    couponUses.add(order.getCouponCode());
-                }
-                if (order.getSlotStart() != null) {
-                    freed.add(order.getSlotStart());
-                }
-                for (OrderItem item : order.getItems()) {
-                    var ids = item.getFlavourId() == null ? item.getScoops() : List.of(item.getFlavourId());
-                    ids.forEach(id -> restock.merge(id, item.getQty(), Integer::sum));
-                }
-            }
         }
-        // one user after another in a fixed order, so two admins cannot deadlock
-        done.stream().filter(o -> o.getUserId() != null).sorted(Comparator.comparing(CustomerOrder::getUserId)).forEach(o -> {
-            if (next == OrderStatus.DELIVERED) {
-                points.earn(o.getUserId(), o.getId(), o.getSubtotal() - o.getDiscount() - o.getPointsUsed());
-            } else if (next == OrderStatus.CANCELLED) {
-                points.cancel(o.getUserId(), o.getId(), o.getPointsUsed());
-            }
-        });
-        slots.release(freed);
-        coupons.giveBack(couponUses);
-        stock.putBack(restock);
-        if (!changed.isEmpty()) {
-            activity.log(actor, "Marked " + String.join(", ", changed) + " as " + next.label());
+        if (next == OrderStatus.CANCELLED) {
+            giveBack.all(done);
+        } else if (next == OrderStatus.DELIVERED) {
+            // one user after another in a fixed order, so two admins cannot deadlock
+            done.stream().filter(o -> o.getUserId() != null).sorted(Comparator.comparing(CustomerOrder::getUserId))
+                    .forEach(o -> points.earn(o.getUserId(), o.getId(), o.getSubtotal() - o.getDiscount() - o.getPointsUsed()));
         }
-        return changed.size();
+        changed.forEach((old, names) -> activity.log(actor, ActivityKind.ORDERS, orderLine(names, old.label() + " → " + next.label())));
+        return done.size();
+    }
+
+    /** Up to 100 orders can change at once, but a line holds 500 characters: the change itself must not be cut off. */
+    static String orderLine(List<String> codes, String change) {
+        int most = 20;
+        String more = codes.size() > most ? " and " + (codes.size() - most) + " more" : "";
+        return String.join(", ", codes.subList(0, Math.min(most, codes.size()))) + more + ": " + change;
     }
 
     @Transactional(readOnly = true)
-    public String csv(String q, OrderStatus status, ZoneId zone) {
+    public String csv(String q, OrderStatus status, Filters.Days days, ZoneId zone) {
         var date = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(zone);
         var out = new StringBuilder("\uFEFF"); // tells Excel the file is UTF-8
         line(out, List.of("Order no.", "Date", "Customer", "Phone", "Items", "Total (INR)", "Status"));
-        orders.findAll(matching(q, status), PageRequest.of(0, EXPORT_LIMIT, NEWEST)).forEach(o -> line(out, List.of(
+        orders.findAll(matching(q, status, days), PageRequest.of(0, EXPORT_LIMIT, NEWEST)).forEach(o -> line(out, List.of(
                 o.getCode(), date.format(o.getPlacedAt()), o.getCustomerName(), o.getPhone(),
                 o.getItems().stream().map(i -> i.getQty() + "x " + i.getName()).collect(Collectors.joining("; ")),
                 String.valueOf(o.getTotal()), o.getStatus().label())));
@@ -186,6 +186,7 @@ public class AdminOrderService {
             throw ApiException.conflict("Sample orders are only for trying the shop on your own computer.");
         }
         var menu = stock.prices(SAMPLE_BASKETS.stream().flatMap(List::stream).flatMap(p -> p.flavours().stream()).distinct().toList());
+        var prices = shop.current().prices();
         ZonedDateTime now = ZonedDateTime.now(SHOP_ZONE);
         OrderStatus[] live = {OrderStatus.PLACED, OrderStatus.PREPARING, OrderStatus.READY, OrderStatus.OUT};
         for (int i = 0; i < 24; i++) {
@@ -193,27 +194,27 @@ public class AdminOrderService {
             Instant placedAt = today ? now.minusMinutes(4 + 11L * i).toInstant()
                     : now.toLocalDate().minusDays(1 + i % 6).atTime(12 + i * 5 % 10, i * 7 % 60).atZone(SHOP_ZONE).toInstant();
             OrderStatus status = today ? live[i] : i % 11 == 5 ? OrderStatus.CANCELLED : OrderStatus.DELIVERED;
-            List<OrderItem> items = SAMPLE_BASKETS.get(i % SAMPLE_BASKETS.size()).stream().map(p -> sampleItem(p, menu)).toList();
+            List<OrderItem> items = SAMPLE_BASKETS.get(i % SAMPLE_BASKETS.size()).stream().map(p -> sampleItem(p, menu, prices)).toList();
             int subtotal = items.stream().mapToInt(item -> item.getUnitPrice() * item.getQty()).sum();
             orders.save(new CustomerOrder(OrderService.newCode(), null, UUID.randomUUID(), "sample", SAMPLE_NAMES[i % SAMPLE_NAMES.length],
-                    "9876543210", "12 Sample Street, Demo Town", "560001", Pricing.totals(subtotal, 0), null,
+                    "9876543210", "12 Sample Street, Demo Town", "560001", Pricing.totals(prices, subtotal, 0), null,
                     status, true, placedAt, null, i == 1 ? SAMPLE_GIFT : null, items));
         }
-        activity.log(actor, "Added 24 sample orders");
+        activity.log(actor, ActivityKind.ORDERS, "Added 24 sample orders");
     }
 
-    private static OrderItem sampleItem(Pick p, Map<String, StockService.Sellable> menu) {
+    private static OrderItem sampleItem(Pick p, Map<String, StockService.Sellable> menu, Prices prices) {
         boolean sundae = p.flavours().size() > 1;
         var first = menu.get(p.flavours().getFirst());
         int base = sundae ? Pricing.sundaeBase(p.flavours().stream().map(id -> menu.get(id).price()).toList()) : first.price();
         return new OrderItem(sundae ? null : first.id(), sundae ? "Custom Sundae" : first.name(),
-                Pricing.unitPrice(base, Pricing.SIZES.get(p.size()), p.toppings().size()), p.size(), p.toppings(),
+                Pricing.unitPrice(prices, base, p.size(), p.toppings().size()), p.size(), p.toppings(),
                 sundae ? p.flavours() : List.of(), p.vessel(), p.qty());
     }
 
     @Transactional
     public void removeSamples(UUID actor) {
         orders.deleteBySampleTrue();
-        activity.log(actor, "Removed sample orders");
+        activity.log(actor, ActivityKind.ORDERS, "Removed sample orders");
     }
 }

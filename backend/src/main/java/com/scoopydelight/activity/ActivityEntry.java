@@ -1,6 +1,8 @@
 package com.scoopydelight.activity;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -18,19 +20,17 @@ public class ActivityEntry {
     private UUID actorId;
     private String actorName;
     private String message;
+    @Enumerated(EnumType.STRING)
+    private ActivityKind kind;
 
     protected ActivityEntry() {
     }
 
-    ActivityEntry(UUID actorId, String actorName, String message) {
+    ActivityEntry(UUID actorId, String actorName, ActivityKind kind, String message) {
         this.at = Instant.now();
         this.actorId = actorId;
         this.actorName = actorName;
+        this.kind = kind;
         this.message = message;
     }
-
-    public Long getId() { return id; }
-    public Instant getAt() { return at; }
-    public String getActorName() { return actorName; }
-    public String getMessage() { return message; }
 }

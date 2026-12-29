@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useAnimationControls } from 'framer-motion'
-import { FLAVOURS } from '../data/flavours'
+import { FLAVOURS, getFlavour } from '../data/flavours'
 import { useSeason } from '../context/SeasonContext'
 import { useSound } from '../context/SoundContext'
 import { useT } from '../context/LanguageContext'
@@ -44,7 +44,7 @@ function Scoop({ i, color, onPick, controls }) {
 
 /** The home page's one showpiece: scoops drop in once on load, then each can be swapped for another flavour. A cone in real 3D takes over when the device can show it. */
 export default function HeroCone() {
-  const [picks, setPicks] = useState(START)
+  const [picks, setPicks] = useState(() => START.map((id, i) => (getFlavour(id).hidden ? FLAVOURS[i]?.id ?? id : id)))
   const [note, setNote] = useState('')
   const { t, tr } = useT()
   const { season } = useSeason()
@@ -55,12 +55,13 @@ export default function HeroCone() {
   const c2 = useAnimationControls()
   const controls = [c0, c1, c2]
 
-  const colorOf = (id) => FLAVOURS[flavourIdx(id)].color
-  const nameOf = (id) => tr(FLAVOURS[flavourIdx(id)].name)
+  const colorOf = (id) => getFlavour(id).color
+  const nameOf = (id) => tr(getFlavour(id).name)
   const placeOf = (i) => t(`cone.${POSITIONS[i]}`, POSITIONS[i])
 
   const pick = (i) => {
     const next = FLAVOURS[(flavourIdx(picks[i]) + 1) % FLAVOURS.length]
+    if (!next) return
     setPicks((p) => p.map((id, j) => (j === i ? next.id : id)))
     setNote(t('cone.now', '{place} scoop is now {name}', { place: placeOf(i), name: tr(next.name) }))
     play('pop')

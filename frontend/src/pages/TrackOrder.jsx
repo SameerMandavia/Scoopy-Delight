@@ -4,7 +4,7 @@ import { Container } from 'react-bootstrap'
 import { motion } from 'framer-motion'
 import { FaCheck } from 'react-icons/fa'
 import { useSeason } from '../context/SeasonContext'
-import { itemDetails, stageAt, STAGES, toOrder } from '../utils/orders'
+import { guestKey, itemDetails, stageAt, STAGES, toOrder } from '../utils/orders'
 import { useAuth } from '../context/AuthContext'
 import useApi from '../hooks/useApi'
 import LoadError from '../components/LoadError'
@@ -15,6 +15,7 @@ import { sundaeImage } from '../utils/sundaeImage'
 import SundaeCone from '../components/SundaeCone'
 import { getFlavour } from '../data/flavours'
 import ShareButton from '../components/ShareButton'
+import CancelOrder from '../components/CancelOrder'
 import RateOrder from '../components/RateOrder'
 import { useT } from '../context/LanguageContext'
 import { useSound } from '../context/SoundContext'
@@ -64,7 +65,7 @@ function OrderCone({ item: it, step }) {
 
 export default function TrackOrder() {
   const { id } = useParams()
-  const { ready } = useAuth() // wait, so your own order comes back with its address
+  const { ready, isAdmin } = useAuth() // wait, so your own order comes back with its address
   const { data, error, loading, reload } = useApi(id && ready ? `/orders/${encodeURIComponent(id)}` : null, { every: 5000 })
   const order = data ? toOrder(data) : null
   const [pick, setPick] = useState(0) // which item is shown big
@@ -97,12 +98,14 @@ export default function TrackOrder() {
   if (error) return <Container className="py-5" style={{ maxWidth: 520 }}><LoadError error={error} onRetry={reload} /></Container>
   if (!ready || loading || !order) return <TrackSkeleton />
 
+  const mine = !isAdmin && (!!order.userId || !!guestKey(order.id)) // the server names the account only to its owner
   if (state.cancelled) {
+    const own = order.cancelledByCustomer && mine
     return (
       <Container className="py-5" style={{ maxWidth: 560 }}>
         <h1 className="display-6">{t('track.order', 'Order {code}', { code: order.id })}</h1>
-        <p className="panel" role="status">{t('track.cancelled', 'This order was cancelled by the shop. Please contact us if you have questions.')}</p>
-        <Link to="/contact" className="btn btn-scoop">{t('contact.title', 'Contact us')}</Link>
+        <p className="panel" role="status">{own ? t('track.cancelledYou', 'You cancelled this order. There is nothing to pay.') : order.cancelledByCustomer ? t('track.cancelledThey', 'The person who ordered cancelled this order.') : t('track.cancelled', 'This order was cancelled by the shop. Please contact us if you have questions.')}</p>
+        {order.cancelledByCustomer ? <Link to="/menu" className="btn btn-scoop">{t('cart.browse', 'Browse the menu')}</Link> : <Link to="/contact" className="btn btn-scoop">{t('contact.title', 'Contact us')}</Link>}
       </Container>
     )
   }
@@ -150,6 +153,7 @@ export default function TrackOrder() {
         <p className="text-soft mb-0">{order.address ? t('track.to', 'Delivering to {address} ({pin}).', order) : t('track.toPin', 'Delivering to PIN {pin}. Log in to the account that ordered to see the full address.', order)}</p>
       </div>
       <div className="mt-4 d-flex gap-2 flex-wrap">{!state.done && !received && <ShareButton text={order.gift ? t('share.gift', 'I sent you ice cream from Scoopy Delight! See where it is:') : t('share.order', 'Our ice cream from Scoopy Delight is coming! See where it is:')} path={`/track/${order.id}`} />}<Link to="/menu" className="btn btn-outline-scoop">{t('co.more', 'Order more')}</Link><Link to="/track" className="btn btn-outline-scoop">{t('track.other', 'Track another order')}</Link></div>
+      {mine && order.status === 'placed' && <CancelOrder key={order.id} code={order.id} onDone={reload} />}
     </Container>
   )
 }

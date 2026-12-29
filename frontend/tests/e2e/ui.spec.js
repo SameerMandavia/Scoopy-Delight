@@ -1,10 +1,11 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import fs from 'node:fs'
-import { PASSWORD, adminToken, auth, call, code, email, newCustomer, order, place, rules } from './client.js'
-import { addFromMenu, asAdmin, asCustomer, expect, fillDelivery, flavour, isPhone, payButton, placed, test } from './ui.js'
+import { PASSWORD, address, adminToken, auth, call, code, email, newCustomer, order, place, rules } from './client.js'
+import { addFromMenu, asAdmin, asCustomer, asKitchen, expect, fillDelivery, flavour, isPhone, payButton, placed, test } from './ui.js'
 
 test.describe.configure({ mode: 'parallel' }) // every test makes its own customer, so they can run side by side
 const setStatus = async (c, status) => call('PATCH', '/api/admin/orders/status', { token: await adminToken(), body: { codes: [c], status } })
+const fullMenu = (cards) => expect.poll(() => cards.count()).toBeGreaterThanOrEqual(14) // another test may add a flavour for a moment
 const h1 = (page) => page.locator('main h1, #main h1, h1').first()
 
 // ---------- accounts ----------
@@ -91,10 +92,10 @@ test('language and dark mode stay after a reload', async ({ page }) => {
 
 // ---------- menu ----------
 test('menu: search, filter, sort, nothing found', async ({ page }) => {
-  await page.goto('/menu'); const cards = page.locator('.fl-card'); await expect(cards).toHaveCount(14)
+  await page.goto('/menu'); const cards = page.locator('.fl-card'); await fullMenu(cards)
   await page.locator('#search').fill('kulfi'); await expect(cards).toHaveCount(2)
   await page.locator('#search').fill('zzzz'); await expect(page.getByText('No flavours found')).toBeVisible()
-  await page.getByRole('button', { name: 'Clear filters' }).first().click(); await expect(cards).toHaveCount(14)
+  await page.getByRole('button', { name: 'Clear filters' }).first().click(); await fullMenu(cards)
   await page.getByRole('group', { name: 'Filter by category' }).getByRole('button').nth(1).click()
   await expect.poll(() => cards.count()).toBeLessThan(14)
   await page.getByRole('group', { name: 'Filter by category' }).getByRole('button').first().click()
@@ -115,12 +116,12 @@ test('flavour page: size and toppings change the price, add to cart', async ({ p
 test('server down: the known menu stays, other pages offer Try again', async ({ page, watch }) => {
   watch.allow(/503/); await asCustomer(page)
   await page.route('**/api/{flavours,orders/mine*}', (r) => r.fulfill({ status: 503, body: '{}' }))
-  await page.goto('/menu'); await expect(page.locator('.fl-card')).toHaveCount(14)
+  await page.goto('/menu'); await fullMenu(page.locator('.fl-card'))
   await page.goto('/account'); const again = page.getByRole('button', { name: 'Try again' }).first(); await expect(again).toBeVisible()
   await page.unroute('**/api/{flavours,orders/mine*}'); await again.click(); await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
 })
 test('the code advertised in the banner works', async ({ page }) => {
-  await page.goto('/menu'); await expect(page.locator('.fl-card')).toHaveCount(14); let found; await expect.poll(async () => (found = (await page.locator('body').innerText()).match(/code\s+([A-Z]+\d+)/)), { timeout: 4000 }).toBeTruthy().catch(() => {})
+  await page.goto('/menu'); await fullMenu(page.locator('.fl-card')); let found; await expect.poll(async () => (found = (await page.locator('body').innerText()).match(/code\s+([A-Z]+\d+)/)), { timeout: 4000 }).toBeTruthy().catch(() => {})
   test.skip(!found, 'no offer banner today'); expect((await call('GET', `/api/coupons/${found[1]}`)).status, found[1]).toBe(200)
 })
 test('only customers’ reviews are shown, and no rating without one', async ({ page }) => {
@@ -161,9 +162,9 @@ test.describe('offline', () => {
   test.use({ serviceWorkers: 'allow' })
   test('the menu still opens without internet', async ({ page, context, watch }) => {
     watch.allow(/.*/)
-    await page.goto('/menu'); await expect(page.locator('.fl-card')).toHaveCount(14)
-    await page.evaluate(() => navigator.serviceWorker.ready); await page.reload(); await expect(page.locator('.fl-card')).toHaveCount(14); await page.waitForLoadState('networkidle')
-    await context.setOffline(true); await page.reload(); await expect(page.locator('.fl-card')).toHaveCount(14)
+    await page.goto('/menu'); await fullMenu(page.locator('.fl-card'))
+    await page.evaluate(() => navigator.serviceWorker.ready); await page.reload(); await fullMenu(page.locator('.fl-card')); await page.waitForLoadState('networkidle')
+    await context.setOffline(true); await page.reload(); await fullMenu(page.locator('.fl-card'))
   })
 })
 
@@ -334,12 +335,52 @@ test('contact form: errors, then thanks, and the admin gets the message', async 
   staff.once('dialog', (d) => d.accept()); await row.getByRole('button', { name: /^Delete/ }).click(); await expect(row).toHaveCount(0); await staff.context().close()
 })
 
+const area = (page, pins) => page.route('**/api/shop', async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), delivery: { pins } } }) }) // only for this browser
+test('checkout says at once when a PIN code is outside the delivery area', async ({ page }) => {
+  await area(page, ['560038']); const c = await asCustomer(page); await call('POST', '/api/me/addresses', { token: c.token, body: address({ pin: '110001' }) })
+  await addFromMenu(page, 'Vanilla Bean'); await page.goto('/checkout'); const no = page.getByText('Sorry, we do not deliver to PIN code 110001.')
+  await expect(no).toBeVisible(); await payButton(page).click(); await expect(page.locator('[name="saved-address"]').first()).toBeFocused()
+  await page.locator('[name="saved-address"]').last().check(); await fillDelivery(page); await expect(no).toHaveCount(0); await page.locator('#pin').fill('110001'); await expect(no).toBeVisible()
+  await payButton(page).click(); await expect(page.locator('#pin')).toBeFocused(); await page.locator('#pin').fill('560038'); await expect(no).toHaveCount(0); await payButton(page).click(); await placed(page)
+})
+test('a guest cancels an order; a friend with the link cannot', async ({ page, browser }) => {
+  await addFromMenu(page, 'Vanilla Bean'); await page.goto('/checkout'); await fillDelivery(page); await payButton(page).click(); const id = await placed(page)
+  const friend = await (await browser.newContext({ baseURL: process.env.E2E_URL, viewport: page.viewportSize() })).newPage(); await friend.goto(`/track/${id}`); await expect(friend.locator('.track-steps')).toBeVisible(); await expect(friend.getByRole('button', { name: 'Cancel order' })).toHaveCount(0)
+  await page.goto(`/track/${id}`); await page.getByRole('button', { name: 'Cancel order' }).click(); const keep = page.getByRole('button', { name: 'Keep my order' }); await expect(keep).toBeFocused(); await keep.click(); await expect(page.getByRole('button', { name: 'Cancel order' })).toBeFocused()
+  await page.getByRole('button', { name: 'Cancel order' }).click(); await page.getByRole('button', { name: 'Yes, cancel it' }).click(); await expect(page.getByText('You cancelled this order.')).toBeVisible()
+  await friend.reload(); await expect(friend.getByText('The person who ordered cancelled this order.')).toBeVisible(); await friend.context().close()
+  await page.waitForTimeout(500); await expect(page.getByText('cancelled by the shop')).toHaveCount(0)
+})
+test('a signed-in customer cancels; too late once the shop has started', async ({ page, watch, browser }) => {
+  watch.allow(/HTTP 409 POST .*\/cancel/)
+  const c = await asCustomer(page), one = (await place(order(), { token: c.token })).json.code, two = (await place(order(), { token: c.token })).json.code
+  await page.goto(`/track/${one}`); await page.getByRole('button', { name: 'Cancel order' }).click(); await page.getByRole('button', { name: 'Yes, cancel it' }).click(); await expect(page.getByText('You cancelled this order.')).toBeVisible()
+  await page.goto(`/track/${two}`); await page.getByRole('button', { name: 'Cancel order' }).click(); const token = await adminToken(); await page.route(`**/api/orders/${two}`, (r) => r.abort()) // the page has not heard yet
+  await call('PATCH', '/api/admin/orders/status', { token, body: { codes: [two], status: 'PREPARING' } }); await page.unroute(`**/api/orders/${two}`)
+  const yes = page.getByRole('button', { name: 'Yes, cancel it' }); if (await yes.isVisible()) await yes.click({ timeout: 2000 }).catch(() => {})
+  await expect(page.locator('h1')).toHaveText('Scooping'); await expect(page.getByRole('button', { name: 'Cancel order' })).toHaveCount(0)
+  const staff = await (await browser.newContext({ baseURL: process.env.E2E_URL })).newPage(); await asAdmin(staff); await staff.goto(`/admin?tab=orders&q=${one}`); await expect(staff.getByText('by the customer')).toBeVisible(); await staff.context().close()
+})
+
 // ---------- shop staff ----------
+test('admin: shop details reach the contact page and the footer', async ({ page, browser }) => { // only contact details: other tests use the prices and the hours
+  const token = await asAdmin(page), old = (await call('GET', '/api/shop')).json, address = `${code()} Rose Lane`
+  try {
+    await page.goto('/admin?tab=shop'); await page.locator('#phone').fill('call me'); await page.getByRole('button', { name: 'Save shop details' }).click(); await expect(page.locator('#phone-err')).toBeVisible(); await expect(page.locator('#phone')).toBeFocused()
+    await page.locator('#address').fill(address); await page.locator('#phone').fill('+91 80 1234 5678'); await page.locator('#instagram').fill('instagram.com/scoopy-test')
+    await page.getByRole('button', { name: 'Save shop details' }).click(); await expect(page.getByText('Shop details saved.')).toBeVisible(); await expect(page.locator('#instagram')).toHaveValue('https://instagram.com/scoopy-test')
+    await page.reload(); await expect(page.locator('#address')).toHaveValue(address)
+    const guest = await (await browser.newContext()).newPage(); await guest.goto('/contact'); await expect(guest.getByText(address)).toBeVisible()
+    await expect(guest.getByRole('link', { name: '+91 80 1234 5678' })).toHaveAttribute('href', 'tel:+918012345678'); await expect(guest.getByRole('link', { name: 'Instagram' })).toHaveAttribute('href', 'https://instagram.com/scoopy-test'); await guest.context().close()
+    await page.getByRole('checkbox', { name: 'Closed' }).first().check(); await expect(page.getByLabel('Monday – Friday: opens at')).toHaveCount(0)
+    await page.getByRole('checkbox', { name: 'Closed' }).first().uncheck(); await page.getByLabel('Monday – Friday: opens at').fill('11:00'); await page.getByLabel('Monday – Friday: closes at').fill('09:00'); await page.getByRole('button', { name: 'Save shop details' }).click(); await expect(page.locator('#weekday-err')).toBeVisible()
+  } finally { await call('PUT', '/api/admin/shop', { token, body: old }) }
+})
 test('admin: price, stock and sold out reach the customer', async ({ page, browser }, info) => {
   const [id, name] = { mobile: ['rose-kulfi', 'Rose Kulfi'], iphone: ['coconut-cloud', 'Coconut Cloud'] }[info.project.name] ?? ['kesar-pista-kulfi', 'Kesar Pista Kulfi'] // one each: the projects run side by side
   const token = await asAdmin(page), old = await flavour(id)
   try {
-    await page.goto('/admin?tab=menu'); const price = page.getByLabel(`Price for ${name}`), stock = page.getByLabel(`Stock for ${name}`)
+    await page.goto(`/admin?tab=menu&q=${encodeURIComponent(name)}`); const price = page.getByLabel(`Price for ${name}`), stock = page.getByLabel(`Stock for ${name}`)
     await price.fill('151'); await price.press('Enter'); await stock.fill('4'); await stock.press('Enter')
     await expect.poll(() => flavour(id)).toMatchObject({ price: 151, stock: 4 })
     await page.reload(); await expect(price).toHaveValue('151')
@@ -357,6 +398,28 @@ test('admin: find an order, change its status, export', async ({ page }) => {
   await expect.poll(async () => (await call('GET', `/api/orders/${o.code}`)).json.status).toBe('DELIVERED')
   await page.goto('/admin?tab=activity'); await expect(page.getByText(o.code).first()).toBeVisible()
 })
+test('admin: a coupon for one category, and what the customer sees', async ({ page, browser }) => {
+  await asAdmin(page); const c = code(); await page.goto('/admin?tab=coupons'); await page.getByRole('button', { name: 'New coupon' }).click()
+  await page.locator('#code').fill(c); await page.locator('#works-on').click(); await page.getByRole('option', { name: 'Some categories' }).click()
+  await page.getByRole('button', { name: 'Save coupon' }).click(); await expect(page.getByText('Choose at least one category.')).toBeVisible()
+  await page.getByRole('checkbox', { name: 'Kulfi' }).check(); await page.getByRole('button', { name: 'Save coupon' }).click(); await expect(page.getByRole('row', { name: new RegExp(c) })).toContainText('on Kulfi')
+  const guest = await (await browser.newContext({ baseURL: process.env.E2E_URL, viewport: page.viewportSize() })).newPage(); await addFromMenu(guest, 'Vanilla Bean'); await guest.goto('/cart')
+  await guest.locator('#coupon').fill(c); await guest.getByRole('button', { name: 'Apply' }).click(); await expect(guest.getByText('Works on: Kulfi')).toBeVisible(); await expect(guest.locator('#coupon-msg')).toHaveText('This coupon does not work for the items in your cart.')
+  await addFromMenu(guest, 'Rose Kulfi').catch(() => {}); await guest.goto('/cart'); await expect(guest.getByText('-₹13')).toBeVisible(); await expect(guest.locator('#coupon-msg')).toHaveText('')
+  await guest.goto('/checkout'); await fillDelivery(guest); await payButton(guest).click(); const id = await placed(guest); expect((await call('GET', `/api/orders/${id}`)).json.discount).toBe(13); await guest.context().close()
+  await page.getByRole('button', { name: `Edit ${c}` }).click(); await expect(page.getByRole('checkbox', { name: 'Kulfi' })).toBeChecked()
+})
+test('admin: delivery area and order emails', async ({ page }) => { // the area holds every PIN code the other tests use
+  const token = await asAdmin(page), old = (await call('GET', '/api/shop')).json; await page.goto('/admin?tab=shop')
+  try {
+    await page.locator('#pins').fill('560 038'); await page.getByRole('button', { name: 'Save shop details' }).click(); await expect(page.locator('#pins-err')).toContainText('560'); await expect(page.locator('#pins')).toBeFocused()
+    await page.locator('#pins').fill('560038\n560001 560038'); await expect(page.locator('#pins-hint')).toHaveText('2 PIN codes'); await page.getByRole('button', { name: 'Save shop details' }).click(); await expect(page.locator('#pins')).toHaveValue('560038, 560001')
+    expect((await place(order({ pin: '110001' }))).json.detail).toBe('Sorry, we do not deliver to PIN code 110001.')
+    await page.locator('#alertEmail').fill('nobody'); await page.getByRole('button', { name: 'Save email' }).click(); await expect(page.locator('#alertEmail-err')).toBeVisible()
+    await page.locator('#alertEmail').fill('shop@example.com'); await page.getByRole('button', { name: 'Save email' }).click(); await expect(page.getByText('New orders are sent to shop@example.com.')).toBeVisible()
+    await page.reload(); await expect(page.locator('#alertEmail')).toHaveValue('shop@example.com')
+  } finally { await call('PUT', '/api/admin/shop', { token, body: old }); await call('PUT', '/api/admin/order-alert', { token, body: { email: '' } }) }
+})
 test('admin: make a coupon, use it, switch it off', async ({ page }) => {
   await asAdmin(page); const c = code(); await page.goto('/admin?tab=coupons'); await page.getByRole('button', { name: 'New coupon' }).click()
   await page.getByRole('button', { name: 'Save coupon' }).click(); await expect(page.locator('.is-invalid').first()).toBeVisible()
@@ -364,12 +427,102 @@ test('admin: make a coupon, use it, switch it off', async ({ page }) => {
   expect((await place(order({ coupon: c }))).json.discount).toBe(27)
   await page.reload(); await page.getByRole('row', { name: new RegExp(c) }).getByRole('switch').click(); await expect.poll(async () => (await call('GET', `/api/coupons/${c}`)).status).toBe(400)
 })
+test('admin: the text of a coupon is saved, shown to customers and can be cleared', async ({ page, browser }) => {
+  const token = await asAdmin(page), c = code(); await page.goto('/admin?tab=coupons'); await page.getByRole('button', { name: 'New coupon' }).click()
+  await page.locator('#code').fill(c); await page.locator('#percent').fill('10'); await page.locator('#title').fill('Diwali offer'); await page.locator('#description').fill('10% off all kulfi'); await page.getByRole('button', { name: 'Save coupon' }).click()
+  await page.locator('#kq').fill(c); const row = page.getByRole('row', { name: new RegExp(c) }); await expect(row).toContainText('Diwali offer'); await expect(row).toContainText('10% off all kulfi')
+  const guest = await (await browser.newContext({ baseURL: process.env.E2E_URL, viewport: page.viewportSize(), serviceWorkers: 'block' })).newPage(); await addFromMenu(guest, 'Vanilla Bean'); await guest.goto('/cart')
+  await guest.locator('#coupon').fill(c); await guest.getByRole('button', { name: 'Apply' }).click(); const added = guest.locator('.bg-success-subtle'); await expect(added).toContainText('Diwali offer'); await expect(added).toContainText('10% off all kulfi'); await guest.context().close()
+  expect((await place(order({ coupon: c }))).json.discount).toBe(11) // the same as without text
+  await page.getByRole('button', { name: `Edit ${c}` }).click(); await page.locator('#title').fill(''); await page.locator('#description').fill(''); await page.getByRole('button', { name: 'Save coupon' }).click()
+  await expect(row).not.toContainText('Diwali offer'); expect((await call('GET', `/api/coupons/${c}`, { token })).json).toMatchObject({ title: '', description: '' })
+})
+/** On phones the filters are behind a button. */
+const openFilters = async (page) => { const b = page.locator('.tools-toggle'); if (await b.isVisible() && await b.getAttribute('aria-expanded') === 'false') await b.click() }
+test('admin: pages, rows, search and filters stay in the address', async ({ page }) => {
+  await asAdmin(page); const name = `Pages${crypto.randomUUID().slice(0, 8)}`; await Promise.all(Array.from({ length: 12 }, () => place(order({ customerName: name }))))
+  await page.goto('/admin?tab=orders'); await page.locator('#oq').fill(name); await expect(page.getByText('Showing 1–10 of 12')).toBeVisible()
+  const rows = page.getByRole('group', { name: 'Rows' }); await rows.getByRole('button', { name: '20' }).click(); await expect(page.getByText('Showing 1–12 of 12')).toBeVisible(); await expect(page).toHaveURL(/size=20/); await rows.getByRole('button', { name: '10' }).click(); await expect(page.getByText('Showing 1–10 of 12')).toBeVisible()
+  await page.getByRole('button', { name: 'Next' }).click(); await expect(page.getByText('Showing 11–12 of 12')).toBeVisible(); await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled(); await expect(page).toHaveURL(/page=2/)
+  await page.reload(); await expect(page.getByText('Showing 11–12 of 12')).toBeVisible(); await expect(page.locator('#oq')).toHaveValue(name)
+  await page.goBack(); await expect(page.getByText('Showing 1–10 of 12')).toBeVisible()
+  await openFilters(page); await page.locator('#f-status').click(); await page.getByRole('option', { name: 'Cancelled' }).click(); await expect(page.getByText('No orders match.')).toBeVisible()
+  await page.getByRole('button', { name: 'Clear filters' }).click(); await expect(page.locator('#oq')).toHaveValue(''); await expect(page.getByRole('button', { name: /^View details for order/ })).toHaveCount(10); expect(page.url()).not.toMatch(/q=|status=/)
+  await openFilters(page); await page.locator('#f-to').fill('2020-01-01'); await expect(page.getByText('No orders match.')).toBeVisible()
+  await page.goto(`/admin?tab=orders&q=${name}&page=99`); await expect(page.getByText('Showing 11–12 of 12')).toBeVisible()
+})
+test('admin: the old rows stay while the next ones load', async ({ page }) => {
+  await asAdmin(page); await Promise.all(Array.from({ length: 11 }, () => place(order())))
+  await page.goto('/admin?tab=orders'); await expect(page.locator('.at-orders tbody tr')).toHaveCount(10)
+  await page.route('**/api/admin/orders?**', async (r) => { await new Promise((ok) => setTimeout(ok, 700)); await r.continue().catch(() => {}) })
+  await page.evaluate(() => { window.gone = 0; const look = () => { if (!document.querySelector('.at-orders tbody tr') || document.querySelector('main .skeleton')) window.gone += 1; requestAnimationFrame(look) }; look() })
+  await page.getByRole('button', { name: 'Next' }).click(); await expect(page.locator('.list-rows')).toHaveClass(/is-stale/); await expect(page.locator('.list-rows')).not.toHaveClass(/is-stale/)
+  await page.getByRole('button', { name: 'Previous' }).click(); await page.waitForTimeout(900); expect(await page.evaluate(() => window.gone)).toBe(0); await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+test('admin: activity by day, by type and by person', async ({ page }) => {
+  const token = await asAdmin(page), c = code(); await call('POST', '/api/admin/coupons', { token, body: { code: c, rules: rules({ percent: 10 }) } }); await call('PUT', `/api/admin/coupons/${c}`, { token, body: rules({ percent: 15 }) })
+  await page.goto('/admin?tab=activity'); await page.locator('#aq').fill(c); await expect(page.locator('.act-list li')).toHaveCount(2); await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  await expect(page.locator('.act-list li').first()).toContainText(/10%.*15%/); await expect(page.locator('.act-list li').first()).toContainText('Coupons, by')
+  await openFilters(page); await page.locator('#f-kind').click(); await page.getByRole('option', { name: 'Menu' }).click(); await expect(page.getByText('No changes match.')).toBeVisible()
+  await page.locator('#f-kind').click(); await page.getByRole('option', { name: 'Coupons' }).click(); await expect(page.locator('.act-list li')).toHaveCount(2)
+  await page.locator('#f-actor').click(); await page.getByRole('option', { name: 'Shop Admin' }).click(); await expect(page).toHaveURL(/actor=/); await expect(page.locator('.act-list li').first()).toBeVisible()
+})
+test('admin: messages by open and done, customers by email', async ({ page }) => {
+  const token = await asAdmin(page), who = `Msg${Date.now()}`; expect((await call('POST', '/api/contact', { token, body: { name: who, email: 'msg@example.com', message: 'Is the kulfi eggless?' } })).status).toBeLessThan(300)
+  await page.goto('/admin?tab=messages'); await page.locator('#mq').fill(who); await expect(page.locator('li.panel')).toHaveCount(1); await page.getByRole('button', { name: 'Mark as done' }).click(); await expect(page.getByRole('button', { name: 'Open again' })).toBeVisible()
+  await openFilters(page); await page.locator('#f-done').click(); await page.getByRole('option', { name: 'Open' }).click(); await expect(page.getByText('No messages match.')).toBeVisible()
+  const c = await newCustomer(who); await page.goto('/admin?tab=customers'); await page.locator('#cq').fill(c.email); await expect(page.locator('.at-people tbody tr')).toHaveCount(1); await expect(page.locator('.at-people')).toContainText(who)
+})
+test('admin: the sidebar becomes icons and stays that way', async ({ page }) => {
+  test.skip(page.viewportSize().width < 992, 'phones have the bottom bar'); await asAdmin(page); await place(order()); await page.goto('/admin'); const side = page.locator('.staff-side'), width = () => side.evaluate((e) => e.offsetWidth)
+  const wide = await width(); await page.getByRole('button', { name: 'Collapse the sidebar' }).click(); await expect.poll(width).toBeLessThan(80); expect(wide).toBeGreaterThan(200)
+  await page.reload(); await expect.poll(width).toBeLessThan(80); await expect(side.getByRole('link', { name: /^Kitchen/ }).locator('.staff-count')).toBeVisible()
+  await side.getByRole('link', { name: /^Coupons/ }).hover(); await expect(page.locator('.staff-tip')).toHaveText('Coupons'); await page.mouse.move(700, 400); await expect(page.locator('.staff-tip')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Open the sidebar' }).focus(); await expect(page.getByRole('button', { name: 'Open the sidebar' })).toBeInViewport({ ratio: 1 }); await page.keyboard.press('Shift+Tab'); await expect(page.locator('.staff-tip')).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.locator('.staff-tip')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Open the sidebar' }).click(); await expect.poll(width).toBe(wide)
+})
+test('admin: ten rows by default, and pages on the menu too', async ({ page }) => {
+  await asAdmin(page); await Promise.all(Array.from({ length: 11 }, () => place(order())))
+  await page.goto('/admin?tab=orders'); await expect(page.locator('.at-orders tbody tr')).toHaveCount(10)
+  if (page.viewportSize().width >= 1200) expect((await page.locator('.at-orders').boundingBox()).height, 'ten orders are low enough for one screen').toBeLessThan(560)
+  await page.goto('/admin?tab=menu'); await expect(page.locator('.at-menu tbody tr')).toHaveCount(10); await page.getByRole('button', { name: 'Next' }).click(); await expect(page.locator('.at-menu tbody tr').nth(3)).toBeVisible(); await expect(page).toHaveURL(/page=2/)
+})
+test('admin: light and dark at the top of the page', async ({ page }) => {
+  await asAdmin(page); const theme = () => page.evaluate(() => document.documentElement.dataset.theme)
+  for (const to of ['/admin', '/admin?tab=shop', '/kitchen']) { await page.goto(to); const before = await theme(), b = page.getByRole('button', { name: /^Switch to (light|dark) mode$/ }); await expect(b).toHaveCount(1); const box = await b.boundingBox(); expect(box.y).toBeLessThan(90); expect(box.x).toBeGreaterThan(page.viewportSize().width * 0.8); await b.click(); await expect.poll(theme).not.toBe(before) }
+})
+test('admin: a reload shows no shop menu, footer or festival look', async ({ page }) => {
+  await asAdmin(page); await page.addInitScript(() => { window.seen = []; const look = () => { const s = document.documentElement?.dataset.season; if (document.querySelector('.footer, .sd-nav-wrap')) window.seen.push('shop'); if (s && s !== 'classic') window.seen.push(s); requestAnimationFrame(look) }; look() })
+  await page.goto('/admin'); await expect(page.locator('.latest')).toBeVisible(); expect(await page.evaluate(() => window.seen)).toEqual([])
+})
 test('admin: overview and customers show real numbers', async ({ page }) => {
   const token = await asAdmin(page), c = await newCustomer(`Cust ${Date.now()}`); await page.goto('/admin'); const today = page.getByRole('group', { name: 'Date range' }).getByRole('button', { name: 'Today' }); await today.click(); await expect(today).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText(/\d+ orders? in this range/)).toBeVisible(); expect((await call('GET', '/api/admin/customers', { token })).text).toContain(c.email)
   await page.goto('/admin?tab=customers'); await expect(page.getByText(c.email).first()).toBeVisible()
 })
-test('admin: shopping pages are closed for staff', async ({ page }) => { await asAdmin(page); await page.goto('/checkout'); await expect(h1(page)).toContainText('Admin accounts') })
+test('admin: every section opens from the menu, and the shop comes back', async ({ page }) => {
+  await asAdmin(page); await page.goto('/admin'); const small = page.viewportSize().width < 992
+  await expect(page.locator('.footer')).toHaveCount(0)
+  for (const title of ['Menu', 'Coupons', 'Shop details', 'Themes', 'Customers', 'Activity', 'Staff logins', 'Reports', 'Orders', 'Messages', 'Kitchen', 'Overview']) {
+    if (small) await page.getByRole('button', { name: /^More/ }).click()
+    const nav = (small ? page.getByRole('dialog') : page).getByRole('navigation', { name: 'Admin sections' })
+    await nav.getByRole('link', { name: new RegExp(`^${title}`) }).click(); await expect(h1(page)).toHaveText(title); await expect(page.getByRole('dialog')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${title} fits`).toBeLessThanOrEqual(0)
+  }
+  if (small) await page.getByRole('button', { name: /^More/ }).click()
+  await page.getByRole('link', { name: 'See the shop' }).click(); await expect(page).toHaveURL(/\/$/); await expect(page.locator('.footer')).toBeVisible()
+})
+test('admin: a theme preview is only for the admin, shows on the shop and can be stopped', async ({ page }) => {
+  await asAdmin(page); await page.goto('/admin?tab=themes'); const season = () => page.evaluate(() => document.documentElement.dataset.season); await expect.poll(season).toBe('classic')
+  await page.getByRole('radio', { name: 'Manual', exact: false }).first().click(); await page.getByRole('radiogroup', { name: 'Themes' }).getByRole('radio', { name: /holi/i }).click(); await expect.poll(season).toBe('holi')
+  await page.getByRole('link', { name: 'See it on the shop' }).click(); await expect(page.getByText('You are previewing Holi')).toBeVisible(); expect(await season()).toBe('holi')
+  await page.locator('.preview-notice').getByRole('button', { name: 'Stop preview' }).click(); await expect.poll(season).not.toBe('holi')
+})
+test('admin: an order on the overview opens in the list', async ({ page }) => {
+  await asAdmin(page); const o = (await place(order())).json; await page.goto('/admin'); await page.locator('.latest').getByRole('link', { name: o.code }).click()
+  await expect(page.locator('#oq')).toHaveValue(o.code); await expect(page.getByRole('button', { name: `View details for order ${o.code}` })).toBeVisible()
+})
+test('admin: shopping pages are closed for staff', async ({ page }) => { await asAdmin(page); await page.goto('/checkout'); await expect(h1(page)).toContainText('Staff accounts') })
 test('admin: a theme reaches every visitor, reset brings the calendar back', async ({ page, browser }) => {
   while (true) { try { fs.mkdirSync('results/theme.lock'); break } catch { await page.waitForTimeout(500) } } // the other screen size changes the same setting
   const token = await asAdmin(page)
@@ -390,4 +543,75 @@ for (const how of ['system setting', 'footer switch']) test(`pop-ups really clos
   if (!isPhone(page)) { await page.locator('.fl-card').nth(1).hover(); await page.locator('.qv-btn').nth(1).click(); await page.getByRole('button', { name: 'Close quick view' }).click(); await gone() }
   await page.locator('h1').click(); await page.keyboard.press('Control+k'); await page.locator('.search-dialog .btn-close').click(); await gone()
   await page.locator('.cart-btn').click(); await page.getByRole('button', { name: 'Close cart' }).click(); await gone()
+})
+
+// ---------- flavours, closing, kitchen logins, reports ----------
+test('admin: a new flavour with photo and allergies reaches the customer, can be edited and taken off', async ({ page, browser }) => {
+  const token = await asAdmin(page), name = `Test ${code()}`, answer = (group, value) => page.getByRole('group', { name: group, exact: true }).getByLabel(value, { exact: true }).check(); let id
+  await page.goto('/admin?tab=menu'); const photo = await page.screenshot()
+  try {
+    await page.getByRole('button', { name: 'New flavour' }).click(); await page.getByRole('button', { name: 'Add to the menu' }).click()
+    await expect(page.getByText('Answer yes or no.')).toHaveCount(3); await expect(page.locator('#name')).toBeFocused()
+    await page.locator('#name').fill(name); await page.locator('#nameHi').fill('परीक्षा'); await page.locator('#category').click(); await page.getByRole('option', { name: 'Classic' }).click()
+    await page.locator('#price').fill('149'); await page.locator('#description').fill('Strong coffee cream made for a test.'); await page.locator('#descriptionHi').fill('परीक्षा का फ़्लेवर')
+    await page.locator('input[type=file]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: photo }); await expect(page.getByAltText('The photo you chose')).toBeVisible()
+    await answer('Vegan', 'No'); await answer('Eggless', 'Yes'); await answer('Nut-free', 'No')
+    await page.getByRole('button', { name: 'Add to the menu' }).click(); await expect(page.getByText(`${name} is on the menu.`)).toBeVisible()
+    const made = (await call('GET', '/api/flavours')).json.items.find((f) => f.name === name); id = made.id
+    expect(made).toMatchObject({ price: 149, stock: 40, vegan: false, eggless: true, nutFree: false }); expect(made.image).toMatch(/^\/api\/photos\/.+\.jpg$/)
+
+    const shop = await (await browser.newContext()).newPage(); await shop.goto(`/menu/${id}`); await expect(h1(shop)).toHaveText(name)
+    await expect.poll(() => shop.locator(`img[src*="${made.image}"]`).first().evaluate((i) => i.naturalWidth)).toBeGreaterThan(100)
+
+    await page.goto(`/admin?tab=menu&q=${encodeURIComponent(name)}`); await page.getByRole('button', { name: `Edit ${name}` }).click(); await answer('Nut-free', 'Yes'); await page.getByRole('button', { name: 'Save flavour' }).click()
+    await expect(page.getByText(`${name} is saved.`)).toBeVisible(); expect(await flavour(id)).toMatchObject({ nutFree: true, image: made.image, price: 149 })
+    await page.getByRole('button', { name: `Edit ${name}` }).click(); await page.getByRole('button', { name: 'Take off the menu' }).click(); await expect(page.locator('.at-menu').getByText('Off the menu')).toBeVisible()
+    await shop.goto('/menu'); await expect(shop.locator('.fl-card').first()).toBeVisible(); await expect(shop.locator('.fl-card', { hasText: name })).toHaveCount(0); await shop.context().close()
+  } finally { if (id) await call('PATCH', `/api/admin/flavours/${id}`, { token, body: { hidden: true } }) }
+})
+/** The shop is closed only for this browser: other tests are ordering at the same time. api.spec.js closes it for real. */
+const closeFor = async (page, start = null) => {
+  const state = { closed: start, sent: [] }
+  await page.route('**/api/shop', async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), closed: state.closed } }) })
+  await page.route('**/api/admin/shop/closed', async (r) => {
+    const body = r.request().postDataJSON(); state.sent.push([r.request().method(), body])
+    state.closed = body && { message: body.message, until: body.until && new Date(`${body.until}+05:30`).toISOString() }
+    await (body ? r.fulfill({ json: state.closed }) : r.fulfill({ status: 204 }))
+  })
+  return state
+}
+test('admin: close the shop with a message and open it again', async ({ page }) => {
+  await asAdmin(page); const state = await closeFor(page); await page.goto('/admin?tab=shop')
+  await page.locator('#closedMessage').fill('Back tomorrow at 11'); await page.getByRole('button', { name: 'Close the shop' }).click(); await expect(page.getByText('Opens by itself on')).toBeVisible()
+  expect(state.sent[0]).toEqual(['PUT', { message: 'Back tomorrow at 11', until: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/) }])
+  await page.goto('/'); await expect(page.locator('.closed-notice')).toContainText('Back tomorrow at 11')
+  await page.goto('/admin?tab=shop'); await page.getByRole('button', { name: 'Open the shop now' }).click(); await expect(page.getByText('Follows the opening hours')).toBeVisible(); expect(state.sent.at(-1)[0]).toBe('DELETE')
+})
+test('closed shop: customers see it in English and Hindi, and cannot order', async ({ page }) => {
+  await closeFor(page, { message: 'Happy Diwali!', until: null }); await page.route('**/api/slots*', async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), openNow: false, slots: [] } }) })
+  await addFromMenu(page, 'Vanilla Bean'); await expect(page.locator('.closed-notice')).toContainText('We are closed right now.'); await expect(page.locator('.closed-notice')).toContainText('Happy Diwali!')
+  await page.goto('/checkout'); await expect(page.getByText('We take no orders right now')).toBeVisible(); await expect(payButton(page)).toBeDisabled()
+  await page.evaluate(() => localStorage.setItem('scoopy-delight:lang', 'hi')); await page.goto('/'); await expect(page.locator('.closed-notice')).not.toContainText('We are closed'); await expect(page.locator('.closed-notice')).toContainText(/[\u0900-\u097F]/)
+})
+test('kitchen login: only the kitchen opens, without names, and an order can be moved on', async ({ page }) => {
+  await asKitchen(page); const o = (await place(order({ customerName: 'Secret Person' }))).json; await page.goto('/kitchen')
+  const ticket = page.locator('.ticket', { hasText: o.code }); await expect(ticket).toBeVisible(); await expect(page.getByText('Secret Person')).toHaveCount(0); await expect(page.getByRole('link', { name: 'All orders' })).toHaveCount(0)
+  await ticket.getByRole('button', { name: /^Start/ }).click(); await expect(ticket.getByRole('button', { name: /^Ready/ })).toBeVisible()
+  for (const p of ['/admin', '/admin?tab=customers', '/menu', '/account']) { await page.goto(p); await expect(page, p).toHaveURL(/\/kitchen$/); await expect(h1(page)).toHaveText('Kitchen') }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+})
+test('admin: make a kitchen login, give it a new password, remove it', async ({ page }) => {
+  await asAdmin(page); const mail = email(), name = `Cook ${code()}`, tryLogin = async (password) => (await auth('login', { email: mail, password })).status; await page.goto('/admin?tab=staff')
+  await page.getByRole('button', { name: 'New kitchen login' }).click(); await page.locator('#name').fill(name); await page.locator('#email').fill(mail); await page.locator('#password').fill(PASSWORD); await page.getByRole('button', { name: 'Add login' }).click()
+  await expect(page.getByText(`${name} can log in now.`)).toBeVisible(); expect(await tryLogin(PASSWORD)).toBe(200)
+  const row = page.locator('.at-staff tr', { hasText: mail }); await expect(row).toContainText('Kitchen only')
+  await row.getByRole('button', { name: /^New password/ }).click(); await page.locator('#password').fill('Another123'); await page.getByRole('button', { name: 'Save password' }).click(); await expect(page.getByText(`${name} has a new password`)).toBeVisible(); expect(await tryLogin('Another123')).toBe(200)
+  page.once('dialog', (d) => d.accept()); await row.getByRole('button', { name: /^Remove/ }).click(); await expect(row).toHaveCount(0); expect(await tryLogin('Another123')).toBe(401)
+})
+test('admin: reports show hours, repeat customers and coupons', async ({ page }) => {
+  const token = await asAdmin(page), c = code(), phone = `97${String(Date.now()).slice(-8)}`; await call('POST', '/api/admin/coupons', { token, body: { code: c, rules: rules({ percent: 10 }) } })
+  await place(order({ phone, coupon: c })); await place(order({ phone })); await page.goto('/admin?tab=reports')
+  for (const name of ['Best hours', 'Best days', 'What each coupon brought in', 'Customers who come back']) await expect(page.getByRole('heading', { name })).toBeVisible()
+  const box = page.locator('section', { has: page.getByRole('heading', { name: 'What each coupon brought in' }) }), all = box.getByRole('button', { name: /^Show all/ }); if (await all.count()) await all.click()
+  await expect(box.locator('tr', { hasText: c }).locator('td').first()).toHaveText('1'); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })

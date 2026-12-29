@@ -32,8 +32,8 @@ class BirthdayController {
 
     @PutMapping
     BirthdayService.Birthday save(@RequestBody Date body, @AuthenticationPrincipal Jwt jwt) {
-        if (CurrentUser.isAdmin(jwt)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Admin accounts can’t place orders.");
+        if (CurrentUser.isStaff(jwt)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Staff accounts can’t place orders.");
         }
         return birthdays.save(CurrentUser.id(jwt), body.month(), body.day());
     }

@@ -1,5 +1,6 @@
 package com.scoopydelight.catalogue;
 
+import com.scoopydelight.catalogue.FlavourDtos.FlavourForm;
 import com.scoopydelight.catalogue.FlavourDtos.FlavourResponse;
 import com.scoopydelight.catalogue.FlavourDtos.FlavourUpdate;
 import com.scoopydelight.common.CurrentUser;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,6 +36,17 @@ class FlavourController {
     @PatchMapping("/api/admin/flavours/{id}")
     FlavourResponse update(@PathVariable String id, @Valid @RequestBody FlavourUpdate change, @AuthenticationPrincipal Jwt jwt) {
         return service.update(id, change, CurrentUser.id(jwt));
+    }
+
+    @PostMapping("/api/admin/flavours")
+    @ResponseStatus(HttpStatus.CREATED)
+    FlavourResponse add(@Valid @RequestBody FlavourForm form, @AuthenticationPrincipal Jwt jwt) {
+        return service.add(form, CurrentUser.id(jwt));
+    }
+
+    @PutMapping("/api/admin/flavours/{id}")
+    FlavourResponse edit(@PathVariable String id, @Valid @RequestBody FlavourForm form, @AuthenticationPrincipal Jwt jwt) {
+        return service.edit(id, form, CurrentUser.id(jwt));
     }
 
     @PostMapping("/api/admin/flavours/reset")

@@ -35,7 +35,7 @@ const currentOrders = async () => {
 
 /** Watches your orders and turns every status change into a notification (plus a toast). Customers and guests only. */
 export function NotificationProvider({ children }) {
-  const { user, isAdmin, ready } = useAuth()
+  const { user, isAdmin, isKitchen, ready } = useAuth()
   const { show } = useToast()
   const { t } = useT()
   const say = useRef(t) // a ref, so changing the language does not restart the polling
@@ -50,7 +50,7 @@ export function NotificationProvider({ children }) {
 
   useEffect(() => {
     setRemote([])
-    if (isAdmin || !ready) return undefined
+    if (isAdmin || isKitchen || !ready) return undefined
     let live = true
     const tick = async () => {
       if (document.visibilityState !== 'visible') return
@@ -78,6 +78,7 @@ export function NotificationProvider({ children }) {
         const s = statusId(o)
         if (known[o.id] === s) return
         nextKnown[o.id] = s
+        if (o.cancelledByCustomer) return // they did it themselves
         // an order we have never seen: only announce it if it is brand new, otherwise just remember it
         if (known[o.id] === undefined && Date.now() - o.placedAt > 5 * 60 * 1000) return
         fresh.push({ id: `${o.id}-${s}`, orderId: o.id, status: s, at: Date.now(), read: false })
@@ -90,7 +91,7 @@ export function NotificationProvider({ children }) {
     const t = setInterval(tick, EVERY)
     window.addEventListener('sd:order', tick)
     return () => { live = false; clearInterval(t); window.removeEventListener('sd:order', tick) }
-  }, [user, isAdmin, ready, show, toasted])
+  }, [user, isAdmin, isKitchen, ready, show, toasted])
 
   const markAllRead = useCallback(() => {
     if (!user) return setState((c) => ({ ...c, list: c.list.map((n) => ({ ...n, read: true })) }))

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Navigate, Routes, Route, useLocation } from 'react-router-dom'
 import { AnimatePresence, MotionConfig } from 'framer-motion'
 import { CartProvider } from './context/CartContext'
 import { FlyProvider } from './context/FlyContext'
@@ -8,7 +8,7 @@ import { UIProvider } from './context/UIContext'
 import { LanguageProvider, useT } from './context/LanguageContext'
 import { NotificationProvider } from './context/NotificationContext'
 import SearchModal from './components/SearchModal'
-import { AuthProvider } from './context/AuthContext'
+import { AuthProvider, useAuth } from './context/AuthContext'
 import BottomNav from './components/BottomNav'
 import ErrorBoundary from './components/ErrorBoundary'
 import NoAdmin from './components/NoAdmin'
@@ -33,6 +33,12 @@ import ToastHost from './components/ToastHost'
 import CartDrawer from './components/CartDrawer'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
+import ClosedNotice from './components/ClosedNotice'
+import PreviewNotice from './components/PreviewNotice'
+import StaffNav, { KitchenBar, StaffNavEmpty } from './components/StaffNav'
+import { StaffLoading } from './components/StaffHead'
+import { isStaffPath } from './data/adminSections'
+import { StaffProvider, useStaff } from './context/StaffContext'
 import PageTransition from './components/PageTransition'
 import { PageSkeleton } from './components/Skeleton'
 import useScrollTop from './hooks/useScrollTop'
@@ -76,7 +82,7 @@ function AnimatedRoutes() {
   const page = (el) => <PageTransition>{el}</PageTransition>
   return (
     <AnimatePresence mode="wait">
-      <Routes location={location} key={location.pathname}>
+      <Routes location={location} key={isStaffPath(location.pathname) ? 'staff' : location.pathname}>
         <Route path="/" element={page(<Home />)} />
         <Route path="/menu" element={page(<Menu />)} />
         <Route path="/menu/:id" element={page(<ProductDetails />)} />
@@ -89,7 +95,7 @@ function AnimatedRoutes() {
         <Route path="/reset-password" element={page(<PasswordPage mode="reset" />)} />
         <Route path="/account" element={page(<RequireAuth><Account /></RequireAuth>)} />
         <Route path="/admin" element={page(<RequireAuth admin><Admin /></RequireAuth>)} />
-        <Route path="/kitchen" element={page(<RequireAuth admin><Kitchen /></RequireAuth>)} />
+        <Route path="/kitchen" element={page(<RequireAuth admin kitchen><Kitchen /></RequireAuth>)} />
         <Route path="/track" element={page(<TrackOrder />)} />
         <Route path="/track/:id" element={page(<TrackOrder />)} />
         <Route path="/wishlist" element={page(<Wishlist />)} />
@@ -98,6 +104,32 @@ function AnimatedRoutes() {
         <Route path="*" element={page(<NotFound />)} />
       </Routes>
     </AnimatePresence>
+  )
+}
+
+/** The shop, or for an admin on a staff page the staff layout. <main> keeps its place in the tree, so a page never starts over. */
+function Layout() {
+  const { staff, checking, slim } = useStaff()
+  const { isKitchen } = useAuth()
+  const { pathname } = useLocation()
+  const plain = staff || checking
+  const away = isKitchen && !['/kitchen', '/forgot-password', '/reset-password'].includes(pathname) // a kitchen login has this one page
+  return (
+    <>
+      {away && <Navigate to="/kitchen" replace />}
+      <div className={plain ? `staff ${isKitchen ? 'is-kitchen' : slim ? 'is-slim' : ''}` : undefined}>
+        {staff ? isKitchen ? <KitchenBar /> : <StaffNav /> : checking ? <StaffNavEmpty /> : <><PreviewNotice /><Navbar /><ClosedNotice /></>}
+        <main id="main" tabIndex={-1} style={{ minHeight: '70vh' }}>
+          <ErrorBoundaryRoute>
+            <Suspense fallback={isStaffPath(pathname) ? <StaffLoading /> : <PageSkeleton />}>
+              <AnimatedRoutes />
+            </Suspense>
+          </ErrorBoundaryRoute>
+        </main>
+      </div>
+      <RouteAnnouncer />
+      {!plain && <><Footer /><BottomNav /><SprinkleTrail /><ScoopChef /></>}
+    </>
   )
 }
 
@@ -120,27 +152,15 @@ export default function App() {
         <QuickViewProvider>
           <SkipLink />
           <MotionToggle variant="skip" />
-          <Navbar />
-          <main id="main" tabIndex={-1} style={{ minHeight: '70vh' }}>
-            <ErrorBoundaryRoute>
-              <Suspense fallback={<PageSkeleton />}>
-                <AnimatedRoutes />
-              </Suspense>
-            </ErrorBoundaryRoute>
-          </main>
-          <RouteAnnouncer />
-          <Footer />
-          <BottomNav />
+          <StaffProvider><Layout /></StaffProvider>
           <CartDrawer />
           <ToastHost />
           <NetworkStatus />
           <QuickViewModal />
           <SearchModal />
-          <SprinkleTrail />
           <SeasonFX />
           <ChristmasLights />
           <RainLayer />
-          <ScoopChef />
         </QuickViewProvider>
         </FlyProvider>
       </CartProvider>

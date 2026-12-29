@@ -19,7 +19,7 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (v) => { const r = await doLogin(v); if (r.ok) { setUser(r.user); setLeft(false) }; return r }, [])
   const signup = useCallback(async (v) => { const r = await doSignup(v); if (r.ok) { setUser(r.user); setLeft(false) }; return r }, [])
   const logout = useCallback(() => { setUser(null); setLeft(true); doLogout() }, [])
-  const value = useMemo(() => ({ user, ready, left: left && !user, isAdmin: user?.role === 'admin', login, signup, logout }), [user, ready, left, login, signup, logout])
+  const value = useMemo(() => ({ user, ready, left: left && !user, isAdmin: user?.role === 'admin', isKitchen: user?.role === 'kitchen', login, signup, logout }), [user, ready, left, login, signup, logout])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

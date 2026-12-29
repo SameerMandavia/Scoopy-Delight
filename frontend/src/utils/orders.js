@@ -13,6 +13,12 @@ export const STAGES = [
   { id: 'delivered', label: 'Delivered', text: 'Enjoy your scoops!', emoji: '🎉' },
 ]
 
+/** "29 Dec, 8:46 pm", for lists on the staff pages. */
+export const shortTime = (at) => new Date(at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', ...(new Date(at).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) })
+
+/** Every status an order can have, for the staff pages. */
+export const STATUS = [...STAGES.map(({ id, label }) => ({ id, label })), { id: 'cancelled', label: 'Cancelled' }]
+
 /** Server order -> the shape the screens use. */
 export const toOrder = (o) => ({
   id: o.code,
@@ -30,6 +36,7 @@ export const toOrder = (o) => ({
   coupon: o.coupon ?? null,
   slotStart: o.slotStart ?? null, // null = deliver now
   gift: o.gift ?? null, // { from, phone, message }; phone and message only for the sender and the shop
+  cancelledByCustomer: !!o.cancelledByCustomer, // false = the shop did it
   sample: !!o.sample,
   userId: o.userId ?? null,
   items: o.items,
@@ -86,7 +93,15 @@ const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(v
 
 const GUEST = 'scoopy-delight:guest-orders:v1'
 export const guestOrderCodes = () => { const v = read(GUEST, []); return Array.isArray(v) ? v : [] }
-export const rememberGuestOrder = (code) => write(GUEST, [code, ...guestOrderCodes().filter((c) => c !== code)].slice(0, 10))
+const KEYS = 'scoopy-delight:guest-keys:v1' // order number -> the key it was made with: proof that this browser ordered it
+const guestKeys = () => { const v = read(KEYS, {}); return v && typeof v === 'object' ? v : {} }
+export const guestKey = (code) => (Object.hasOwn(guestKeys(), code) ? guestKeys()[code] : null)
+export const rememberGuestOrder = (code, key) => {
+  const codes = [code, ...guestOrderCodes().filter((c) => c !== code)].slice(0, 10)
+  const keys = { ...guestKeys(), [code]: key }
+  write(GUEST, codes)
+  write(KEYS, Object.fromEntries(codes.filter((c) => keys[c]).map((c) => [c, keys[c]])))
+}
 
 const RATED = 'scoopy-delight:rated:v1'
 export const ratedFlavours = (code) => read(RATED, {})[code] ?? {}
@@ -94,5 +109,7 @@ export const saveRated = (code, rated) => write(RATED, { ...read(RATED, {}), [co
 
 export const placeOrder = async (body, idempotencyKey) =>
   toOrder(await api('/orders', { method: 'POST', body, headers: { 'Idempotency-Key': idempotencyKey } }))
+
+export const cancelOrder = async (code) => toOrder(await api(`/orders/${encodeURIComponent(code)}/cancel`, { method: 'POST', body: { key: guestKey(code) } }))
 
 export const trackOrder = async (code) => toOrder(await api(`/orders/${encodeURIComponent(code)}`))

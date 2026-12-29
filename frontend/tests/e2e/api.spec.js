@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
-import { ADMIN, LEAK, PASSWORD, address, adminToken, auth, call, code, email, newCustomer, order, place, rules } from './client.js'
+import { ADMIN, LEAK, PASSWORD, address, adminToken, auth, call, code, email, newCustomer, newKitchen, order, place, rules } from './client.js'
 
-let admin, asha, ravi
-test.beforeAll(async () => { admin = await adminToken(); asha = await newCustomer('Asha Rao'); ravi = await newCustomer('Ravi Kumar') })
+let admin, asha, ravi, kitchen
+test.beforeAll(async () => { admin = await adminToken(); asha = await newCustomer('Asha Rao'); ravi = await newCustomer('Ravi Kumar'); kitchen = await newKitchen() })
 
 const UNKNOWN = '00000000-0000-4000-8000-000000000000'
 const long = (n) => 'x'.repeat(n)
@@ -25,12 +25,16 @@ const CUSTOMER = [
 ]
 const ADMIN_ONLY = [
   ['GET', '/api/admin/activity'], ['POST', '/api/admin/activity', { message: 'x' }], ['GET', '/api/admin/reports/overview'], ['GET', '/api/admin/customers'], ['GET', '/api/admin/messages'], ['GET', '/api/admin/messages/open'],
-  ['PATCH', '/api/admin/flavours/mint-chip', { price: 1 }], ['POST', '/api/admin/flavours/reset'], ['GET', '/api/admin/coupons'], ['POST', '/api/admin/coupons', { code: 'HACK', rules: rules() }],
+  ['PATCH', '/api/admin/flavours/mint-chip', { price: 1 }], ['POST', '/api/admin/flavours/reset'], ['GET', '/api/admin/order-alert'], ['PUT', '/api/admin/order-alert', { email: 'a@example.com' }], ['GET', '/api/admin/coupons'], ['POST', '/api/admin/coupons', { code: 'HACK', rules: rules() }],
   ['PUT', '/api/admin/coupons/SCOOP10', rules()], ['GET', '/api/admin/orders'], ['PATCH', '/api/admin/orders/status', { codes: ['X'], status: 'DELIVERED' }], ['GET', '/api/admin/orders/export'],
-  ['POST', '/api/admin/sample-orders'], ['DELETE', '/api/admin/sample-orders'], ['PUT', '/api/admin/theme', { mode: 'auto', manual: 'classic', fallback: 'classic', schedule: [] }], ['DELETE', '/api/admin/theme'],
+  ['POST', '/api/admin/sample-orders'], ['DELETE', '/api/admin/sample-orders'], ['PUT', '/api/admin/theme', { mode: 'auto', manual: 'classic', fallback: 'classic', schedule: [] }], ['DELETE', '/api/admin/theme'], ['PUT', '/api/admin/shop', {}],
+  ['POST', '/api/admin/flavours', {}], ['PUT', '/api/admin/flavours/mint-chip', {}], ['PUT', '/api/admin/shop/closed', { message: 'x' }], ['DELETE', '/api/admin/shop/closed'], ['GET', '/api/admin/reports/details'],
+  ['GET', '/api/admin/staff'], ['POST', '/api/admin/staff', { name: 'Hacker', email: 'h@example.com', password: PASSWORD }], ['PUT', `/api/admin/staff/${UNKNOWN}/password`, { password: PASSWORD }], ['DELETE', `/api/admin/staff/${UNKNOWN}`],
 ]
-for (const [method, path, body] of [...CUSTOMER, ...ADMIN_ONLY]) test(`auth: guest gets 401 - ${method} ${path}`, async () => refused(await call(method, path, { body }), 401))
-for (const [method, path, body] of ADMIN_ONLY) test(`auth: customer gets 403 - ${method} ${path}`, async () => refused(await call(method, path, { body, token: asha.token }), 403))
+const KITCHEN = [['GET', '/api/admin/kitchen'], ['PATCH', '/api/admin/kitchen/SDXXXXXXXX', { status: 'READY' }]]
+for (const [method, path, body] of [...CUSTOMER, ...ADMIN_ONLY, ...KITCHEN]) test(`auth: guest gets 401 - ${method} ${path}`, async () => refused(await call(method, path, { body }), 401))
+for (const [method, path, body] of ADMIN_ONLY) test(`auth: kitchen login gets 403 - ${method} ${path}`, async () => refused(await call(method, path, { body, token: kitchen.token }), 403))
+for (const [method, path, body] of [...ADMIN_ONLY, ...KITCHEN]) test(`auth: customer gets 403 - ${method} ${path}`, async () => refused(await call(method, path, { body, token: asha.token }), 403))
 test('auth: a changed token is refused', async () => {
   const [h, p, s] = asha.token.split('.')
   const forged = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(p, 'base64url')), role: 'ADMIN' })).toString('base64url')
@@ -81,7 +85,7 @@ for (const [name, body] of Object.entries({ nothing: {}, 'wrong type': { email: 
 // ---------- menu ----------
 test('flavours: list has the expected shape', async () => {
   const r = await call('GET', '/api/flavours')
-  expect(r.status).toBe(200); expect(r.json.total).toBe(14)
+  expect(r.status).toBe(200); expect(r.json.items.filter((f) => !f.hidden).length).toBeGreaterThanOrEqual(14)
   for (const f of r.json.items) expect(f).toMatchObject({ id: expect.any(String), name: expect.any(String), price: expect.any(Number), stock: expect.any(Number), soldOut: expect.any(Boolean), image: expect.any(String) })
 })
 test('flavours: change price and stock, read back, reset', async () => {
@@ -191,6 +195,26 @@ for (const [name, body] of Object.entries({
 test('validation: order without or with a bad Idempotency-Key', async () => { badRequest(await call('POST', '/api/orders', { body: order() })); badRequest(await place(order(), { key: 'abc' })) })
 test('orders: price changed meanwhile', async () => refused(await place(order({ expectedTotal: 1 })), 409))
 test('orders: admins cannot buy', async () => refused(await place(order(), { token: admin }), 403))
+test('orders: only the person who ordered can cancel, and only once', async () => {
+  const cancel = (code, body, token) => call('POST', `/api/orders/${code}/cancel`, { body, token }), key = crypto.randomUUID()
+  const guest = (await place(order(), { key })).json.code
+  refused(await cancel(guest, {}), 403); refused(await cancel(guest, { key: crypto.randomUUID() }), 403); badRequest(await cancel(guest, { key: 'abc' }))
+  expect((await cancel(guest, { key })).json).toMatchObject({ status: 'CANCELLED', cancelledByCustomer: true }); expect((await cancel(guest, { key })).status).toBe(200)
+  const mine = (await place(order(), { token: asha.token, key })).json?.code // a used key is refused
+  expect(mine).toBeUndefined()
+  const own = (await place(order(), { token: asha.token })).json.code
+  refused(await cancel(own, {}), 403); expect((await cancel(own, {}, asha.token)).json.status).toBe('CANCELLED')
+  const started = (await place(order(), { token: asha.token })).json.code
+  await call('PATCH', '/api/admin/orders/status', { token: admin, body: { codes: [started], status: 'PREPARING' } }); refused(await cancel(started, {}, asha.token), 409)
+  refused(await cancel('SDNOTHERE', { key }), 404)
+})
+test('coupons: only for chosen categories or flavours', async () => {
+  const c = code(), make = (over) => call('POST', '/api/admin/coupons', { token: admin, body: { code: c, rules: rules(over) } })
+  badRequest(await make({ categories: ['Pizza'] })); badRequest(await make({ flavours: ['nope'] })); badRequest(await make({ categories: ['Kulfi'], flavours: ['mint-chip'] }))
+  expect((await make({ categories: ['Kulfi'] })).status).toBe(201)
+  badRequest(await place(order({ coupon: c })))
+  expect((await place(order({ coupon: c, items: [{ flavourId: 'mint-chip', size: 'small', qty: 1 }, { flavourId: 'rose-kulfi', size: 'small', qty: 1 }] }))).json).toMatchObject({ subtotal: 238, discount: 26 })
+})
 test('not found: unknown order', async () => refused(await call('GET', '/api/orders/SDNOTHERE'), 404))
 test('not found: order number with a NUL character', async () => { const r = await call('GET', '/api/orders/SD%00X'); expect(r.status, r.text).toBeLessThan(500) })
 
@@ -219,10 +243,10 @@ test('points: earn, spend once, get back', async () => {
 test('coupons: create, read, edit, limit, switch off', async () => {
   const c = code()
   expect((await call('POST', '/api/admin/coupons', { token: admin, body: { code: c.toLowerCase(), rules: rules({ usageLimit: 1, minOrder: 100 }) } })).status).toBe(201)
-  expect((await call('GET', `/api/coupons/${c}`)).json).toEqual({ code: c, percent: 20, minOrder: 100 })
+  expect((await call('GET', `/api/coupons/${c}`)).json).toEqual({ code: c, percent: 20, minOrder: 100, title: '', description: '', categories: [], flavours: [] })
   expect((await Promise.all([1, 2, 3].map(() => place(order({ coupon: c }))))).map((r) => r.status).sort()).toEqual([201, 409, 409])
   refused(await call('GET', `/api/coupons/${c}`), 409)
-  expect((await call('PUT', `/api/admin/coupons/${c}`, { token: admin, body: rules({ active: false }) })).json.find((x) => x.code === c)).toMatchObject({ active: false, used: 1 })
+  expect((await call('PUT', `/api/admin/coupons/${c}`, { token: admin, body: rules({ active: false }) })).json).toMatchObject({ active: false, used: 1 })
   badRequest(await call('GET', `/api/coupons/${c}`))
   refused(await call('PUT', '/api/admin/coupons/NOPE', { token: admin, body: rules() }), 404)
 })
@@ -308,4 +332,50 @@ test('protocol: security headers, and nobody guesses passwords quickly', async (
   const mail = email(), seen = []
   for (let i = 0; i < 6; i++) seen.push((await auth('login', { email: mail, password: 'Wrong1234' })).status)
   expect(seen).toEqual([401, 401, 401, 401, 401, 429])
+})
+
+// ---------- flavours, closing, kitchen logins, reports ----------
+const flavourForm = (over = {}) => ({ name: `Test ${code()}`, nameHi: 'परीक्षा', category: 'Classic', description: 'A flavour that a test has made.', descriptionHi: 'परीक्षा का फ़्लेवर', color: '#aabbcc', bestseller: false, vegan: false, eggless: true, nutFree: true, photo: null, price: 120, stock: 9, ...over })
+test('flavours: add, order, edit, take off the menu', async () => {
+  const made = await call('POST', '/api/admin/flavours', { token: admin, body: flavourForm() }); expect(made.status, made.text).toBeLessThan(300)
+  const id = made.json.id, buy = () => place(order({ items: [{ flavourId: id, size: 'small', qty: 1 }] }))
+  try {
+    expect((await buy()).status).toBe(201); expect(await stock(id)).toBe(8)
+    refused(await call('POST', '/api/admin/flavours', { token: admin, body: flavourForm({ name: made.json.name.toLowerCase() }) }), 409)
+    const edited = await call('PUT', `/api/admin/flavours/${id}`, { token: admin, body: flavourForm({ name: made.json.name, nutFree: false, price: 1, stock: 1 }) })
+    expect(edited.json).toMatchObject({ id, nutFree: false, price: 120, stock: 8 }) // price and stock are not part of this form
+  } finally { await call('PATCH', `/api/admin/flavours/${id}`, { token: admin, body: { hidden: true } }) }
+  expect((await buy()).status).toBeGreaterThanOrEqual(400); expect(await stock(id)).toBe(8)
+})
+for (const [name, over] of Object.entries({ 'no name': { name: ' ' }, 'unknown category': { category: 'Soup' }, 'allergy not answered': { nutFree: null }, 'vegan with egg': { vegan: true, eggless: false }, 'not a photo': { photo: 'aGVsbG8=' }, 'bad colour': { color: 'red' } })) test(`validation: new flavour - ${name}`, async () => badRequest(await call('POST', '/api/admin/flavours', { token: admin, body: flavourForm(over) })))
+test('closing: no orders and no times until the shop opens again', async () => {
+  try {
+    expect((await call('PUT', '/api/admin/shop/closed', { token: admin, body: { message: 'Back soon', until: null } })).status).toBe(200)
+    expect((await call('GET', '/api/shop')).json.closed).toMatchObject({ message: 'Back soon' })
+    const no = await place(order()); expect(no.status).toBeGreaterThanOrEqual(400); expect(no.status).toBeLessThan(500); expect(no.json.detail).toBeTruthy()
+  } finally { await call('DELETE', '/api/admin/shop/closed', { token: admin }) }
+  expect((await call('GET', '/api/shop')).json.closed ?? null).toBeNull(); expect((await place(order())).status).toBe(201)
+})
+test('validation: closing until a time that is over', async () => badRequest(await call('PUT', '/api/admin/shop/closed', { token: admin, body: { message: '', until: '2020-01-01T11:00' } })))
+test('kitchen login: sees the order without customer or price, moves it, and is out at once when removed', async () => {
+  const k = await newKitchen(), o = (await place(order({ customerName: 'Secret Person', phone: '9811122233' }))).json
+  const seen = await call('GET', '/api/admin/kitchen', { token: k.token }), mine = seen.json.find((x) => x.code === o.code)
+  expect(mine.items[0].name).toBeTruthy(); expect(seen.text).not.toMatch(/Secret Person|9811122233|Rose Lane|560038|"(?:price|total|phone|address|customerName)"/)
+  const move = (status) => call('PATCH', `/api/admin/kitchen/${o.code}`, { token: k.token, body: { status } })
+  expect((await move('PREPARING')).status).toBe(204); refused(await move('CANCELLED'), 409)
+  refused(await place(order(), { token: k.token }), 403)
+  expect((await call('DELETE', `/api/admin/staff/${k.id}`, { token: admin })).status).toBe(204)
+  refused(await call('GET', '/api/admin/kitchen', { token: k.token }), 401); refused(await auth('login', { email: k.email, password: PASSWORD }), 401)
+})
+test('kitchen login: an admin account cannot be changed or removed there', async () => {
+  const me = (await call('GET', '/api/admin/staff', { token: admin })).json.find((u) => u.role === 'ADMIN')
+  refused(await call('DELETE', `/api/admin/staff/${me.id}`, { token: admin }), 404); refused(await call('PUT', `/api/admin/staff/${me.id}/password`, { token: admin, body: { password: PASSWORD } }), 404)
+})
+test('reports: a coupon and a repeat customer are counted', async () => {
+  const read = async () => (await call('GET', '/api/admin/reports/details?zone=Asia/Kolkata', { token: admin })).json, c = code(), phone = `98${String(Date.now()).slice(-8)}`
+  await call('POST', '/api/admin/coupons', { token: admin, body: { code: c, rules: rules({ percent: 10 }) } })
+  expect((await place(order({ phone, coupon: c }))).status).toBe(201); const before = await read()
+  expect(before.coupons.find((x) => x.code === c)).toMatchObject({ orders: 1 })
+  expect((await place(order({ phone }))).status).toBe(201); const after = await read()
+  expect(after.loyalty.returning).toBeGreaterThan(before.loyalty.returning); expect(after.busy.length).toBeGreaterThan(0)
 })

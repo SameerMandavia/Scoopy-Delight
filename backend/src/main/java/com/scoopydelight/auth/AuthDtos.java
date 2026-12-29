@@ -48,6 +48,16 @@ public final class AuthDtos {
         }
     }
 
+    public record PasswordRequest(
+            @NotBlank(message = "Please choose a password.")
+            @Pattern(regexp = PASSWORD, message = "Use at least 8 characters with a letter and a number.") String password) {
+
+        @AssertTrue(message = "Password is too long.")
+        public boolean isPasswordShortEnough() {
+            return shortEnough(password);
+        }
+    }
+
     public record LoginRequest(
             @NotBlank(message = "Please enter your email.") @Size(max = 254) String email,
             @NotBlank(message = "Please enter your password.") @Size(max = 200) String password) {

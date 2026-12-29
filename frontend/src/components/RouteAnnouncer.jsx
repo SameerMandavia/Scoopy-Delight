@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useT } from '../context/LanguageContext'
+import { useCatalog } from '../context/CatalogContext'
 import { getFlavour } from '../data/flavours'
 
 const TITLES = {
@@ -9,8 +10,8 @@ const TITLES = {
 }
 
 const DESCS = {
-  '/': 'Handcrafted small-batch ice cream in 14 flavours: kulfi, sorbets and classics. Build your own sundae and get it delivered in about 30 minutes.',
-  '/menu': 'Browse all 14 Scoopy Delight flavours. Filter by category, vegan, eggless or nut-free, and pick your size and toppings.',
+  '/': 'Handcrafted small-batch ice cream: kulfi, sorbets and classics. Build your own sundae and get it delivered in about 30 minutes.',
+  '/menu': 'Browse all Scoopy Delight flavours. Filter by category, vegan, eggless or nut-free, and pick your size and toppings.',
   '/build': 'Build your own sundae: choose a size, mix up to three flavours and pile on the toppings.',
   '/about': 'The story behind Scoopy Delight: small batches, fresh ingredients and a lot of happy scoops.',
   '/contact': 'Contact Scoopy Delight, find our opening hours and send us a message.',
@@ -39,7 +40,7 @@ function updateMeta(pathname, title) {
 function titleFor(pathname) {
   if (TITLES[pathname]) return TITLES[pathname]
   if (pathname.startsWith('/track/')) return 'Order Tracking'
-  if (pathname.startsWith('/menu/')) return getFlavour(pathname.split('/')[2])?.name ?? 'Flavour not found'
+  if (pathname.startsWith('/menu/')) { const f = getFlavour(pathname.split('/')[2]); return f && !f.hidden ? f.name : 'Flavour not found' }
   return 'Page not found'
 }
 
@@ -53,15 +54,16 @@ export default function RouteAnnouncer() {
   const { t, tr } = useT()
   const [message, setMessage] = useState('')
   const first = useRef(true)
+  useCatalog() // the name of a new flavour arrives with the menu
+  const page = titleFor(pathname)
 
   useEffect(() => {
-    const title = titleFor(pathname)
-    updateMeta(pathname, title)
     if (first.current) { first.current = false; return }
-    setMessage(t('nav.loaded', '{page} page loaded', { page: tr(title) }))
+    setMessage(t('nav.loaded', '{page} page loaded', { page: tr(page) }))
     document.getElementById('main')?.focus({ preventScroll: true })
   }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { document.title = `${tr(titleFor(pathname))} | Scoopy Delight` }, [pathname, tr])
+  // before the page's own effects: an admin section may set a better title
+  useLayoutEffect(() => { document.title = `${tr(page)} | Scoopy Delight`; updateMeta(pathname, page) }, [pathname, page, tr])
 
   return <div className="visually-hidden" role="status" aria-live="polite">{message}</div>
 }

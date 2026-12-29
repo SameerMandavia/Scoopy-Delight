@@ -29,7 +29,7 @@ export default function CustomerReviews() {
                     {flavour && <SafeImage src={flavour.image} alt="" />}
                     <span>
                       <strong>{shortName(r.name)}</strong>
-                      {flavour && <Link to={`/menu/${flavour.id}`}>{tr(flavour.name)}</Link>}
+                      {flavour && !flavour.hidden && <Link to={`/menu/${flavour.id}`}>{tr(flavour.name)}</Link>}
                     </span>
                   </figcaption>
                 </figure>

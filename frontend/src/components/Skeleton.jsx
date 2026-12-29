@@ -38,10 +38,10 @@ export function AdminSkeleton({ tab = 'overview' }) {
     <div role="status" aria-busy="true" aria-label="Loading dashboard">
       {tab === 'overview' ? (
         <>
-          <div className="stat-grid mb-4">{[0, 1, 2, 3].map((i) => <div key={i} className="panel stat-card"><Bar w="50%" /><Bar w="70%" h={30} className="mt-2" /></div>)}</div>
-          <div className="row g-4">
-            <div className="col-lg-7"><div className="panel"><Bar w="40%" h={22} /><div className="bars">{[60, 30, 80, 55, 70, 40, 90].map((h, i) => <div key={i} className="bar-col"><div className="skeleton" style={{ width: '100%', maxWidth: 44, height: `${h}%`, borderRadius: '.6rem .6rem 0 0' }} /></div>)}</div></div></div>
-            <div className="col-lg-5"><div className="panel d-grid gap-2"><Bar w="45%" h={22} />{[0, 1, 2, 3].map((i) => <Bar key={i} />)}</div></div>
+          <div className="panel stats mb-4">{[0, 1, 2, 3].map((i) => <div key={i} className="stat"><Bar w="50%" /><Bar w="70%" h={30} className="mt-2" /></div>)}</div>
+          <div className="over-grid">
+            <div className="panel"><Bar w="40%" h={22} /><Bar h={220} className="mt-3" /></div>
+            <div className="panel d-grid gap-2"><Bar w="45%" h={22} />{[0, 1, 2, 3].map((i) => <Bar key={i} />)}</div>
           </div>
         </>
       ) : (

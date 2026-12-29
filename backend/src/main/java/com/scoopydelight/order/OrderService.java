@@ -11,6 +11,7 @@ import com.scoopydelight.order.OrderDtos.ItemRequest;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
 import com.scoopydelight.order.OrderDtos.PlaceOrderRequest;
 import com.scoopydelight.points.PointsService;
+import com.scoopydelight.shop.ShopSettings;
 import com.scoopydelight.slot.SlotService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -49,11 +50,18 @@ public class OrderService {
     private final Notifications notifications;
     private final SlotService slots;
     private final PointsService points;
+    private final ShopSettings shop;
+    private final GiveBack giveBack;
+    private final OrderAlert alert;
     private final ObjectMapper json;
     private final TransactionTemplate tx;
 
     OrderService(OrderRepository orders, CouponService coupons, StockService stock, ObjectMapper json,
-            PlatformTransactionManager txManager, Notifications notifications, SlotService slots, PointsService points) {
+            PlatformTransactionManager txManager, Notifications notifications, SlotService slots, PointsService points, ShopSettings shop,
+            GiveBack giveBack, OrderAlert alert) {
+        this.giveBack = giveBack;
+        this.alert = alert;
+        this.shop = shop;
         this.points = points;
         this.slots = slots;
         this.notifications = notifications;
@@ -82,12 +90,15 @@ public class OrderService {
         if (earlier.isPresent()) {
             return earlier.get();
         }
+        Placed placed;
         try {
-            return tx.execute(s -> new Placed(create(request, idempotencyKey, hash, userId), true));
+            placed = tx.execute(s -> new Placed(create(request, idempotencyKey, hash, userId), true));
         } catch (DataIntegrityViolationException | ApiException e) {
             // a twin request may have won: its order used the points or the last scoop, which is why this one failed
             return findEarlier(idempotencyKey, hash, userId).orElseThrow(() -> e);
         }
+        alert.placed(placed.order());
+        return placed;
     }
 
     private Optional<Placed> findEarlier(UUID key, String hash, UUID userId) {
@@ -104,6 +115,11 @@ public class OrderService {
         if (request.slotStart() == null) {
             slots.requireOpen();
         }
+        var settings = shop.current();
+        if (!settings.delivery().covers(request.pin())) {
+            throw ApiException.badRequest("Sorry, we do not deliver to PIN code " + request.pin() + ".");
+        }
+        var prices = settings.prices();
         var wanted = new LinkedHashSet<String>();
         for (ItemRequest item : request.items()) {
             if (Pricing.CUSTOM_SUNDAE.equals(item.flavourId())) {
@@ -116,10 +132,12 @@ public class OrderService {
 
         var items = new ArrayList<OrderItem>();
         var units = new TreeMap<String, Integer>();
+        var coupon = request.coupon() == null || request.coupon().isBlank() ? null : coupons.valid(request.coupon(), userId);
         int subtotal = 0;
+        int covered = 0; // the part the coupon is for
         for (ItemRequest item : request.items()) {
-            Pricing.Size size = Pricing.SIZES.get(item.size());
-            if (size == null) {
+            Integer needed = Pricing.SIZES.get(item.size());
+            if (needed == null) {
                 throw ApiException.badRequest("Unknown size: " + item.size());
             }
             List<String> toppings = orEmpty(item.toppings()).stream().distinct().sorted().toList();
@@ -128,8 +146,8 @@ public class OrderService {
             }
             boolean sundae = Pricing.CUSTOM_SUNDAE.equals(item.flavourId());
             List<String> scoops = sundae ? orEmpty(item.scoops()) : List.of();
-            if (sundae && scoops.size() != size.scoops()) {
-                throw ApiException.badRequest("A " + item.size() + " sundae needs " + size.scoops() + " scoop(s).");
+            if (sundae && scoops.size() != needed) {
+                throw ApiException.badRequest("A " + item.size() + " sundae needs " + needed + " scoop(s).");
             }
             String vessel = sundae && item.vessel() != null ? item.vessel() : OrderItem.CONE; // only the builder offers a cup
             List<String> used = sundae ? scoops : List.of(item.flavourId());
@@ -139,22 +157,24 @@ public class OrderService {
             used.forEach(id -> units.merge(id, item.qty(), Integer::sum));
             int base = sundae ? Pricing.sundaeBase(scoops.stream().map(id -> menu.get(id).price()).toList())
                     : menu.get(item.flavourId()).price();
-            int unit = Pricing.unitPrice(base, size, toppings.size());
+            int unit = Pricing.unitPrice(prices, base, item.size(), toppings.size());
             subtotal += unit * item.qty();
+            if (coupon != null && coupon.covers(used.stream().map(menu::get).toList())) {
+                covered += unit * item.qty();
+            }
             items.add(new OrderItem(sundae ? null : item.flavourId(), sundae ? "Custom Sundae" : menu.get(item.flavourId()).name(),
                     unit, item.size(), toppings, scoops, vessel, item.qty()));
         }
 
         String couponCode = null;
         int percent = 0;
-        if (request.coupon() != null && !request.coupon().isBlank()) {
-            var coupon = coupons.valid(request.coupon(), userId);
+        if (coupon != null) {
             couponCode = coupon.code();
-            percent = coupons.percentFor(coupon, subtotal);
+            percent = coupons.percentFor(coupon, subtotal, covered);
         }
-        int discount = Pricing.discount(subtotal, percent);
+        int discount = Pricing.discount(covered, percent);
         int pointsUsed = request.usePoints() ? points.usable(userId, subtotal - discount) : 0;
-        Pricing.Totals totals = Pricing.withPoints(subtotal, discount, pointsUsed);
+        Pricing.Totals totals = Pricing.withPoints(prices, subtotal, discount, pointsUsed);
         if (request.expectedTotal() != null && request.expectedTotal() != totals.total()) {
             throw ApiException.conflict("Prices changed: your total is now ₹" + totals.total() + ". Please check and order again.");
         }
@@ -187,6 +207,34 @@ public class OrderService {
                 .orElseThrow(() -> ApiException.notFound("We could not find that order."));
         boolean owner = userId != null && userId.equals(order.getUserId());
         return owner || admin ? OrderResponse.of(order) : OrderResponse.limited(order);
+    }
+
+    /**
+     * The customer changed their mind before the shop started. Account orders need the account; guest orders the key of the
+     * browser that ordered, because the order number alone is shared with friends.
+     */
+    public OrderResponse cancel(String code, UUID key, UUID userId) {
+        boolean[] now = {false};
+        OrderResponse result = tx.execute(s -> {
+            CustomerOrder order = orders.lockByCodes(List.of(code.trim().toUpperCase(Locale.ROOT))).stream().findFirst()
+                    .orElseThrow(() -> ApiException.notFound("We could not find that order."));
+            boolean theirs = order.getUserId() == null ? order.getIdempotencyKey().equals(key) : order.getUserId().equals(userId);
+            if (!theirs || order.isSample()) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "Only the person who ordered can cancel this order.");
+            }
+            if (order.getStatus() == OrderStatus.PLACED) {
+                order.cancelByCustomer();
+                giveBack.all(List.of(order));
+                now[0] = true;
+            } else if (order.getStatus() != OrderStatus.CANCELLED) { // a second tap finds it cancelled already, which is fine
+                throw ApiException.conflict("We have already started on this order, so it can no longer be cancelled here.");
+            }
+            return OrderResponse.of(order);
+        });
+        if (now[0]) {
+            alert.cancelled(result);
+        }
+        return result;
     }
 
     private static List<String> orEmpty(List<String> list) {
