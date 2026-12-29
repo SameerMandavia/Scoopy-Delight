@@ -48,10 +48,10 @@ class ExtrasTest extends IntegrationTest {
         mvc.perform(send(post(url), me, Map.of("rating", 6, "text", "short"))).andExpect(status().isBadRequest());
         mvc.perform(get(url).header("Authorization", me)).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].mine").value(true));
         mvc.perform(get(url)).andExpect(jsonPath("$.items[0].mine").value(false)).andExpect(jsonPath("$.items[0].userId").doesNotExist());
-        mvc.perform(get("/api/flavours")).andExpect(jsonPath("$.items[0].reviews").value(313)); // 312 seeded + 1
+        mvc.perform(get("/api/flavours")).andExpect(jsonPath("$.items[0].reviews").value(1)).andExpect(jsonPath("$.items[0].rating").value(1.0));
         mvc.perform(delete("/api/reviews/" + id).header("Authorization", customer("b@x.com"))).andExpect(status().isNotFound());
         mvc.perform(delete("/api/reviews/" + id).header("Authorization", me)).andExpect(status().isNoContent());
-        mvc.perform(get("/api/flavours")).andExpect(jsonPath("$.items[0].reviews").value(312));
+        mvc.perform(get("/api/flavours")).andExpect(jsonPath("$.items[0].reviews").value(0)).andExpect(jsonPath("$.items[0].rating").value(0.0));
     }
 
     @Test

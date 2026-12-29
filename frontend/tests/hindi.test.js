@@ -5,7 +5,6 @@ import { CATEGORIES } from '../src/data/categories'
 import { DIETS, FLAVOURS } from '../src/data/flavours'
 import { HI } from '../src/data/hi'
 import { toHindi } from '../src/data/hiText'
-import { getSampleReviews } from '../src/data/sampleReviews'
 import { SEASONS } from '../src/data/seasons'
 import { STAGES } from '../src/utils/orders'
 import { validateLogin, validateSignup } from '../src/utils/auth'
@@ -37,7 +36,7 @@ describe('Hindi', () => {
   it('keeps every {placeholder}', () => expect(calls.filter(({ key, en }) => holes(en).join() !== holes(HI[key] ?? '').join()).map((c) => c.key)).toEqual([]))
 
   it('covers the menu data', () => expect(missing([
-    ...FLAVOURS.flatMap((f) => [f.name, f.description]), ...TOPPINGS.map((x) => x.label), ...HOURS.map(([, h]) => h), ...getSampleReviews(FLAVOURS[0]).map((r) => r.when), ...SEASONS.flatMap((s) => Object.values(s.chef ?? {})),
+    ...FLAVOURS.flatMap((f) => [f.name, f.description]), ...TOPPINGS.map((x) => x.label), ...HOURS.map(([, h]) => h), ...SEASONS.flatMap((s) => Object.values(s.chef ?? {})),
   ])).toEqual([]))
   it('covers every form message', () => {
     const v = (over) => ({ name: '', email: '', password: '', confirm: '', phone: '', address: '', pin: '', message: '', ...over })
@@ -50,7 +49,7 @@ describe('Hindi', () => {
     const texts = [...java.matchAll(/(?:ApiException\.\w+\(|new ApiException\(HttpStatus\.\w+, |message = |forStatusAndDetail\([\w.]+, )"([^"]+)"(?= ?[),])/g)].map((m) => m[1])
     expect(texts.length).toBeGreaterThan(40)
     // only the admin pages (or the server's own start-up) can show these
-    const admin = /JWT_SECRET|BIRTHDAY_PERCENT|SLOT_CAPACITY|time zone|last day|page number|date is too far|unit must|orders do not exist|Discount must|[Mm]inimum order|Price |Stock |usage limit|for the code|Admin accounts/
+    const admin = /JWT_SECRET|BIRTHDAY_PERCENT|SLOT_CAPACITY|time zone|last day|page number|date is too far|unit must|orders do not exist|Discount must|[Mm]inimum order|Price |Stock |usage limit|for the code|Admin accounts|No such message|Sample orders/
     expect(missing(texts.filter((x) => !admin.test(x)))).toEqual([])
   })
   it('covers server messages with a number or a name in them', () => {

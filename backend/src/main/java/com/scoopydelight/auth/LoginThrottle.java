@@ -35,7 +35,7 @@ public class LoginThrottle {
     }
 
     /** Counts the attempt BEFORE the password check, so parallel guesses cannot slip through. */
-    void attempt(String email, String address) {
+    public void attempt(String email, String address) {
         long now = clock.millis();
         if (windows.size() > 10_000) {
             windows.values().removeIf(w -> now - w.start() >= WINDOW.toMillis());

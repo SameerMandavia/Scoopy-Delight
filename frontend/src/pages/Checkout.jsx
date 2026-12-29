@@ -117,7 +117,7 @@ export default function Checkout() {
           when: order.slotStart && <strong>{slotLabel(order.slotStart, locale)}</strong>,
         })}</p>
         {user && pointsEarned(order) > 0 && <p>{t('pts.soon', 'You get {n} scoop points when it is delivered.', { n: pointsEarned(order) })}</p>}
-        <p className="small text-soft">{t('co.demo', 'This is a demo - no real payment was taken.')}</p>
+        <p className="small text-soft">{order.gift ? t('co.payGift', 'We will call you about the payment.') : t('co.payLater', 'Please pay when your order arrives.')}</p>
         <div className="text-start mb-2"><Receipt order={order} /></div>
         <p className="small text-soft mb-4">{fill(t('co.pdf', '“Download invoice” opens your print window. Choose {pdf} to keep a copy.'), { pdf: <strong>Save as PDF</strong> })}</p>
         <div className="d-flex gap-2 justify-content-center flex-wrap">
@@ -228,7 +228,7 @@ export default function Checkout() {
             {gift && <GiftFields values={gift} errors={errors} onChange={changeGift} />}
             <DeliveryTime slots={times?.slots ?? NONE} openNow={openNow} value={slot} error={slotError} onChange={(v) => { setSlot(v); setSlotError('') }} />
             {usable > 0 && <label className="check-row mb-2"><input type="checkbox" className="form-check-input" checked={usePoints} onChange={(e) => setUsePoints(e.target.checked)} />{t('pts.use', 'Use {n} scoop points, save ₹{n}', { n: usable })}</label>}
-            <p className="small text-soft">{gift ? t('gift.pay', 'You pay, not your friend: our rider does not ask for money at the door (demo only - no real payment).') : t('co.pay', 'Payment: pay on delivery (demo only - no real payment).')}</p>
+            <p className="small text-soft">{gift ? t('gift.pay', 'You pay, not your friend: our rider does not ask for money at the door. We will call you about the payment.') : t('co.pay', 'Payment: pay on delivery.')}</p>
             {formError && <p ref={errRef} className="form-problem" role="alert">{formError}</p>}
             <StockStop blocked={blocked}> <Link to="/cart" className="alert-link">{t('cart.full', 'View full cart')}</Link></StockStop>
             <button ref={payRef} type="submit" className="btn btn-scoop btn-lg w-100 mt-3" disabled={busy || blocked}>{busy ? t('co.busy', 'Placing your order…') : `${t('co.place', 'Place order')} ${formatINR(totals.total)}`}</button>

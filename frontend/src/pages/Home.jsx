@@ -68,10 +68,7 @@ export default function Home() {
         </section>
       )}
 
-      <Container as="section" className="block" aria-labelledby="rev-title">
-        <div className="block-head"><h2 id="rev-title">{t('home.rev', 'What customers wrote')}</h2></div>
-        <CustomerReviews />
-      </Container>
+      <CustomerReviews />
     </>
   )
 }

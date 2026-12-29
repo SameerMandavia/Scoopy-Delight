@@ -4,6 +4,7 @@ import com.scoopydelight.activity.ActivityService;
 import com.scoopydelight.catalogue.StockService;
 import com.scoopydelight.common.ApiException;
 import com.scoopydelight.common.PageResponse;
+import com.scoopydelight.config.AppProperties;
 import com.scoopydelight.coupon.CouponService;
 import com.scoopydelight.notification.Notifications;
 import com.scoopydelight.order.OrderDtos.OrderResponse;
@@ -42,8 +43,10 @@ public class AdminOrderService {
     private final SlotService slots;
     private final PointsService points;
     private final CouponService coupons;
+    private final AppProperties props;
 
-    AdminOrderService(OrderRepository orders, StockService stock, ActivityService activity, Notifications notifications, SlotService slots, PointsService points, CouponService coupons) {
+    AdminOrderService(OrderRepository orders, StockService stock, ActivityService activity, Notifications notifications, SlotService slots, PointsService points, CouponService coupons, AppProperties props) {
+        this.props = props;
         this.coupons = coupons;
         this.points = points;
         this.slots = slots;
@@ -176,9 +179,12 @@ public class AdminOrderService {
             List.of(new Pick(2, "small", "cone", List.of("chocolate-fudge"), List.of("caramel"))),
             List.of(new Pick(1, "large", "cone", List.of("mango-sorbet", "strawberry-swirl", "pistachio-dream"), List.of("cherry"))));
 
-    /** Demo data: four open orders, the rest over the last six days. Does not touch stock, slots, coupons or points. */
+    /** Demo data: four open orders, the rest over the last six days. Does not touch stock, slots, coupons or points. Never in the real shop, where they would spoil the kitchen list and the revenue. */
     @Transactional
     public void addSamples(UUID actor) {
+        if (!props.onLocalhost()) {
+            throw ApiException.conflict("Sample orders are only for trying the shop on your own computer.");
+        }
         var menu = stock.prices(SAMPLE_BASKETS.stream().flatMap(List::stream).flatMap(p -> p.flavours().stream()).distinct().toList());
         ZonedDateTime now = ZonedDateTime.now(SHOP_ZONE);
         OrderStatus[] live = {OrderStatus.PLACED, OrderStatus.PREPARING, OrderStatus.READY, OrderStatus.OUT};

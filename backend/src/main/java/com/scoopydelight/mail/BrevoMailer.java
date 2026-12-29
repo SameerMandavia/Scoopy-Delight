@@ -34,14 +34,9 @@ class BrevoMailer implements Mailer {
         return !props.mailApiKey().isBlank() && !props.mailFrom().isBlank();
     }
 
-    /** Mails can hold secret links, so the log is only used on a developer's own computer. */
-    private boolean onLocalhost() {
-        return props.siteUrl().startsWith("http://localhost");
-    }
-
     @Override
     public boolean ready() {
-        return hasKey() || onLocalhost();
+        return hasKey() || props.onLocalhost();
     }
 
     @Override
@@ -51,7 +46,7 @@ class BrevoMailer implements Mailer {
                     .body(Map.of("sender", Map.of("name", "Scoopy Delight", "email", props.mailFrom()),
                             "to", List.of(Map.of("email", to)), "subject", subject, "textContent", text))
                     .retrieve().toBodilessEntity();
-        } else if (onLocalhost()) {
+        } else if (props.onLocalhost()) { // mails can hold secret links: never in a real server's log
             log.info("Email is not set up, so this one is only shown here.\nTo: {}\nSubject: {}\n\n{}", to, subject, text);
         }
     }

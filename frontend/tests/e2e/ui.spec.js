@@ -123,10 +123,13 @@ test('the code advertised in the banner works', async ({ page }) => {
   await page.goto('/menu'); await expect(page.locator('.fl-card')).toHaveCount(14); let found; await expect.poll(async () => (found = (await page.locator('body').innerText()).match(/code\s+([A-Z]+\d+)/)), { timeout: 4000 }).toBeTruthy().catch(() => {})
   test.skip(!found, 'no offer banner today'); expect((await call('GET', `/api/coupons/${found[1]}`)).status, found[1]).toBe(200)
 })
-test('reviews that are not from customers are marked as samples', async ({ page }) => {
-  await page.route('**/api/reviews/recent', (r) => r.fulfill({ json: [{ id: 'a', flavourId: 'mint-chip', name: 'Meera Shah', rating: 5, text: 'A real review from a customer.', createdAt: new Date().toISOString() }] }))
-  await page.goto('/'); await expect(page.locator('.quote')).toHaveCount(3); await expect(page.locator('.quote', { hasText: 'Sample review' })).toHaveCount(2); await expect(page.locator('.quote', { hasText: 'A real review' })).not.toContainText('Sample')
-  await page.goto('/menu/mint-chip'); await expect(page.locator('.review-card', { hasText: 'Sample review' })).toHaveCount(4)
+test('only customers’ reviews are shown, and no rating without one', async ({ page }) => {
+  await page.route('**/api/reviews/recent', (r) => r.fulfill({ json: [] })); await page.route('**/api/flavours/mint-chip/reviews*', (r) => r.fulfill({ json: { items: [], page: 0, size: 50, total: 0 } }))
+  await page.route('**/api/flavours', async (r) => { const res = await r.fetch(), json = await res.json(); json.items.forEach((f) => Object.assign(f, { rating: 0, reviews: 0 })); await r.fulfill({ json }) })
+  await page.goto('/'); await expect(page.locator('.fl-card').first()).toBeVisible(); await expect(page.locator('#rev-title')).toHaveCount(0); await expect(page.locator('.rating')).toHaveCount(0)
+  await page.goto('/menu/mint-chip'); await expect(page.getByText('No reviews yet')).toBeVisible(); await expect(page.locator('.review-card')).toHaveCount(0)
+  await page.unroute('**/api/reviews/recent'); await page.route('**/api/reviews/recent', (r) => r.fulfill({ json: [{ id: 'a', flavourId: 'mint-chip', name: 'Meera Shah', rating: 5, text: 'A real review from a customer.', createdAt: new Date().toISOString() }] }))
+  await page.goto('/'); await expect(page.locator('.quote')).toHaveCount(1); await expect(page.locator('.quote')).toContainText('Meera S.')
 })
 for (const width of [320, 360, 412]) test(`phone ${width} wide: nothing sticks out, the price above the bottom bar is not covered`, async ({ page }) => {
   test.skip(!isPhone(page)); await page.setViewportSize({ width, height: 700 }); await addFromMenu(page, 'Butterscotch Crunch')
@@ -321,9 +324,14 @@ test('after delivery: rate the order; the bell shows the news', async ({ page })
   for (const link of await panel.getByRole('link').all()) await link.click({ trial: true }) // really reachable, not behind something
   await panel.getByRole('button', { name: 'Clear all' }).click(); await expect.poll(async () => (await call('GET', '/api/me/notifications', { token: c.token })).json.length).toBe(0)
 })
-test('contact form: errors, then thanks', async ({ page }) => {
+test('contact form: errors, then thanks, and the admin gets the message', async ({ page, browser }) => {
+  const text = `Do you cater for birthdays? ${code()}`
   await page.goto('/contact'); await page.getByRole('button', { name: 'Send message' }).click(); await expect(page.getByRole('alert').first()).toBeVisible()
-  await page.locator('#name').fill('Asha Rao'); await page.locator('#email').fill('asha@example.com'); await page.locator('#message').fill('Do you cater for birthdays?'); await page.getByRole('button', { name: 'Send message' }).click(); await expect(page.getByText('Thanks! This is a demo')).toBeVisible()
+  await page.locator('#name').fill('Asha Rao'); await page.locator('#email').fill(email()); await page.locator('#message').fill(text); await page.getByRole('button', { name: 'Send message' }).click(); await expect(page.getByText('Thanks! We got your message')).toBeVisible(); await expect(page.locator('#message')).toHaveValue('')
+  const staff = await (await browser.newContext()).newPage(); await asAdmin(staff); await staff.goto('/admin?tab=messages')
+  const row = staff.locator('li.panel', { hasText: text }); await expect(row).toBeVisible(); await expect(row.getByRole('link', { name: /^Reply/ })).toHaveAttribute('href', /^mailto:/)
+  await row.getByRole('button', { name: 'Mark as done' }).click(); await expect(row.getByRole('button', { name: 'Open again' })).toBeVisible()
+  staff.once('dialog', (d) => d.accept()); await row.getByRole('button', { name: /^Delete/ }).click(); await expect(row).toHaveCount(0); await staff.context().close()
 })
 
 // ---------- shop staff ----------

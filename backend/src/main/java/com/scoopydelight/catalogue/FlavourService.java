@@ -54,7 +54,7 @@ public class FlavourService {
         return rated().apply(f);
     }
 
-    /** The published rating blended with the reviews customers have written. */
+    /** The average of the reviews customers have written; 0 of 0 when there are none (the columns in flavours are 0 since V21). */
     private Function<Flavour, FlavourResponse> rated() {
         var totals = reviews.totals().stream()
                 .collect(Collectors.toMap(ReviewRepository.Totals::flavourId, Function.identity()));

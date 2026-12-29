@@ -24,7 +24,7 @@ const CUSTOMER = [
   ['POST', '/api/flavours/mint-chip/reviews', { rating: 5, text: 'Lovely and minty' }], ['DELETE', `/api/reviews/${UNKNOWN}`],
 ]
 const ADMIN_ONLY = [
-  ['GET', '/api/admin/activity'], ['POST', '/api/admin/activity', { message: 'x' }], ['GET', '/api/admin/reports/overview'], ['GET', '/api/admin/customers'],
+  ['GET', '/api/admin/activity'], ['POST', '/api/admin/activity', { message: 'x' }], ['GET', '/api/admin/reports/overview'], ['GET', '/api/admin/customers'], ['GET', '/api/admin/messages'], ['GET', '/api/admin/messages/open'],
   ['PATCH', '/api/admin/flavours/mint-chip', { price: 1 }], ['POST', '/api/admin/flavours/reset'], ['GET', '/api/admin/coupons'], ['POST', '/api/admin/coupons', { code: 'HACK', rules: rules() }],
   ['PUT', '/api/admin/coupons/SCOOP10', rules()], ['GET', '/api/admin/orders'], ['PATCH', '/api/admin/orders/status', { codes: ['X'], status: 'DELIVERED' }], ['GET', '/api/admin/orders/export'],
   ['POST', '/api/admin/sample-orders'], ['DELETE', '/api/admin/sample-orders'], ['PUT', '/api/admin/theme', { mode: 'auto', manual: 'classic', fallback: 'classic', schedule: [] }], ['DELETE', '/api/admin/theme'],

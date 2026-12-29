@@ -9,6 +9,9 @@ import { useEffects } from '../context/EffectsContext'
 import MotionToggle from './MotionToggle'
 import ChefToggle from './ChefToggle'
 import { useSound } from '../context/SoundContext'
+import { SHOP } from '../data/config'
+
+const SOCIAL = [[SHOP.instagram, 'Instagram', FaInstagram], [SHOP.facebook, 'Facebook', FaFacebookF], [SHOP.x, 'X (Twitter)', FaXTwitter]].filter(([url]) => url)
 
 export default function Footer() {
   const { trail, toggleTrail } = useEffects()
@@ -48,13 +51,13 @@ export default function Footer() {
               </ul>
             </Col>
             <Col xs={6} md={4}>
-              <h3 className="h6">{t('footer.follow', 'Follow us')}</h3>
-              <div className="d-flex gap-3 fs-4">
-                <a href="https://instagram.com" aria-label="Instagram" target="_blank" rel="noreferrer"><FaInstagram /></a>
-                <a href="https://facebook.com" aria-label="Facebook" target="_blank" rel="noreferrer"><FaFacebookF /></a>
-                <a href="https://x.com" aria-label="X (Twitter)" target="_blank" rel="noreferrer"><FaXTwitter /></a>
-              </div>
-              <div className="d-flex flex-wrap gap-2 mt-3">
+              {SOCIAL.length > 0 && <>
+                <h3 className="h6">{t('footer.follow', 'Follow us')}</h3>
+                <div className="d-flex gap-3 fs-4 mb-3">
+                  {SOCIAL.map(([url, name, Icon]) => <a key={name} href={url} aria-label={name} target="_blank" rel="noreferrer"><Icon /></a>)}
+                </div>
+              </>}
+              <div className="d-flex flex-wrap gap-2">
                 <button type="button" className="btn btn-sm btn-outline-light d-none d-lg-inline-block" aria-pressed={trail} onClick={toggleTrail}>
                   ✨ {t('footer.trail', 'Cursor sprinkles')} <span className="state-pill" aria-hidden="true">{trail ? t('on', 'On') : t('off', 'Off')}</span>
                 </button>
@@ -68,7 +71,7 @@ export default function Footer() {
             </Col>
           </Row>
           <hr className="border-light opacity-25 my-4" />
-          <p className="small mb-0 text-center">© {new Date().getFullYear()} Scoopy Delight. {t('footer.demo', 'Demo shop - no real orders or payments.')}</p>
+          <p className="small mb-0 text-center">© {new Date().getFullYear()} Scoopy Delight.</p>
         </Container>
       </footer>
     </>

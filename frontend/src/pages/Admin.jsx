@@ -14,10 +14,11 @@ import { AdminSkeleton } from '../components/Skeleton'
 import Receipt from '../components/Receipt'
 import ThemedSelect from '../components/ThemedSelect'
 import AdminCoupons from '../components/AdminCoupons'
+import AdminMessages from '../components/AdminMessages'
 import ThemesAdmin from '../components/ThemesAdmin'
 import { useToast } from '../context/ToastContext'
 
-const TABS = [['overview', 'Overview'], ['orders', 'Orders'], ['menu', 'Menu'], ['coupons', 'Coupons'], ['customers', 'Customers'], ['themes', 'Themes'], ['activity', 'Activity']]
+const TABS = [['overview', 'Overview'], ['orders', 'Orders'], ['menu', 'Menu'], ['coupons', 'Coupons'], ['customers', 'Customers'], ['messages', 'Messages'], ['themes', 'Themes'], ['activity', 'Activity']]
 const STATUS = [...STAGES.map((s) => ({ id: s.id, label: s.label })), { id: 'cancelled', label: 'Cancelled' }]
 const statusOf = statusId
 const STATUS_OPTS = STATUS.map((s) => ({ id: s.id, label: s.label, pill: s.id }))
@@ -45,6 +46,8 @@ export default function Admin() {
     const row = tabsRef.current, on = row?.querySelector('[aria-current]')
     if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - 16
   }, [tab])
+  const { data: inbox, reload: reloadInbox } = useApi('/admin/messages/open', { every: 30000 })
+  const openCount = inbox?.count ?? 0
   const lowCount = FLAVOURS.filter((f) => f.stock <= LOW_STOCK).length
 
   return (
@@ -52,7 +55,7 @@ export default function Admin() {
       <h1 className="display-6 mb-3 plain-title">Admin dashboard</h1>
       <nav ref={tabsRef} aria-label="Admin sections" className="admin-tabs">
         {TABS.map(([id, label]) => (
-          <Link key={id} to={`/admin?tab=${id}`} className="chip text-decoration-none" aria-current={tab === id ? 'page' : undefined} data-active={tab === id}>{label}{id === 'menu' && lowCount > 0 && <span className="tab-badge" aria-label={` (${lowCount} low on stock)`}>{lowCount}</span>}</Link>
+          <Link key={id} to={`/admin?tab=${id}`} className="chip text-decoration-none" aria-current={tab === id ? 'page' : undefined} data-active={tab === id}>{label}{id === 'menu' && lowCount > 0 && <span className="tab-badge" aria-label={` (${lowCount} low on stock)`}>{lowCount}</span>}{id === 'messages' && openCount > 0 && <span className="tab-badge" aria-label={` (${openCount} to answer)`}>{openCount}</span>}</Link>
         ))}
         <Link to="/kitchen" className="chip text-decoration-none">Kitchen screen</Link>
       </nav>
@@ -61,6 +64,7 @@ export default function Admin() {
       {tab === 'menu' && <MenuTab />}
       {tab === 'coupons' && <AdminCoupons />}
       {tab === 'customers' && <Customers />}
+      {tab === 'messages' && <AdminMessages send={send} onChange={reloadInbox} />}
       {tab === 'themes' && <ThemesAdmin log={log} />}
       {tab === 'activity' && <Activity />}
     </Container>
@@ -99,7 +103,7 @@ function Overview({ send }) {
   const change = async (method, done) => { if (await send('/admin/sample-orders', { method }, done)) reload() }
 
   if (error) return <LoadError error={error} onRetry={reload} />
-  const report = data ?? { points: [], statusCounts: {}, topFlavours: [], hasSamples: false, customers: 0, savings: { coupons: 0, points: 0 }, lowStock: [] }
+  const report = data ?? { points: [], statusCounts: {}, topFlavours: [], hasSamples: false, samplesAllowed: false, customers: 0, savings: { coupons: 0, points: 0 }, lowStock: [] }
   const count = (id) => report.statusCounts[id.toUpperCase()] ?? 0
   const orderCount = Object.values(report.statusCounts).reduce((a, b) => a + b, 0)
   const liveCount = orderCount - count('cancelled')
@@ -175,7 +179,7 @@ function Overview({ send }) {
         </div>
       </div>
       <div className="mt-4 d-flex gap-2 flex-wrap align-items-center">
-        <button type="button" className="btn btn-outline-scoop" onClick={() => change('POST', 'Added 24 sample orders.')}>Add sample orders</button>
+        {report.samplesAllowed && <button type="button" className="btn btn-outline-scoop" onClick={() => change('POST', 'Added 24 sample orders.')}>Add sample orders</button>}
         {hasSample && <button type="button" className="btn btn-outline-scoop" onClick={() => change('DELETE', 'Removed sample orders.')}>Remove sample orders</button>}
       </div>
       </>}
