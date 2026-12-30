@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { canDraw3D } from '../src/features/sundae/useCone3D'
-import { daysToChristmas } from '../src/utils/christmas'
+import { daysToChristmas } from '../src/features/seasons/christmas'
 
 it('counts down to Christmas, and stops right after it', () => {
   const on = (m, d) => daysToChristmas(new Date(2026, m - 1, d, 15))

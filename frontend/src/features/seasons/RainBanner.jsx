@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { Container } from 'react-bootstrap'
 import { useSeason } from '@/shared/context/SeasonContext'
 import { useT } from '@/shared/context/LanguageContext'
-import useOffer from '../hooks/useOffer'
+import useOffer from './useOffer'
 import { couponFor } from '@/shared/utils/coupons'
 import { useToast } from '@/shared/context/ToastContext'
 
