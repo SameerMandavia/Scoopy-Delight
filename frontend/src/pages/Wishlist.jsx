@@ -1,5 +1,5 @@
 import { Container } from 'react-bootstrap'
-import ProductCard from '../components/ProductCard'
+import ProductCard from '@/features/menu/ProductCard'
 import EmptyState from '@/shared/ui/EmptyState'
 import { useWishlist } from '../context/WishlistContext'
 import { FLAVOURS } from '@/shared/data/flavours'

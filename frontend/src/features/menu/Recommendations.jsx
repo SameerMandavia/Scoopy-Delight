@@ -3,7 +3,7 @@ import ProductCard from './ProductCard'
 import { useCatalog } from '@/shared/context/CatalogContext'
 import { FLAVOURS, getFlavour } from '@/shared/data/flavours'
 import { useT } from '@/shared/context/LanguageContext'
-import { useReviews } from '../context/ReviewsContext'
+import { useReviews } from '@/context/ReviewsContext'
 import { CUSTOM_ID } from '@/shared/utils/pricing'
 
 /** Picks flavours to suggest: same category as the seeds first, then the best rated. Never repeats anything in `exclude`. */

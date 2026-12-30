@@ -7,7 +7,7 @@ import { ToastProvider } from './shared/context/ToastContext'
 import { UIProvider } from './shared/context/UIContext'
 import { LanguageProvider, useT } from './shared/context/LanguageContext'
 import { NotificationProvider } from './context/NotificationContext'
-import SearchModal from './components/SearchModal'
+import SearchModal from './features/menu/SearchModal'
 import { AuthProvider, useAuth } from './features/auth/AuthContext'
 import BottomNav from './components/BottomNav'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -23,8 +23,8 @@ import { WishlistProvider } from './context/WishlistContext'
 import { CatalogProvider, useCatalog } from './shared/context/CatalogContext'
 import { SoundProvider } from './shared/context/SoundContext'
 import NetworkStatus from './components/NetworkStatus'
-import QuickViewModal from './components/QuickViewModal'
-import { QuickViewProvider } from './context/QuickViewContext'
+import QuickViewModal from './features/menu/QuickViewModal'
+import { QuickViewProvider } from './features/menu/QuickViewContext'
 import SprinkleTrail from './components/SprinkleTrail'
 import { EffectsProvider, useEffects } from './shared/context/EffectsContext'
 import RouteAnnouncer from './components/RouteAnnouncer'
@@ -44,8 +44,8 @@ import { PageSkeleton } from './shared/ui/Skeleton'
 import useScrollTop from './hooks/useScrollTop'
 
 const Home = lazy(() => import('./pages/Home'))
-const Menu = lazy(() => import('./pages/Menu'))
-const ProductDetails = lazy(() => import('./pages/ProductDetails'))
+const Menu = lazy(() => import('./features/menu/Menu'))
+const ProductDetails = lazy(() => import('./features/menu/ProductDetails'))
 const Cart = lazy(() => import('./pages/Cart'))
 const Checkout = lazy(() => import('./pages/Checkout'))
 const About = lazy(() => import('./pages/About'))

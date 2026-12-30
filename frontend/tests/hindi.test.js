@@ -9,7 +9,7 @@ import { SEASONS } from '../src/shared/data/seasons'
 import { STAGES } from '../src/utils/orders'
 import { validateLogin, validateSignup } from '../src/features/auth/auth'
 import { validateCheckout, validateContact } from '../src/shared/utils/validation'
-import { matches } from '../src/utils/search'
+import { matches } from '../src/features/menu/search'
 
 const missing = (texts) => texts.filter((x) => !/[\u0900-\u097f]/.test(toHindi(x)))
 const files = (dir, end) => readdirSync(new URL(dir, import.meta.url), { recursive: true }).map(String).filter((f) => f.endsWith(end)).map((f) => readFileSync(new URL(`${dir}${f.replaceAll('\\', '/')}`, import.meta.url), 'utf8'))
