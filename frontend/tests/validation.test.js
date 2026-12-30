@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { validateCheckout, validateContact } from '../src/utils/validation'
+import { validateCheckout, validateContact } from '../src/shared/utils/validation'
 
 const good = { name: 'Asha Rao', phone: '9876543210', address: '12 MG Road, Indiranagar', pin: '560001' }
 

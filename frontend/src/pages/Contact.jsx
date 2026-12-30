@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Container, Row, Col } from 'react-bootstrap'
 import { FaMapMarkerAlt, FaPhone, FaEnvelope } from 'react-icons/fa'
-import { useT } from '../context/LanguageContext'
-import { validateContact } from '../utils/validation'
-import { api } from '../utils/api'
-import { openingHours, SHOP } from '../data/config'
+import { useT } from '@/shared/context/LanguageContext'
+import { validateContact } from '@/shared/utils/validation'
+import { api } from '@/shared/utils/api'
+import { openingHours, SHOP } from '@/shared/data/config'
 
 export default function Contact() {
   const { t, tr } = useT()

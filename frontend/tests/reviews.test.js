@@ -1,4 +1,4 @@
-import { shortName } from '../src/utils/reviews'
+import { shortName } from '../src/features/reviews/reviews'
 
 test('the home page shows a first name and one initial only', () => {
   expect(shortName('Asha Rao')).toBe('Asha R.')

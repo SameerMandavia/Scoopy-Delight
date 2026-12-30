@@ -7,11 +7,11 @@ import java.util.concurrent.TimeUnit;
 
 /** Keeps the emails, so tests can read them. */
 public class TestMailer implements Mailer {
-    record Mail(String to, String subject, String text) {
+    public record Mail(String to, String subject, String text) {
     }
 
     private final BlockingQueue<Mail> mails = new LinkedBlockingQueue<>();
-    volatile boolean ready = true;
+    public volatile boolean ready = true;
 
     @Override
     public boolean ready() {
@@ -24,11 +24,11 @@ public class TestMailer implements Mailer {
     }
 
     /** The next email, or null if none comes. */
-    Mail next(int seconds) throws InterruptedException {
+    public Mail next(int seconds) throws InterruptedException {
         return mails.poll(seconds, TimeUnit.SECONDS);
     }
 
-    void clear() {
+    public void clear() {
         mails.clear();
         ready = true;
     }

@@ -1,10 +1,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import defaults from '../src/data/seasonDefaults.json'
-import { SEASONS, SEASON_IDS, getSeason } from '../src/data/seasons'
-import { HI } from '../src/data/hi'
-import { defaultConfig, getConfig, hasErrors, parse, resetConfig, resolveSeason, saveConfig, validateSchedule } from '../src/utils/seasonConfig'
+import defaults from '../src/shared/data/seasonDefaults.json'
+import { SEASONS, SEASON_IDS, getSeason } from '../src/shared/data/seasons'
+import { HI } from '../src/shared/data/hi'
+import { defaultConfig, getConfig, hasErrors, parse, resetConfig, resolveSeason, saveConfig, validateSchedule } from '../src/shared/utils/seasonConfig'
 
 const d = (m, day) => new Date(2026, m - 1, day, 12)
 

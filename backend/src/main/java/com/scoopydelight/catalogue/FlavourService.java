@@ -7,8 +7,6 @@ import com.scoopydelight.catalogue.FlavourDtos.FlavourResponse;
 import com.scoopydelight.catalogue.FlavourDtos.FlavourUpdate;
 import com.scoopydelight.common.ApiException;
 import com.scoopydelight.common.PageResponse;
-import com.scoopydelight.order.Pricing;
-import com.scoopydelight.review.ReviewRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.Normalizer;
@@ -28,11 +26,11 @@ public class FlavourService {
     private final FlavourRepository flavours;
     private final FlavourPhotos photos;
     private final ActivityService activity;
-    private final ReviewRepository reviews;
+    private final Ratings ratings;
 
-    FlavourService(FlavourRepository flavours, FlavourPhotos photos, ActivityService activity, ReviewRepository reviews) {
+    FlavourService(FlavourRepository flavours, FlavourPhotos photos, ActivityService activity, Ratings ratings) {
         this.photos = photos;
-        this.reviews = reviews;
+        this.ratings = ratings;
         this.flavours = flavours;
         this.activity = activity;
     }
@@ -113,7 +111,7 @@ public class FlavourService {
                 .replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
         slug = slug.isEmpty() ? "flavour" : slug.substring(0, Math.min(34, slug.length())).replaceAll("-$", "");
         String id = slug;
-        for (int n = 2; id.equals(Pricing.CUSTOM_SUNDAE) || flavours.existsById(id); n++) {
+        for (int n = 2; id.equals(Flavour.CUSTOM_SUNDAE) || flavours.existsById(id); n++) {
             id = slug + "-" + n;
         }
         return id;
@@ -151,8 +149,8 @@ public class FlavourService {
 
     /** The average of the reviews customers have written; 0 of 0 when there are none (the columns in flavours are 0 since V21). */
     private Function<Flavour, FlavourResponse> rated() {
-        var totals = reviews.totals().stream()
-                .collect(Collectors.toMap(ReviewRepository.Totals::flavourId, Function.identity()));
+        var totals = ratings.totals().stream()
+                .collect(Collectors.toMap(Ratings.Total::flavourId, Function.identity()));
         return f -> {
             FlavourResponse base = FlavourResponse.of(f);
             var extra = totals.get(f.getId());

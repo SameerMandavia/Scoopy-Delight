@@ -1,8 +1,8 @@
 import { Container } from 'react-bootstrap'
-import EmptyState from '../components/EmptyState'
-import { useT } from '../context/LanguageContext'
-import { useSeason } from '../context/SeasonContext'
-import { getSeason } from '../data/seasons'
+import EmptyState from '@/shared/ui/EmptyState'
+import { useT } from '@/shared/context/LanguageContext'
+import { useSeason } from '@/shared/context/SeasonContext'
+import { getSeason } from '@/shared/data/seasons'
 
 const BY_SEASON = {
   christmas: { art: 'notfoundxmas', title: '404 - Ho ho... where did it go?', text: 'Even Santa could not find this page. Let us get you back to the festive flavours.', key: 'xmas.404' },

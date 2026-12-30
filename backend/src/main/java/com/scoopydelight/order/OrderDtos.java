@@ -1,5 +1,6 @@
 package com.scoopydelight.order;
 
+import com.scoopydelight.catalogue.Flavour;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -48,7 +49,7 @@ public final class OrderDtos {
 
     public record ItemResponse(String id, String name, int qty, String size, int unit, List<String> toppings, List<String> scoops, String vessel) {
         static ItemResponse of(OrderItem i) {
-            return new ItemResponse(i.getFlavourId() == null ? Pricing.CUSTOM_SUNDAE : i.getFlavourId(), i.getName(),
+            return new ItemResponse(i.getFlavourId() == null ? Flavour.CUSTOM_SUNDAE : i.getFlavourId(), i.getName(),
                     i.getQty(), i.getSize(), i.getUnitPrice(), i.getToppings(), i.getScoops(), i.getVessel());
         }
     }

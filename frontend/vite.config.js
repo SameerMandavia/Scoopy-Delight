@@ -35,12 +35,12 @@ function swPrecache() {
   }
 }
 
-/** Puts the default theme schedule (src/data/seasonDefaults.json) into the pre-paint script in index.html. */
+/** Puts the default theme schedule (src/shared/data/seasonDefaults.json) into the pre-paint script in index.html. */
 function seasonDefaults() {
   return {
     name: 'season-defaults',
     transformIndexHtml(html) {
-      const json = fs.readFileSync(path.resolve('src/data/seasonDefaults.json'), 'utf8')
+      const json = fs.readFileSync(path.resolve('src/shared/data/seasonDefaults.json'), 'utf8')
       return html.replace('/*__SEASON_DEFAULTS__*/null', JSON.stringify(JSON.parse(json)))
     },
   }
@@ -69,6 +69,7 @@ bootstrapPurge.postcss = true
 const proxy = { '/api': 'http://127.0.0.1:8080' }
 
 export default defineConfig(({ command }) => ({
+  resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } }, // jsconfig.json tells the editor the same
   server: { proxy },
   preview: { proxy },
   css: { postcss: { plugins: [bootstrapPurge(command === 'build')] } },

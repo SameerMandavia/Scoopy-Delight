@@ -11,6 +11,9 @@ import java.util.Locale;
 @Entity
 @Table(name = "flavours")
 public class Flavour {
+    /** The id a cart uses for a sundae from the builder. No flavour may have it. */
+    public static final String CUSTOM_SUNDAE = "custom-sundae";
+
     static final int DEFAULT_STOCK = 40;
     private static final String NO_PHOTO = "/images/no-photo.svg";
 

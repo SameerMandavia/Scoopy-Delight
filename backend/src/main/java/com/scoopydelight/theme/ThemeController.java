@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** The site theme every visitor sees. One row of JSON, so plain SQL is enough here (no entity). */
 @RestController
 class ThemeController {
-    /** The themes in frontend/src/data/seasons.js. A frontend test fails when the two lists differ. */
+    /** The themes in frontend/src/shared/data/seasons.js. A frontend test fails when the two lists differ. */
     private static final String ID = "classic|summer|diwali|rainy|christmas|winter|holi|pongal|navratri|ganesh|raksha|eid|tricolour";
     /** Month-day that exists: 02-29 is fine, 02-30 and 04-31 are not. */
     private static final String DAY = "(0[13578]|1[02])-(0[1-9]|[12]\\d|3[01])|(0[469]|11)-(0[1-9]|[12]\\d|30)|02-(0[1-9]|[12]\\d)";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { numbers } from '../src/components/StaffList'
+import { numbers } from '../src/features/admin/components/StaffList'
 
 const show = (page, pages) => numbers(page, pages).map((n) => (typeof n === 'string' ? '…' : n)).join(' ')
 

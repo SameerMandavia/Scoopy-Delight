@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright'
-import { SEASON_IDS } from '../../src/data/seasons.js'
+import { SEASON_IDS } from '../../src/shared/data/seasons.js'
 import { adminToken, call, order, place } from './client.js'
 import { expect, isPhone, test } from './ui.js'
 

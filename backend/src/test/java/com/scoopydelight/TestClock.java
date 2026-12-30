@@ -11,11 +11,11 @@ public class TestClock extends Clock {
     private volatile Instant now = Instant.now();
 
     /** Today at this hour in the shop's time zone. */
-    void setHour(int hour) {
+    public void setHour(int hour) {
         now = LocalDate.now(INDIA).atTime(hour, 0).atZone(INDIA).toInstant();
     }
 
-    void setDate(LocalDate day) {
+    public void setDate(LocalDate day) {
         now = day.atTime(12, 0).atZone(INDIA).toInstant();
     }
 

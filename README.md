@@ -2,6 +2,27 @@
 
 Ice cream shop. `frontend/` is React 19 + Vite, `backend/` is Spring Boot 3 (Java 21) + PostgreSQL.
 
+## Where things live
+
+**Frontend** (`frontend/src/`)
+
+| Folder | What is in it |
+|---|---|
+| `app/` | `App.jsx` with the routes, and who may open a page |
+| `layout/` | what every page shows: menu bar, footer, switches |
+| `pages/` | simple pages: home, about, contact, not found |
+| `features/` | one folder for each part of the shop: `menu`, `cart`, `checkout`, `orders`, `admin` (with the kitchen) and so on |
+| `shared/` | used by many features: `ui`, `hooks`, `context`, `utils`, `data` |
+| `styles/` | all CSS. Keep the order in `main.jsx`: later files win |
+
+Where to put new code:
+- Used by one feature: in that feature's folder. Used by many: in `shared/`.
+- `shared/` never imports from another folder. Write `@/shared/ui/Field` between folders and `./CartCone` inside one.
+- Make subfolders only in a big feature, like `admin/sections/` (one file for each admin page).
+- Windows sees `Addresses.jsx` and `addresses.js` as one name, so do not use both in one folder.
+
+**Backend** (`backend/src/main/java/com/scoopydelight/`): also one package for each part. Controllers answer requests; SQL belongs in a service or repository. Each test is in the package it tests; `IntegrationTest` has the helpers for all of them. Never change a file in `db/migration`, not even a comment: add a new one.
+
 ## Set up (once)
 Needs Java 21, Maven, Node 22+ and PostgreSQL running on port 5432.
 
@@ -76,7 +97,7 @@ Visitors cannot switch the seasonal theme. An admin controls it in **Admin > The
 - **Manual:** pick one theme (Classic, Summer, Diwali, Rainy, Christmas, Winter, Holi, Pongal / Sankranti, Navratri, Ganesh Chaturthi, Raksha Bandhan, Eid, Republic / Independence Day) and apply it.
 - **Auto (by calendar):** a schedule of `MM-DD` windows that repeat every year, plus a fallback theme for uncovered days. Windows can wrap over New Year and must not overlap. Festival dates move every year, so adjust them when needed.
 
-Where things live (under `frontend/`): `src/data/seasons.js` (registry: names, particles, hero text, badge, chef lines), `src/data/seasonDefaults.json` (default schedule, also copied into the pre-paint script in `index.html` by `vite.config.js`), `src/utils/seasonConfig.js` (resolve + validate), `src/styles/seasons/<id>.css` (colours). To add a theme: add a registry entry, a CSS file, import it in `main.jsx`, add its id to `KNOWN` in `index.html`, and give it a schedule window.
+Where things live (under `frontend/`): `src/shared/data/seasons.js` (registry: names, particles, hero text, badge, chef lines), `src/shared/data/seasonDefaults.json` (default schedule, also copied into the pre-paint script in `index.html` by `vite.config.js`), `src/shared/utils/seasonConfig.js` (resolve + validate), `src/styles/seasons/<id>.css` (colours). To add a theme: add a registry entry, a CSS file, import it in `main.jsx`, add its id to `KNOWN` in `index.html`, and give it a schedule window.
 
 The setting is stored on the server (`/api/theme`), so every visitor sees it within a minute.
 
