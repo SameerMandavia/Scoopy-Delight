@@ -12,7 +12,7 @@ import { useAuth } from '@/features/auth/AuthContext'
 import { FaSearch } from 'react-icons/fa'
 import { useT } from '@/shared/context/LanguageContext'
 import LanguageToggle from './LanguageToggle'
-import NotificationBell from './NotificationBell'
+import NotificationBell from '@/features/notifications/NotificationBell'
 import CartCone from '@/features/cart/CartCone'
 import MotionToggle from './MotionToggle'
 
