@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { FLAVOURS, LOW_STOCK } from '../data/flavours'
-import { isStaffPath } from '../data/adminSections'
-import useApi from '../hooks/useApi'
+import { FLAVOURS, LOW_STOCK } from '@/shared/data/flavours'
+import { isStaffPath } from '@/shared/data/adminSections'
+import useApi from '@/shared/hooks/useApi'
 import { useAuth } from './AuthContext'
-import { useCatalog } from './CatalogContext'
+import { useCatalog } from '@/shared/context/CatalogContext'
 
 const StaffContext = createContext(null)
 const SLIM_KEY = 'scoopy-delight:staff-slim:v1'

@@ -3,10 +3,10 @@ import { motion } from 'framer-motion'
 import { Link, useLocation } from 'react-router-dom'
 import { Offcanvas } from 'react-bootstrap'
 import { FaAngleDoubleLeft, FaBars, FaChartBar, FaChartLine, FaClipboardList, FaEllipsisH, FaEnvelope, FaExternalLinkAlt, FaHistory, FaIceCream, FaPalette, FaSignOutAlt, FaStore, FaTags, FaUserCircle, FaUserLock, FaUsers, FaUtensils } from 'react-icons/fa'
-import { GROUPS, SECTIONS, sectionLink, sectionOf } from '../data/adminSections'
+import { GROUPS, SECTIONS, sectionLink, sectionOf } from '@/shared/data/adminSections'
 import { useAuth } from '../context/AuthContext'
 import { useStaff } from '../context/StaffContext'
-import ThemeToggle from './ThemeToggle'
+import ThemeToggle from '@/shared/ui/ThemeToggle'
 
 const ICONS = { overview: FaChartLine, orders: FaClipboardList, kitchen: FaUtensils, messages: FaEnvelope, menu: FaIceCream, coupons: FaTags, shop: FaStore, themes: FaPalette, staff: FaUserLock, reports: FaChartBar, customers: FaUsers, activity: FaHistory }
 const WAITS = { messages: 'to answer', kitchen: 'new', menu: 'low on stock' }

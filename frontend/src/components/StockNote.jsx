@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
-import { useT } from '../context/LanguageContext'
-import { getFlavour } from '../data/flavours'
+import { useT } from '@/shared/context/LanguageContext'
+import { getFlavour } from '@/shared/data/flavours'
 import { changeLink } from '../utils/orders'
 
 /** Under a cart line that the shop cannot make right now: what is wrong and, for a sundae, the way to change it. */

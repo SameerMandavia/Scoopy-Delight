@@ -1,6 +1,6 @@
-import { useSeason } from '../context/SeasonContext'
-import { useEffects } from '../context/EffectsContext'
-import { getSeason } from '../data/seasons'
+import { useSeason } from '@/shared/context/SeasonContext'
+import { useEffects } from '@/shared/context/EffectsContext'
+import { getSeason } from '@/shared/data/seasons'
 
 const PARTS = Array.from({ length: 14 }, (_, i) => ({
   left: `${(i * 37 + 5) % 96}%`, size: 16 + ((i * 7) % 4) * 6, dur: 14 + ((i * 5) % 9), delay: -((i * 3) % 14),

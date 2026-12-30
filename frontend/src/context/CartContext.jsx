@@ -1,11 +1,11 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useReducer } from 'react'
-import { getFlavour } from '../data/flavours'
-import { MAX_QTY, STORAGE_KEY, SIZES, TOPPINGS } from '../data/config'
-import { api } from '../utils/api'
+import { getFlavour } from '@/shared/data/flavours'
+import { MAX_QTY, STORAGE_KEY, SIZES, TOPPINGS } from '@/shared/data/config'
+import { api } from '@/shared/utils/api'
 import { sundaeImage } from '../utils/sundaeImage'
 import { shortLines } from '../utils/orders'
-import { useCatalog } from './CatalogContext'
-import { calcTotals, makeKey, unitPrice, sundaeBase, getSize, CUSTOM_ID } from '../utils/pricing'
+import { useCatalog } from '@/shared/context/CatalogContext'
+import { calcTotals, makeKey, unitPrice, sundaeBase, getSize, CUSTOM_ID } from '@/shared/utils/pricing'
 
 const CartContext = createContext(null)
 

@@ -1,9 +1,9 @@
 // Orders live on the server. This file maps them for the screens and remembers, on this device,
 // the order numbers placed here (so guests can find them again) and which flavours were reviewed.
-import { api } from './api'
-import { TOPPINGS, VESSELS } from '../data/config'
-import { getFlavour } from '../data/flavours'
-import { CUSTOM_ID } from './pricing'
+import { api } from '@/shared/utils/api'
+import { TOPPINGS, VESSELS } from '@/shared/data/config'
+import { getFlavour } from '@/shared/data/flavours'
+import { CUSTOM_ID } from '@/shared/utils/pricing'
 
 export const STAGES = [
   { id: 'placed', label: 'Order placed', text: 'We have your order.', emoji: '🧾' },

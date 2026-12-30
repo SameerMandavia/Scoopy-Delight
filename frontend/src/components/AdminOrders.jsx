@@ -6,12 +6,12 @@ import StaffHead from './StaffHead'
 import ThemedSelect from './ThemedSelect'
 import { DayFilters, ListBody, ListTools, PickFilter } from './StaffList'
 import useList from '../hooks/useList'
-import { useToast } from '../context/ToastContext'
-import { api } from '../utils/api'
+import { useToast } from '@/shared/context/ToastContext'
+import { api } from '@/shared/utils/api'
 import { downloadInvoice } from '../utils/invoice'
 import { itemDetails, shortTime, STATUS, toOrder } from '../utils/orders'
-import { formatINR, getSize } from '../utils/pricing'
-import { slotLabel } from '../utils/slots'
+import { formatINR, getSize } from '@/shared/utils/pricing'
+import { slotLabel } from '@/shared/utils/slots'
 
 const STATUS_OPTS = STATUS.map((s) => ({ id: s.id, label: s.label, pill: s.id }))
 const FILTERS = { status: STATUS.map((s) => s.id), from: 'day', to: 'day' }

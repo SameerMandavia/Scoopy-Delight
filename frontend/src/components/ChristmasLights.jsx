@@ -1,4 +1,4 @@
-import { useSeason } from '../context/SeasonContext'
+import { useSeason } from '@/shared/context/SeasonContext'
 
 const COLORS = ['#e63946', '#ffd166', '#2ec4b6', '#4cc9f0', '#ff8fb1', '#7bd88f']
 const BULBS = 26

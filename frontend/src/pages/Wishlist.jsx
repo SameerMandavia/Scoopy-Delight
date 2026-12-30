@@ -1,9 +1,9 @@
 import { Container } from 'react-bootstrap'
 import ProductCard from '../components/ProductCard'
-import EmptyState from '../components/EmptyState'
+import EmptyState from '@/shared/ui/EmptyState'
 import { useWishlist } from '../context/WishlistContext'
-import { FLAVOURS } from '../data/flavours'
-import { useT } from '../context/LanguageContext'
+import { FLAVOURS } from '@/shared/data/flavours'
+import { useT } from '@/shared/context/LanguageContext'
 
 export default function Wishlist() {
   const { ids } = useWishlist()

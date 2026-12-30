@@ -4,11 +4,11 @@ import FlavourForm from './FlavourForm'
 import StaffHead from './StaffHead'
 import { ListBody, ListTools } from './StaffList'
 import { useLocalList } from '../hooks/useList'
-import { useCatalog } from '../context/CatalogContext'
-import { useEffects } from '../context/EffectsContext'
-import { useToast } from '../context/ToastContext'
-import { LOW_STOCK, allFlavours } from '../data/flavours'
-import { api } from '../utils/api'
+import { useCatalog } from '@/shared/context/CatalogContext'
+import { useEffects } from '@/shared/context/EffectsContext'
+import { useToast } from '@/shared/context/ToastContext'
+import { LOW_STOCK, allFlavours } from '@/shared/data/flavours'
+import { api } from '@/shared/utils/api'
 
 const SHOW = [['', 'All'], ['low', 'Low stock'], ['out', 'Not for sale']]
 const FILTERS = { show: ['low', 'out'] }

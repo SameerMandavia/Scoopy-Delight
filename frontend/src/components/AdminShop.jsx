@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import Field, { fieldProps } from './Field'
+import Field, { fieldProps } from '@/shared/ui/Field'
 import CloseShop from './CloseShop'
-import LoadError from './LoadError'
+import LoadError from '@/shared/ui/LoadError'
 import OrderAlert from './OrderAlert'
 import StaffHead from './StaffHead'
-import { AdminSkeleton } from './Skeleton'
-import useApi from '../hooks/useApi'
-import { api } from '../utils/api'
-import { useCatalog } from '../context/CatalogContext'
-import { useToast } from '../context/ToastContext'
+import { AdminSkeleton } from '@/shared/ui/Skeleton'
+import useApi from '@/shared/hooks/useApi'
+import { api } from '@/shared/utils/api'
+import { useCatalog } from '@/shared/context/CatalogContext'
+import { useToast } from '@/shared/context/ToastContext'
 
 const LINKS = [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['x', 'X (Twitter)']]
 const PRICES = [['deliveryFee', 'Delivery fee (₹)'], ['freeDeliveryAbove', 'Free delivery above (₹)'], ['medium', 'Medium: extra (₹)'], ['large', 'Large: extra (₹)'], ['topping', 'Each topping (₹)']]

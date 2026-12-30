@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright'
-import { SEASON_IDS } from '../../src/data/seasons.js'
+import { SEASON_IDS } from '../../src/shared/data/seasons.js'
 import { expect, test } from './ui.js'
 
 test.describe.configure({ mode: 'parallel' })

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { FaVolumeUp, FaVolumeMute } from 'react-icons/fa'
-import { useT } from '../context/LanguageContext'
-import { useSound } from '../context/SoundContext'
+import { useT } from '@/shared/context/LanguageContext'
+import { useSound } from '@/shared/context/SoundContext'
 
 export default function SoundToggle({ variant = 'icon' }) {
   const { t } = useT()

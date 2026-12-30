@@ -1,5 +1,5 @@
 import { FaCheck } from 'react-icons/fa'
-import { useT } from '../context/LanguageContext'
+import { useT } from '@/shared/context/LanguageContext'
 
 const STEPS = [['steps.cart', 'Cart'], ['steps.details', 'Details'], ['steps.done', 'Confirmed']]
 

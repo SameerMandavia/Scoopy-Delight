@@ -1,5 +1,5 @@
 import { Component } from 'react'
-import { useT } from '../context/LanguageContext'
+import { useT } from '@/shared/context/LanguageContext'
 
 function Melted({ chunk }) {
   const { t } = useT()

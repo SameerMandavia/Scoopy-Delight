@@ -1,5 +1,5 @@
-import Field, { fieldProps } from './Field'
-import { useT } from '../context/LanguageContext'
+import Field, { fieldProps } from '@/shared/ui/Field'
+import { useT } from '@/shared/context/LanguageContext'
 
 /** Name, phone, address and PIN: the same four fields at checkout and in saved addresses. */
 export default function DeliveryFields({ values, errors, onChange }) {

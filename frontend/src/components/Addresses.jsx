@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react'
-import Field, { fieldProps } from './Field'
+import Field, { fieldProps } from '@/shared/ui/Field'
 import DeliveryFields from './DeliveryFields'
-import LoadError from './LoadError'
-import useApi from '../hooks/useApi'
-import { api, errorText } from '../utils/api'
+import LoadError from '@/shared/ui/LoadError'
+import useApi from '@/shared/hooks/useApi'
+import { api, errorText } from '@/shared/utils/api'
 import { cleanField, toAddress, toValues } from '../utils/addresses'
-import { validateCheckout } from '../utils/validation'
+import { validateCheckout } from '@/shared/utils/validation'
 import { useAuth } from '../context/AuthContext'
-import { useT } from '../context/LanguageContext'
-import { useToast } from '../context/ToastContext'
+import { useT } from '@/shared/context/LanguageContext'
+import { useToast } from '@/shared/context/ToastContext'
 
 function AddressForm({ address, onSave, onCancel }) {
   const { t, tr } = useT()

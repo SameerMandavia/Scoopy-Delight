@@ -1,4 +1,4 @@
-import { useSeason } from '../context/SeasonContext'
+import { useSeason } from '@/shared/context/SeasonContext'
 
 /** Pink "icing" band with melting drips that stretch and release droplets. Decorative. */
 const DRIPS = Array.from({ length: 15 }, (_, i) => ({

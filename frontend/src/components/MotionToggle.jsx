@@ -1,5 +1,5 @@
-import { useT } from '../context/LanguageContext'
-import { useEffects } from '../context/EffectsContext'
+import { useT } from '@/shared/context/LanguageContext'
+import { useEffects } from '@/shared/context/EffectsContext'
 
 /** "Reduce animations" switch. variant: 'skip' (first Tab stops), 'footer', 'row' (mobile menu). */
 export default function MotionToggle({ variant = 'footer' }) {

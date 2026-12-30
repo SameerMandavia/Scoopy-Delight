@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import useApi from './useApi'
+import useApi from '@/shared/hooks/useApi'
 
 export const SIZES = [10, 20, 50]
 const isDay = (v) => /^20\d\d-\d\d-\d\d$/.test(v)

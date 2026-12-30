@@ -1,4 +1,4 @@
-import { useT } from '../context/LanguageContext'
+import { useT } from '@/shared/context/LanguageContext'
 
 /** English / Hindi switch. variant="icon" (desktop bar) or "tile" (mobile menu). */
 export default function LanguageToggle({ variant = 'icon' }) {

@@ -1,7 +1,7 @@
-import { useT } from '../context/LanguageContext'
+import { useT } from '@/shared/context/LanguageContext'
 import { motion } from 'framer-motion'
-import { SHOP } from '../data/config'
-import { formatINR } from '../utils/pricing'
+import { SHOP } from '@/shared/data/config'
+import { formatINR } from '@/shared/utils/pricing'
 
 export default function DeliveryProgress({ afterDiscount }) {
   const { t } = useT()

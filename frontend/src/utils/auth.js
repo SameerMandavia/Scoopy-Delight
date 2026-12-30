@@ -1,5 +1,5 @@
 // Accounts live on the server. The browser keeps a short-lived token in memory and an HttpOnly refresh cookie.
-import { api, ApiError, mayHaveSession, refreshSession, setSession } from './api'
+import { api, ApiError, mayHaveSession, refreshSession, setSession } from '@/shared/utils/api'
 
 /** Server user -> the shape the screens use. */
 export const toUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role.toLowerCase(), createdAt: Date.parse(u.createdAt) })

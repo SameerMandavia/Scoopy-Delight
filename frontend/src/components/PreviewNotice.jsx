@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
-import { getSeason } from '../data/seasons'
-import { useSeason } from '../context/SeasonContext'
+import { getSeason } from '@/shared/data/seasons'
+import { useSeason } from '@/shared/context/SeasonContext'
 
 /** On the shop while the admin tries a theme that is not live, so nobody forgets that it is on. */
 export default function PreviewNotice() {

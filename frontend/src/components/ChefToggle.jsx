@@ -1,5 +1,5 @@
-import { useT } from '../context/LanguageContext'
-import { useEffects } from '../context/EffectsContext'
+import { useT } from '@/shared/context/LanguageContext'
+import { useEffects } from '@/shared/context/EffectsContext'
 
 /** Footer switch for the Scoop Chef mascot. */
 export default function ChefToggle() {

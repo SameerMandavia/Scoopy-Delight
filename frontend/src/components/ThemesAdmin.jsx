@@ -2,10 +2,10 @@ import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import StaffHead from './StaffHead'
 import ThemedSelect from './ThemedSelect'
-import { SEASONS, getSeason } from '../data/seasons'
-import { defaultConfig, getConfig, hasErrors, publishConfig, resolveSeason, unpublishConfig, validateSchedule } from '../utils/seasonConfig'
-import { useToast } from '../context/ToastContext'
-import { useSeason } from '../context/SeasonContext'
+import { SEASONS, getSeason } from '@/shared/data/seasons'
+import { defaultConfig, getConfig, hasErrors, publishConfig, resolveSeason, unpublishConfig, validateSchedule } from '@/shared/utils/seasonConfig'
+import { useToast } from '@/shared/context/ToastContext'
+import { useSeason } from '@/shared/context/SeasonContext'
 
 const OPTIONS = SEASONS.map((s) => ({ id: s.id, label: `${s.emoji} ${s.label}` }))
 

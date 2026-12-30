@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom'
 import { Container } from 'react-bootstrap'
-import { useSeason } from '../context/SeasonContext'
-import { useT } from '../context/LanguageContext'
+import { useSeason } from '@/shared/context/SeasonContext'
+import { useT } from '@/shared/context/LanguageContext'
 import useOffer from '../hooks/useOffer'
-import { couponFor } from '../utils/coupons'
-import { useToast } from '../context/ToastContext'
+import { couponFor } from '@/shared/utils/coupons'
+import { useToast } from '@/shared/context/ToastContext'
 
 const CODE = 'RAIN10'
 

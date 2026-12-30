@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useT } from '../context/LanguageContext'
-import { useToast } from '../context/ToastContext'
+import { useT } from '@/shared/context/LanguageContext'
+import { useToast } from '@/shared/context/ToastContext'
 
 export default function ToastHost() {
   const { t: text, tr } = useT()

@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import Field, { fieldProps } from './Field'
-import { SHOP, closedNow } from '../data/config'
-import { api } from '../utils/api'
-import { shopTime, tomorrowAt, whenOpen } from '../utils/slots'
-import { useCatalog } from '../context/CatalogContext'
-import { useToast } from '../context/ToastContext'
+import Field, { fieldProps } from '@/shared/ui/Field'
+import { SHOP, closedNow } from '@/shared/data/config'
+import { api } from '@/shared/utils/api'
+import { shopTime, tomorrowAt, whenOpen } from '@/shared/utils/slots'
+import { useCatalog } from '@/shared/context/CatalogContext'
+import { useToast } from '@/shared/context/ToastContext'
 
 /** When the shop opens tomorrow; 11:00 when it is closed that day. */
 const nextOpening = () => tomorrowAt((day) => ({ 6: SHOP.hours.saturday, 0: SHOP.hours.sunday })[day] ?? (day % 6 ? SHOP.hours.weekday : null))

@@ -1,16 +1,16 @@
 import { Link } from 'react-router-dom'
-import { useSeason } from '../context/SeasonContext'
-import { useT } from '../context/LanguageContext'
+import { useSeason } from '@/shared/context/SeasonContext'
+import { useT } from '@/shared/context/LanguageContext'
 import { Container, Row, Col } from 'react-bootstrap'
 import { FaIceCream, FaInstagram, FaFacebookF, FaXTwitter } from 'react-icons/fa6'
 import WaveDivider from './WaveDivider'
 import InstallButton from './InstallButton'
-import { useEffects } from '../context/EffectsContext'
+import { useEffects } from '@/shared/context/EffectsContext'
 import MotionToggle from './MotionToggle'
 import ChefToggle from './ChefToggle'
-import { useSound } from '../context/SoundContext'
-import { useCatalog } from '../context/CatalogContext'
-import { SHOP } from '../data/config'
+import { useSound } from '@/shared/context/SoundContext'
+import { useCatalog } from '@/shared/context/CatalogContext'
+import { SHOP } from '@/shared/data/config'
 
 export default function Footer() {
   const { trail, toggleTrail } = useEffects()

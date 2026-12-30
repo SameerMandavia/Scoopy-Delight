@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { useT } from '../context/LanguageContext'
-import { useCatalog } from '../context/CatalogContext'
-import { getFlavour } from '../data/flavours'
+import { useT } from '@/shared/context/LanguageContext'
+import { useCatalog } from '@/shared/context/CatalogContext'
+import { getFlavour } from '@/shared/data/flavours'
 
 const TITLES = {
   '/': 'Home', '/menu': 'Menu', '/build': 'Build a Sundae', '/cart': 'Your Cart', '/checkout': 'Checkout',

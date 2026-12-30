@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
-import { useT } from '../context/LanguageContext'
-import { useEffects } from '../context/EffectsContext'
+import { useT } from '@/shared/context/LanguageContext'
+import { useEffects } from '@/shared/context/EffectsContext'
 import useCone3D from '../hooks/useCone3D'
 
 const SPRINKLE_COLORS = ['#ff8fb1', '#7fdcb5', '#ffc83d', '#8e7cf0', '#ffffff']

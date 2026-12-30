@@ -1,4 +1,4 @@
-import { getFlavour } from '../data/flavours'
+import { getFlavour } from '@/shared/data/flavours'
 
 const R = 72, STEP = 66
 const SPOTS = [[-44, -30], [-20, -52], [8, -40], [34, -48], [50, -20], [-54, -6], [-12, -20], [24, -14]]

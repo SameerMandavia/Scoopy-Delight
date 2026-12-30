@@ -1,10 +1,10 @@
 import { Link, useLocation } from 'react-router-dom'
-import { AdminSkeleton } from './Skeleton'
-import ThemeToggle from './ThemeToggle'
-import { closedNow } from '../data/config'
-import { useCatalog } from '../context/CatalogContext'
-import { whenOpen } from '../utils/slots'
-import { SECTIONS, sectionOf } from '../data/adminSections'
+import { AdminSkeleton } from '@/shared/ui/Skeleton'
+import ThemeToggle from '@/shared/ui/ThemeToggle'
+import { closedNow } from '@/shared/data/config'
+import { useCatalog } from '@/shared/context/CatalogContext'
+import { whenOpen } from '@/shared/utils/slots'
+import { SECTIONS, sectionOf } from '@/shared/data/adminSections'
 
 /** So that nobody forgets to open again. */
 function ShopClosed({ link }) {

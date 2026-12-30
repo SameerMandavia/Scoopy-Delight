@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useEffects } from '../context/EffectsContext'
+import { useEffects } from '@/shared/context/EffectsContext'
 
 const COLORS = ['#ff8fb1', '#7fdcb5', '#ffc83d', '#8e7cf0', '#ffffff', '#ff6b9a']
 const STEP = 38        // px of pointer travel between sprinkles

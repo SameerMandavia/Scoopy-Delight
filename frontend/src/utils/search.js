@@ -1,5 +1,5 @@
-import { HI } from '../data/hi'
-import { toHindi } from '../data/hiText'
+import { HI } from '@/shared/data/hi'
+import { toHindi } from '@/shared/data/hiText'
 
 /** Lower case, and without the Hindi dot below a letter: कुल्फी finds कुल्फ़ी. */
 const plain = (s) => s.normalize('NFD').replace(/\u093c/g, '').toLowerCase()

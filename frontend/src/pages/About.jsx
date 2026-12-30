@@ -1,8 +1,8 @@
 import { Container } from 'react-bootstrap'
-import { useT } from '../context/LanguageContext'
-import SafeImage from '../components/SafeImage'
-import { openingHours } from '../data/config'
-import { FLAVOURS } from '../data/flavours'
+import { useT } from '@/shared/context/LanguageContext'
+import SafeImage from '@/shared/ui/SafeImage'
+import { openingHours } from '@/shared/data/config'
+import { FLAVOURS } from '@/shared/data/flavours'
 
 const VALUES = [
   ['real', 'Real ingredients', 'Fresh milk, real fruit, no artificial colours.'],

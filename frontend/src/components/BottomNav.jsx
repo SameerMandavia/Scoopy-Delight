@@ -1,10 +1,10 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { FaHome, FaUtensils, FaShoppingBasket, FaUser, FaChartLine } from 'react-icons/fa'
-import { useT } from '../context/LanguageContext'
+import { useT } from '@/shared/context/LanguageContext'
 import { useAuth } from '../context/AuthContext'
 import { useFly } from '../context/FlyContext'
-import { useUI } from '../context/UIContext'
+import { useUI } from '@/shared/context/UIContext'
 
 /** Thumb-friendly tab bar for phones and tablets (hidden on desktop, where the top bar has everything). */
 export default function BottomNav() {

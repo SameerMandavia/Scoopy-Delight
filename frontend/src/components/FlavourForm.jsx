@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import Field, { fieldProps } from './Field'
+import Field, { fieldProps } from '@/shared/ui/Field'
 import ThemedSelect from './ThemedSelect'
-import { CATEGORIES } from '../data/categories'
-import { toHindi } from '../data/hiText'
-import { api } from '../utils/api'
+import { CATEGORIES } from '@/shared/data/categories'
+import { toHindi } from '@/shared/data/hiText'
+import { api } from '@/shared/utils/api'
 import { shrinkPhoto } from '../utils/photo'
 
 const ALLERGIES = [['vegan', 'Vegan', 'No milk, egg or honey in it.'], ['eggless', 'Eggless', 'No egg in it.'], ['nutFree', 'Nut-free', 'No nuts in it, and none in the same tub or machine.']]

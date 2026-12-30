@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Container } from 'react-bootstrap'
-import Field, { fieldProps } from '../components/Field'
-import { useT } from '../context/LanguageContext'
-import { api, errorText } from '../utils/api'
+import Field, { fieldProps } from '@/shared/ui/Field'
+import { useT } from '@/shared/context/LanguageContext'
+import { api, errorText } from '@/shared/utils/api'
 import { validateLogin, validateSignup } from '../utils/auth'
 
 const only = (errors, ...names) => Object.fromEntries(Object.entries(errors).filter(([k]) => names.includes(k)))

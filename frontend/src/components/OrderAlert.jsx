@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import Field, { fieldProps } from './Field'
-import useApi from '../hooks/useApi'
-import { api } from '../utils/api'
-import { useToast } from '../context/ToastContext'
+import Field, { fieldProps } from '@/shared/ui/Field'
+import useApi from '@/shared/hooks/useApi'
+import { api } from '@/shared/utils/api'
+import { useToast } from '@/shared/context/ToastContext'
 
 function AlertForm({ alert }) {
   const [values, setValues] = useState({ alertEmail: alert.email })

@@ -9,13 +9,13 @@ import Hero from '../components/Hero'
 import DripDivider from '../components/DripDivider'
 import ProductCard from '../components/ProductCard'
 import CustomerReviews from '../components/CustomerReviews'
-import { FLAVOURS } from '../data/flavours'
-import { CATEGORIES } from '../data/categories'
+import { FLAVOURS } from '@/shared/data/flavours'
+import { CATEGORIES } from '@/shared/data/categories'
 import useOffer from '../hooks/useOffer'
-import { couponFor } from '../utils/coupons'
+import { couponFor } from '@/shared/utils/coupons'
 import { useAuth } from '../context/AuthContext'
-import { useT } from '../context/LanguageContext'
-import { formatINR } from '../utils/pricing'
+import { useT } from '@/shared/context/LanguageContext'
+import { formatINR } from '@/shared/utils/pricing'
 
 export default function Home() {
   const offer = useOffer('SCOOP10')

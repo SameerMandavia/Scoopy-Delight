@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { FaHeart, FaRegHeart } from 'react-icons/fa'
 import { useWishlist } from '../context/WishlistContext'
-import { useT } from '../context/LanguageContext'
-import { useToast } from '../context/ToastContext'
-import { useSound } from '../context/SoundContext'
+import { useT } from '@/shared/context/LanguageContext'
+import { useToast } from '@/shared/context/ToastContext'
+import { useSound } from '@/shared/context/SoundContext'
 
 const ANGLES = [0, 60, 120, 180, 240, 300]
 

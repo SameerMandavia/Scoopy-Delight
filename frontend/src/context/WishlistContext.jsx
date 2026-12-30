@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useAuth } from './AuthContext'
-import { useCatalog } from './CatalogContext'
-import { useToast } from './ToastContext'
-import { api } from '../utils/api'
-import { getFlavour } from '../data/flavours'
+import { useCatalog } from '@/shared/context/CatalogContext'
+import { useToast } from '@/shared/context/ToastContext'
+import { api } from '@/shared/utils/api'
+import { getFlavour } from '@/shared/data/flavours'
 
 const WishlistContext = createContext(null)
 const KEY = 'scoopy-delight:wishlist:v1'

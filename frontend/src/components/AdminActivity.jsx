@@ -1,7 +1,7 @@
 import { FaClipboardList, FaIceCream, FaPalette, FaStore, FaTags, FaUserLock } from 'react-icons/fa'
 import StaffHead from './StaffHead'
 import { DayFilters, ListBody, ListTools, PickFilter } from './StaffList'
-import useApi from '../hooks/useApi'
+import useApi from '@/shared/hooks/useApi'
 import useList from '../hooks/useList'
 
 const KINDS = { orders: ['Orders', FaClipboardList], menu: ['Menu', FaIceCream], coupons: ['Coupons', FaTags], shop: ['Shop details', FaStore], themes: ['Themes', FaPalette], staff: ['Staff logins', FaUserLock] }

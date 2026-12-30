@@ -33,7 +33,7 @@
         document.documentElement.setAttribute('data-bs-theme', t);
       } catch (e) {}
       try {
-        /* Theme: the admin's choice (manual or calendar schedule), same rules as src/utils/seasonConfig.js. */
+        /* Theme: the admin's choice (manual or calendar schedule), same rules as src/shared/utils/seasonConfig.js. */
         var D = /*__SEASON_DEFAULTS__*/null;
         var C = null; try { C = JSON.parse(localStorage.getItem('scoopy-delight:theme-config:v1')); } catch (e) {}
         var KNOWN = 'classic summer diwali rainy christmas winter holi pongal navratri ganesh raksha eid tricolour'.split(' ');

@@ -1,4 +1,4 @@
-import { api } from './api'
+import { api } from '@/shared/utils/api'
 
 export const reviewsPath = (flavourId) => `/flavours/${encodeURIComponent(flavourId)}/reviews`
 export const postReview = (flavourId, { rating, text }) => api(reviewsPath(flavourId), { method: 'POST', body: { rating, text: text.trim() } })

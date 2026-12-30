@@ -1,4 +1,4 @@
-import { SEASON_IDS } from '../../src/data/seasons.js'
+import { SEASON_IDS } from '../../src/shared/data/seasons.js'
 import { address, adminToken, call, order, place } from './client.js'
 import { asCustomer, expect, isPhone, test } from './ui.js'
 

@@ -1,7 +1,7 @@
 import { itemDetails } from '../utils/orders'
-import { slotLabel } from '../utils/slots'
-import { useT } from '../context/LanguageContext'
-import { formatINR, sizeName } from '../utils/pricing'
+import { slotLabel } from '@/shared/utils/slots'
+import { useT } from '@/shared/context/LanguageContext'
+import { formatINR, sizeName } from '@/shared/utils/pricing'
 
 /** Printable order receipt. On screen it is a normal card; `window.print()` prints only `.receipt` (see theme.css). */
 export default function Receipt({ order, hiddenOnScreen = false }) {

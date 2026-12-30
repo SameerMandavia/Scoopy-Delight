@@ -1,5 +1,5 @@
-import { useSeason } from '../context/SeasonContext'
-import { useEffects } from '../context/EffectsContext'
+import { useSeason } from '@/shared/context/SeasonContext'
+import { useEffects } from '@/shared/context/EffectsContext'
 
 const DROPS = Array.from({ length: 40 }, (_, i) => ({
   left: `${(i * 53 + 7) % 104}%`, dur: 0.9 + ((i * 7) % 8) * 0.12, delay: -((i * 11) % 20) * 0.1, h: 36 + ((i * 13) % 5) * 10, o: 0.35 + ((i * 3) % 5) * 0.12,

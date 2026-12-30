@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatINR } from '../utils/pricing'
+import { formatINR } from '@/shared/utils/pricing'
 
 /** A round number at or above the highest bar, so that the lines read 0, half, full. */
 const roundUp = (n) => {

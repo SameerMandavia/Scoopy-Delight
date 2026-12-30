@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { FaDownload } from 'react-icons/fa'
-import { useT } from '../context/LanguageContext'
+import { useT } from '@/shared/context/LanguageContext'
 
 /** Shows only when the browser says the app can be installed (beforeinstallprompt). */
 export default function InstallButton() {

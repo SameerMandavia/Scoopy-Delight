@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { FaBell } from 'react-icons/fa'
 import { STATUS_EMOJI, notifText, useNotifications } from '../context/NotificationContext'
 import { useAuth } from '../context/AuthContext'
-import { useT } from '../context/LanguageContext'
+import { useT } from '@/shared/context/LanguageContext'
 
 const ago = (at, t, locale) => {
   const s = Math.max(1, Math.round((Date.now() - at) / 1000))

@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from './AuthContext'
-import { useT } from './LanguageContext'
-import { useToast } from './ToastContext'
+import { useT } from '@/shared/context/LanguageContext'
+import { useToast } from '@/shared/context/ToastContext'
 import { guestOrderCodes, statusId, STAGES, trackOrder } from '../utils/orders'
-import { api } from '../utils/api'
+import { api } from '@/shared/utils/api'
 
 const KEY = 'scoopy-delight:notifs:v1'
 const NotificationContext = createContext(null)

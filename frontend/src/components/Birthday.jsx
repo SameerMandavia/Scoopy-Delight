@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { FaBirthdayCake } from 'react-icons/fa'
-import LoadError from './LoadError'
-import useApi from '../hooks/useApi'
-import { api, errorText } from '../utils/api'
+import LoadError from '@/shared/ui/LoadError'
+import useApi from '@/shared/hooks/useApi'
+import { api, errorText } from '@/shared/utils/api'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
-import { useT } from '../context/LanguageContext'
-import { useToast } from '../context/ToastContext'
+import { useT } from '@/shared/context/LanguageContext'
+import { useToast } from '@/shared/context/ToastContext'
 
 // 2024 is a leap year, so 29 February can be shown too
 const dateText = (month, day, locale) => new Date(2024, month - 1, day).toLocaleDateString(locale, { day: 'numeric', month: 'long' })

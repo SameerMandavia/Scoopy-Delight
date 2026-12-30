@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { useCatalog } from '../context/CatalogContext'
-import { useT } from '../context/LanguageContext'
-import { useToast } from '../context/ToastContext'
-import { errorText } from '../utils/api'
+import { useCatalog } from '@/shared/context/CatalogContext'
+import { useT } from '@/shared/context/LanguageContext'
+import { useToast } from '@/shared/context/ToastContext'
+import { errorText } from '@/shared/utils/api'
 import { cancelOrder } from '../utils/orders'
 
 /** For the person who ordered, until the shop starts. Asks once more before it cancels. */

@@ -1,6 +1,6 @@
-import LoadError from './LoadError'
-import useApi from '../hooks/useApi'
-import { useT } from '../context/LanguageContext'
+import LoadError from '@/shared/ui/LoadError'
+import useApi from '@/shared/hooks/useApi'
+import { useT } from '@/shared/context/LanguageContext'
 import { Link } from 'react-router-dom'
 
 const KINDS = { EARNED: 'Earned', USED: 'Used', RETURNED: 'Returned, order cancelled', REMOVED: 'Removed, order cancelled' }

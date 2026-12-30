@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { byDay, slotTime } from '../utils/slots'
-import { useT } from '../context/LanguageContext'
+import { byDay, slotTime } from '@/shared/utils/slots'
+import { useT } from '@/shared/context/LanguageContext'
 
 /** "Now" or a one-hour slot. value: null = now, '' = later but not picked yet, otherwise the slot's start. */
 export default function DeliveryTime({ slots, openNow, value, onChange, error }) {

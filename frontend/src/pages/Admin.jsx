@@ -11,10 +11,10 @@ import AdminReports from '../components/AdminReports'
 import AdminStaff from '../components/AdminStaff'
 import AdminShop from '../components/AdminShop'
 import ThemesAdmin from '../components/ThemesAdmin'
-import { useCatalog } from '../context/CatalogContext'
-import { useToast } from '../context/ToastContext'
-import { sectionOf, TABS } from '../data/adminSections'
-import { api } from '../utils/api'
+import { useCatalog } from '@/shared/context/CatalogContext'
+import { useToast } from '@/shared/context/ToastContext'
+import { sectionOf, TABS } from '@/shared/data/adminSections'
+import { api } from '@/shared/utils/api'
 
 const BODIES = { overview: AdminOverview, orders: AdminOrders, menu: AdminMenu, coupons: AdminCoupons, customers: AdminCustomers, reports: AdminReports, staff: AdminStaff, messages: AdminMessages, shop: AdminShop, themes: ThemesAdmin, activity: AdminActivity }
 

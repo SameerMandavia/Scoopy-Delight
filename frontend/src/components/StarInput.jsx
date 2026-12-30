@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { FaStar, FaRegStar } from 'react-icons/fa'
-import { useT } from '../context/LanguageContext'
+import { useT } from '@/shared/context/LanguageContext'
 
 const LABELS = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent']
 

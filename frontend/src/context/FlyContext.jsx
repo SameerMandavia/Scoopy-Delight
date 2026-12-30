@@ -1,13 +1,13 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
 import { useAuth } from './AuthContext'
-import { useT } from './LanguageContext'
+import { useT } from '@/shared/context/LanguageContext'
 import { useCart } from './CartContext'
-import { useToast } from './ToastContext'
-import { useUI } from './UIContext'
-import { useSound } from './SoundContext'
-import { useEffects } from './EffectsContext'
-import { getFlavour } from '../data/flavours'
-import { sparkle } from '../utils/effects'
+import { useToast } from '@/shared/context/ToastContext'
+import { useUI } from '@/shared/context/UIContext'
+import { useSound } from '@/shared/context/SoundContext'
+import { useEffects } from '@/shared/context/EffectsContext'
+import { getFlavour } from '@/shared/data/flavours'
+import { sparkle } from '@/shared/utils/effects'
 
 const FlyContext = createContext(null)
 

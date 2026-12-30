@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { FaCube } from 'react-icons/fa'
-import { useT } from '../context/LanguageContext'
-import { useToast } from '../context/ToastContext'
+import { useT } from '@/shared/context/LanguageContext'
+import { useToast } from '@/shared/context/ToastContext'
 import { arKind, openAr } from '../utils/ar'
 
 /** "See it on your table": only there on phones and tablets that can do it. Chrome on an iPhone cannot: it gets a link to `path` for Safari. */

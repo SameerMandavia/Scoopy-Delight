@@ -1,16 +1,16 @@
 import { Link } from 'react-router-dom'
 import { FaEye, FaPlus } from 'react-icons/fa'
-import SafeImage from './SafeImage'
+import SafeImage from '@/shared/ui/SafeImage'
 import Rating from './Rating'
 import DietTags from './DietTags'
 import WishlistButton from './WishlistButton'
 import { useAuth } from '../context/AuthContext'
-import { useT } from '../context/LanguageContext'
-import { useEffects } from '../context/EffectsContext'
+import { useT } from '@/shared/context/LanguageContext'
+import { useEffects } from '@/shared/context/EffectsContext'
 import { useFly } from '../context/FlyContext'
 import { useReviews } from '../context/ReviewsContext'
 import { useQuickView } from '../context/QuickViewContext'
-import { formatINR } from '../utils/pricing'
+import { formatINR } from '@/shared/utils/pricing'
 
 /** A flavour: a picture above its text on wide screens, a compact row on phones. */
 export default function ProductCard({ flavour, eagerImage = false }) {

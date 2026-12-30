@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { FaChevronLeft, FaChevronRight, FaSlidersH } from 'react-icons/fa'
-import LoadError from './LoadError'
+import LoadError from '@/shared/ui/LoadError'
 import ThemedSelect from './ThemedSelect'
-import { AdminSkeleton } from './Skeleton'
+import { AdminSkeleton } from '@/shared/ui/Skeleton'
 import { SIZES } from '../hooks/useList'
-import { useEffects } from '../context/EffectsContext'
+import { useEffects } from '@/shared/context/EffectsContext'
 
 /** The same quiet box wherever there is nothing to show. */
 export function StaffEmpty({ title, children }) {

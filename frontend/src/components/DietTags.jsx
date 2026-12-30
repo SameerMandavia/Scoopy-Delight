@@ -1,5 +1,5 @@
-import { DIETS } from '../data/flavours'
-import { useT } from '../context/LanguageContext'
+import { DIETS } from '@/shared/data/flavours'
+import { useT } from '@/shared/context/LanguageContext'
 
 export default function DietTags({ flavour, className = '' }) {
   const { t } = useT()

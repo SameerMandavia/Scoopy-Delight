@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, setSession } from '../src/utils/api'
+import { api, setSession } from '../src/shared/utils/api'
 
 const reply = (status, body) => new Response(body === undefined ? null : JSON.stringify(body), { status })
 

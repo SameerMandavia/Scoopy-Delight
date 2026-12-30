@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom'
 import { Container } from 'react-bootstrap'
-import LoadError from './LoadError'
+import LoadError from '@/shared/ui/LoadError'
 import Rating from './Rating'
-import SafeImage from './SafeImage'
-import useApi from '../hooks/useApi'
-import { getFlavour } from '../data/flavours'
-import { useT } from '../context/LanguageContext'
+import SafeImage from '@/shared/ui/SafeImage'
+import useApi from '@/shared/hooks/useApi'
+import { getFlavour } from '@/shared/data/flavours'
+import { useT } from '@/shared/context/LanguageContext'
 import { shortName } from '../utils/reviews'
 
 /** The newest reviews written by customers, each linked to the flavour it is about. Nothing at all until somebody has written one. */

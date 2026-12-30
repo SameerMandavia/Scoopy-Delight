@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import Field, { fieldProps } from './Field'
-import LoadError from './LoadError'
+import Field, { fieldProps } from '@/shared/ui/Field'
+import LoadError from '@/shared/ui/LoadError'
 import StaffHead from './StaffHead'
-import { AdminSkeleton } from './Skeleton'
-import useApi from '../hooks/useApi'
-import { api } from '../utils/api'
+import { AdminSkeleton } from '@/shared/ui/Skeleton'
+import useApi from '@/shared/hooks/useApi'
+import { api } from '@/shared/utils/api'
 import { validateSignup } from '../utils/auth'
-import { useToast } from '../context/ToastContext'
+import { useToast } from '@/shared/context/ToastContext'
 
 const NEW = { name: '', email: '', password: '' }
 

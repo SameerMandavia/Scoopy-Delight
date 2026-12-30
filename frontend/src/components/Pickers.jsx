@@ -1,6 +1,6 @@
-import { SIZES, TOPPINGS, VESSELS } from '../data/config'
-import { useT } from '../context/LanguageContext'
-import { formatINR } from '../utils/pricing'
+import { SIZES, TOPPINGS, VESSELS } from '@/shared/data/config'
+import { useT } from '@/shared/context/LanguageContext'
+import { formatINR } from '@/shared/utils/pricing'
 
 export function SizePicker({ legend, value, onChange }) {
   const { t } = useT()

@@ -76,7 +76,7 @@ Visitors cannot switch the seasonal theme. An admin controls it in **Admin > The
 - **Manual:** pick one theme (Classic, Summer, Diwali, Rainy, Christmas, Winter, Holi, Pongal / Sankranti, Navratri, Ganesh Chaturthi, Raksha Bandhan, Eid, Republic / Independence Day) and apply it.
 - **Auto (by calendar):** a schedule of `MM-DD` windows that repeat every year, plus a fallback theme for uncovered days. Windows can wrap over New Year and must not overlap. Festival dates move every year, so adjust them when needed.
 
-Where things live (under `frontend/`): `src/data/seasons.js` (registry: names, particles, hero text, badge, chef lines), `src/data/seasonDefaults.json` (default schedule, also copied into the pre-paint script in `index.html` by `vite.config.js`), `src/utils/seasonConfig.js` (resolve + validate), `src/styles/seasons/<id>.css` (colours). To add a theme: add a registry entry, a CSS file, import it in `main.jsx`, add its id to `KNOWN` in `index.html`, and give it a schedule window.
+Where things live (under `frontend/`): `src/shared/data/seasons.js` (registry: names, particles, hero text, badge, chef lines), `src/shared/data/seasonDefaults.json` (default schedule, also copied into the pre-paint script in `index.html` by `vite.config.js`), `src/shared/utils/seasonConfig.js` (resolve + validate), `src/styles/seasons/<id>.css` (colours). To add a theme: add a registry entry, a CSS file, import it in `main.jsx`, add its id to `KNOWN` in `index.html`, and give it a schedule window.
 
 The setting is stored on the server (`/api/theme`), so every visitor sees it within a minute.
 

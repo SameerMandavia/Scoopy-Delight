@@ -1,7 +1,7 @@
-import { closedNow } from '../data/config'
-import { useCatalog } from '../context/CatalogContext'
-import { useT } from '../context/LanguageContext'
-import { whenOpen } from '../utils/slots'
+import { closedNow } from '@/shared/data/config'
+import { useCatalog } from '@/shared/context/CatalogContext'
+import { useT } from '@/shared/context/LanguageContext'
+import { whenOpen } from '@/shared/utils/slots'
 
 /** On top of every shop page while the admin has closed the shop. */
 export default function ClosedNotice() {

@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import { Container } from 'react-bootstrap'
-import { useSeason } from '../context/SeasonContext'
-import { useT } from '../context/LanguageContext'
-import { getSeason } from '../data/seasons'
+import { useSeason } from '@/shared/context/SeasonContext'
+import { useT } from '@/shared/context/LanguageContext'
+import { getSeason } from '@/shared/data/seasons'
 
 /** Greeting strip for themes that define a `banner` (Holi, Navratri). No coupon. Hidden otherwise. */
 export default function FestivalBanner() {

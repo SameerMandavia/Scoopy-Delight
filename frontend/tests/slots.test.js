@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { byDay, slotLabel, slotTime } from '../src/utils/slots'
+import { byDay, slotLabel, slotTime } from '../src/shared/utils/slots'
 
 describe('delivery slots', () => {
   it('shows shop time for ISO text and for numbers', () => {

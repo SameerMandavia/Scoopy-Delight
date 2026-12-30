@@ -1,5 +1,5 @@
-import Field, { fieldProps } from './Field'
-import { useT } from '../context/LanguageContext'
+import Field, { fieldProps } from '@/shared/ui/Field'
+import { useT } from '@/shared/context/LanguageContext'
 
 export const GIFT_MAX = 200
 

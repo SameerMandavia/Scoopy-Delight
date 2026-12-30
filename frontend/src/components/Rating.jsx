@@ -1,5 +1,5 @@
 import { FaStar } from 'react-icons/fa'
-import { useT } from '../context/LanguageContext'
+import { useT } from '@/shared/context/LanguageContext'
 
 export default function Rating({ value, reviews }) {
   const { t } = useT()

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { getSeason } from '../data/seasons'
-import { useT } from '../context/LanguageContext'
-import { useSeason } from '../context/SeasonContext'
-import { useEffects } from '../context/EffectsContext'
-import { useSound } from '../context/SoundContext'
-import { sparkle } from '../utils/effects'
-import { SHOP } from '../data/config'
+import { getSeason } from '@/shared/data/seasons'
+import { useT } from '@/shared/context/LanguageContext'
+import { useSeason } from '@/shared/context/SeasonContext'
+import { useEffects } from '@/shared/context/EffectsContext'
+import { useSound } from '@/shared/context/SoundContext'
+import { sparkle } from '@/shared/utils/effects'
+import { SHOP } from '@/shared/data/config'
 
 const ROUTE_TIPS = {
   '/': 'Hi, I’m Scoop! Want to build your own sundae?',
