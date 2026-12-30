@@ -11,7 +11,7 @@ import { useUI } from '@/shared/context/UIContext'
 import { useT } from '@/shared/context/LanguageContext'
 import { useToast } from '@/shared/context/ToastContext'
 import { formatINR, sizeName } from '@/shared/utils/pricing'
-import { itemDetails } from '@/utils/orders'
+import { itemDetails } from '@/features/orders/orders'
 
 export default function CartDrawer() {
   const { cartOpen, closeCart } = useUI()

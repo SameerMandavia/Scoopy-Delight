@@ -1,4 +1,4 @@
-import { itemDetails } from '../utils/orders'
+import { itemDetails } from './orders'
 import { slotLabel } from '@/shared/utils/slots'
 import { useT } from '@/shared/context/LanguageContext'
 import { formatINR, sizeName } from '@/shared/utils/pricing'

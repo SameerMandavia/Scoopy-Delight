@@ -10,7 +10,7 @@ import useApi from '@/shared/hooks/useApi'
 import { closedNow } from '@/shared/data/config'
 import { getFlavour } from '@/shared/data/flavours'
 import { useStaff } from '../StaffContext'
-import { shortTime, STATUS, toOrder } from '@/utils/orders'
+import { shortTime, STATUS, toOrder } from '@/features/orders/orders'
 import { formatINR } from '@/shared/utils/pricing'
 import { DAY, rangeStart, startOfToday, zone } from '../range'
 

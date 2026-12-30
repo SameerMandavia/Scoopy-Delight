@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useAuth } from '@/features/auth/AuthContext'
 import { useT } from '@/shared/context/LanguageContext'
 import { useToast } from '@/shared/context/ToastContext'
-import { guestOrderCodes, statusId, STAGES, trackOrder } from '../utils/orders'
+import { guestOrderCodes, statusId, STAGES, trackOrder } from '@/features/orders/orders'
 import { api } from '@/shared/utils/api'
 
 const KEY = 'scoopy-delight:notifs:v1'

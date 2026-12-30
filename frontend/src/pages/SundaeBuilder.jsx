@@ -13,7 +13,7 @@ import { unitPrice, sundaeBase, formatINR, getSize, CUSTOM_ID } from '@/shared/u
 import SundaeCone from '../components/SundaeCone'
 import ArButton from '../components/ArButton'
 import ShareButton from '@/shared/ui/ShareButton'
-import { sundaeLink } from '../utils/orders'
+import { sundaeLink } from '@/features/orders/orders'
 import { sundaeImage } from '../utils/sundaeImage'
 import { useCatalog } from '@/shared/context/CatalogContext'
 import { useCart } from '@/features/cart/CartContext'

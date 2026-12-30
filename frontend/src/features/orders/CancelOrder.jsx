@@ -3,7 +3,7 @@ import { useCatalog } from '@/shared/context/CatalogContext'
 import { useT } from '@/shared/context/LanguageContext'
 import { useToast } from '@/shared/context/ToastContext'
 import { errorText } from '@/shared/utils/api'
-import { cancelOrder } from '../utils/orders'
+import { cancelOrder } from './orders'
 
 /** For the person who ordered, until the shop starts. Asks once more before it cancels. */
 export default function CancelOrder({ code, onDone }) {

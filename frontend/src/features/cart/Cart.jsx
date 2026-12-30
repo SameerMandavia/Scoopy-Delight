@@ -16,7 +16,7 @@ import { useT } from '@/shared/context/LanguageContext'
 import { useCart } from './CartContext'
 import { formatINR, sizeName } from '@/shared/utils/pricing'
 import { couponFor } from '@/shared/utils/coupons'
-import { itemDetails } from '@/utils/orders'
+import { itemDetails } from '@/features/orders/orders'
 
 export function OrderSummary({ totals, coupon }) {
   const { t } = useT()

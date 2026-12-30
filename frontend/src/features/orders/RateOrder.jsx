@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import StarInput from './StarInput'
+import StarInput from '@/components/StarInput'
 import { useAuth } from '@/features/auth/AuthContext'
 import { useCatalog } from '@/shared/context/CatalogContext'
-import { postReview } from '../utils/reviews'
+import { postReview } from '@/utils/reviews'
 import { useToast } from '@/shared/context/ToastContext'
 import { useSound } from '@/shared/context/SoundContext'
 import { fill, useT } from '@/shared/context/LanguageContext'
 import { getFlavour } from '@/shared/data/flavours'
-import { ratedFlavours, saveRated } from '../utils/orders'
+import { ratedFlavours, saveRated } from './orders'
 
 function Row({ order, flavour, done, onDone }) {
   const { refresh } = useCatalog()

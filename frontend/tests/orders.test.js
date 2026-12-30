@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getFlavour } from '../src/shared/data/flavours'
-import { STAGES, canReorder, changeLink, guestOrderCodes, ratedFlavours, rememberGuestOrder, saveRated, shortLines, stageAt, statusId, toOrder } from '../src/utils/orders'
+import { STAGES, canReorder, changeLink, guestOrderCodes, ratedFlavours, rememberGuestOrder, saveRated, shortLines, stageAt, statusId, toOrder } from '../src/features/orders/orders'
 
 const server = (extra = {}) => ({ code: 'SDABC23456', status: 'PLACED', placedAt: '2026-01-02T03:04:05Z', customerName: 'Asha', pin: '560001', subtotal: 100, discount: 0, delivery: 49, total: 149, items: [], ...extra })
 

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SHOP, applyServerShop, closedNow } from '../src/shared/data/config'
 import { FLAVOURS, allFlavours, applyServerCatalog, getFlavour } from '../src/shared/data/flavours'
 import { toHindi } from '../src/shared/data/hiText'
-import { canReorder, itemDetails, shortLines } from '../src/utils/orders'
+import { canReorder, itemDetails, shortLines } from '../src/features/orders/orders'
 import { busyDays, busyHours, hourSpan, share } from '../src/features/admin/reports'
 import { shopTime, tomorrowAt, whenOpen } from '../src/shared/utils/slots'
 
