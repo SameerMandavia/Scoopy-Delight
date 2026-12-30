@@ -5,9 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** The shop's price rules, with the amounts from Admin > Shop details. Same as frontend/src/utils/pricing.js, but only these decide what is charged. */
+/** The shop's price rules, with the amounts from Admin > Shop details. Same as frontend/src/shared/utils/pricing.js, but only these decide what is charged. */
 public final class Pricing {
-    public static final String CUSTOM_SUNDAE = "custom-sundae";
     public static final Set<String> TOPPINGS = Set.of("sprinkles", "choco-chips", "nuts", "caramel", "cream", "cherry");
 
     /** Size to number of scoops. */

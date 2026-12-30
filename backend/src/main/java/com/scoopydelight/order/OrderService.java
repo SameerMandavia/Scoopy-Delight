@@ -1,5 +1,6 @@
 package com.scoopydelight.order;
 
+import com.scoopydelight.catalogue.Flavour;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.scoopydelight.catalogue.StockService;
@@ -122,7 +123,7 @@ public class OrderService {
         var prices = settings.prices();
         var wanted = new LinkedHashSet<String>();
         for (ItemRequest item : request.items()) {
-            if (Pricing.CUSTOM_SUNDAE.equals(item.flavourId())) {
+            if (Flavour.CUSTOM_SUNDAE.equals(item.flavourId())) {
                 wanted.addAll(orEmpty(item.scoops()));
             } else {
                 wanted.add(item.flavourId());
@@ -144,7 +145,7 @@ public class OrderService {
             if (!Pricing.TOPPINGS.containsAll(toppings)) {
                 throw ApiException.badRequest("Unknown topping.");
             }
-            boolean sundae = Pricing.CUSTOM_SUNDAE.equals(item.flavourId());
+            boolean sundae = Flavour.CUSTOM_SUNDAE.equals(item.flavourId());
             List<String> scoops = sundae ? orEmpty(item.scoops()) : List.of();
             if (sundae && scoops.size() != needed) {
                 throw ApiException.badRequest("A " + item.size() + " sundae needs " + needed + " scoop(s).");

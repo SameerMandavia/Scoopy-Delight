@@ -89,7 +89,7 @@ public record ShopConfig(@NotNull @Valid Contact contact, @NotNull @Valid Prices
         }
     }
 
-    /** Until the admin saves something. Same as the start values in frontend/src/data/config.js. */
+    /** Until the admin saves something. Same as the start values in frontend/src/shared/data/config.js. */
     public static final ShopConfig DEFAULT = new ShopConfig(
             new Contact("", "", "", "", "", ""),
             new Prices(49, 499, 40, 80, 20),
