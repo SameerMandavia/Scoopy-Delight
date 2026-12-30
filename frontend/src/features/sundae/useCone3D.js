@@ -27,7 +27,7 @@ export default function useCone3D({ enabled, season, toppings, wrapped, party, v
     const start = async () => {
       if (!live || !canDraw3D()) return
       try {
-        const { createCone } = await import('../utils/coneScene')
+        const { createCone } = await import('./coneScene')
         if (!live || !box.current) return
         cone.current = createCone(box.current, {
           season, frame, centres, radii, colors: latest.current.colors, toppings: latest.current.toppings, wrapped: latest.current.wrapped, vessel: latest.current.vessel,

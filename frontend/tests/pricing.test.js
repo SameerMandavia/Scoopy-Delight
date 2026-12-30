@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sundaeImage } from '../src/utils/sundaeImage'
+import { sundaeImage } from '../src/features/sundae/sundaeImage'
 import { itemDetails } from '../src/features/orders/orders'
 import { calcTotals, formatINR, getSize, makeKey, pointsEarned, sundaeBase, unitPrice, usablePoints, withPoints } from '../src/shared/utils/pricing'
 import { couponFor } from '../src/shared/utils/coupons'

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { canDraw3D } from '../src/hooks/useCone3D'
+import { canDraw3D } from '../src/features/sundae/useCone3D'
 import { daysToChristmas } from '../src/utils/christmas'
 
 it('counts down to Christmas, and stops right after it', () => {

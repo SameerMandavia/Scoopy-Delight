@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { useT } from '@/shared/context/LanguageContext'
 import { useEffects } from '@/shared/context/EffectsContext'
-import useCone3D from '../hooks/useCone3D'
+import useCone3D from './useCone3D'
 
 const SPRINKLE_COLORS = ['#ff8fb1', '#7fdcb5', '#ffc83d', '#8e7cf0', '#ffffff']
 const SPOTS = [[-40, -40], [-10, -62], [25, -50], [48, -22], [-55, -10], [5, -28], [35, -2], [-25, -14]]

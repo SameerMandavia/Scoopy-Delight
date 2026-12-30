@@ -7,7 +7,7 @@ import { useSound } from '@/shared/context/SoundContext'
 import { useT } from '@/shared/context/LanguageContext'
 import { useEffects } from '@/shared/context/EffectsContext'
 import ConeTop, { hasTop } from './ConeTop'
-import useCone3D from '../hooks/useCone3D'
+import useCone3D from '@/features/sundae/useCone3D'
 
 const POSITIONS = ['bottom', 'middle', 'top']
 const CENTRES = [300, 215, 130] // bottom -> top
