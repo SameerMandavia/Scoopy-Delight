@@ -1,4 +1,4 @@
-package com.scoopydelight;
+package com.scoopydelight.order;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.scoopydelight.IntegrationTest;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;

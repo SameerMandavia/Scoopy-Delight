@@ -1,11 +1,14 @@
 package com.scoopydelight;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.scoopydelight.auth.AdminBootstrap;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -19,6 +22,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** Base class: the whole application against the scoopy_test database, emptied before each test. */
 @SpringBootTest
@@ -100,5 +104,28 @@ public abstract class IntegrationTest {
 
     protected String admin() throws Exception {
         return bearer(login("admin@scoopy.demo", "test-only-Admin1"));
+    }
+
+    /** Any request; `token` and `body` may be null. */
+    protected MvcResult send(MockHttpServletRequestBuilder request, String token, Object body) throws Exception {
+        if (token != null) {
+            request.header("Authorization", token);
+        }
+        return mvc.perform(body == null ? request : request.contentType(MediaType.APPLICATION_JSON).content(body(body))).andReturn();
+    }
+
+    protected JsonNode ok(MvcResult result) throws Exception {
+        assertThat(result.getResponse().getStatus()).as(result.getResponse().getContentAsString()).isBetween(200, 204);
+        return result.getResponse().getContentAsString().isEmpty() ? null : read(result);
+    }
+
+    protected String refused(MvcResult result, int status) throws Exception {
+        assertThat(result.getResponse().getStatus()).as(result.getResponse().getContentAsString()).isEqualTo(status);
+        return read(result).path("detail").asText();
+    }
+
+    /** What the admin sees in Activity, newest first. */
+    protected List<String> activity(String admin) throws Exception {
+        return read(send(get("/api/admin/activity"), admin, null)).findValuesAsText("message");
     }
 }

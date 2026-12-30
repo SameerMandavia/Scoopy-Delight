@@ -1,4 +1,4 @@
-package com.scoopydelight;
+package com.scoopydelight.shop;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.scoopydelight.IntegrationTest;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;

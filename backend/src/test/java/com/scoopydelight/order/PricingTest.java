@@ -1,8 +1,7 @@
-package com.scoopydelight;
+package com.scoopydelight.order;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.scoopydelight.order.Pricing;
 import com.scoopydelight.shop.ShopConfig;
 import java.util.List;
 import org.junit.jupiter.api.Test;

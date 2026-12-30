@@ -1,4 +1,4 @@
-package com.scoopydelight;
+package com.scoopydelight.order;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -6,8 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.scoopydelight.IntegrationTest;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,31 +16,12 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** Delivery area, coupons for chosen flavours, the shop's order emails, and customers cancelling their own order. */
 class OrderSafetyTest extends IntegrationTest {
     private static final Map<String, Object> VANILLA = Map.of("flavourId", "vanilla-bean", "size", "small", "qty", 2); // 198
     private static final Map<String, Object> KULFI = Map.of("flavourId", "rose-kulfi", "size", "small", "qty", 1); // 129
-
-    private MvcResult send(MockHttpServletRequestBuilder request, String token, Object body) throws Exception {
-        if (token != null) {
-            request.header("Authorization", token);
-        }
-        return mvc.perform(request.contentType(MediaType.APPLICATION_JSON).content(body(body))).andReturn();
-    }
-
-    private JsonNode ok(MvcResult result) throws Exception {
-        assertThat(result.getResponse().getStatus()).as(result.getResponse().getContentAsString()).isBetween(200, 201);
-        return read(result);
-    }
-
-    private String refused(MvcResult result, int status) throws Exception {
-        assertThat(result.getResponse().getStatus()).as(result.getResponse().getContentAsString()).isEqualTo(status);
-        return read(result).path("detail").asText();
-    }
 
     private static Map<String, Object> cart(Map<String, Object> more, List<?> items) {
         var cart = new HashMap<String, Object>(Map.of("customerName", "Asha Rao", "phone", "9876543210", "address", "12 MG Road, Indiranagar", "pin", "560038", "items", items));
@@ -80,10 +61,6 @@ class OrderSafetyTest extends IntegrationTest {
 
     private MvcResult coupon(String admin, String code, List<String> categories, List<String> flavours) throws Exception {
         return send(post("/api/admin/coupons"), admin, Map.of("code", code, "rules", rules(categories, flavours)));
-    }
-
-    private List<String> activity(String admin) throws Exception {
-        return read(mvc.perform(get("/api/admin/activity").header("Authorization", admin)).andReturn()).findValuesAsText("message");
     }
 
     @Test

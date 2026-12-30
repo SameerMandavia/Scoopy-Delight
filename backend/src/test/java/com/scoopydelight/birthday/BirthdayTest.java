@@ -1,4 +1,4 @@
-package com.scoopydelight;
+package com.scoopydelight.birthday;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -6,32 +6,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.scoopydelight.IntegrationTest;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-class GiftKitchenBirthdayTest extends IntegrationTest {
-
-    private MvcResult send(MockHttpServletRequestBuilder request, String token, Object body) throws Exception {
-        if (token != null) {
-            request.header("Authorization", token);
-        }
-        if (body != null) {
-            request.contentType(MediaType.APPLICATION_JSON).content(body(body));
-        }
-        return mvc.perform(request).andReturn();
-    }
-
+class BirthdayTest extends IntegrationTest {
     private MvcResult place(String token, Map<String, Object> extra) throws Exception {
         var cart = new HashMap<String, Object>(Map.of("customerName", "Ravi Kumar", "phone", "9876543210", "address", "12 MG Road, Indiranagar",
                 "pin", "560038", "items", List.of(Map.of("flavourId", "mint-chip", "size", "small", "qty", 1))));
@@ -42,74 +28,6 @@ class GiftKitchenBirthdayTest extends IntegrationTest {
     private static int status(MvcResult r) {
         return r.getResponse().getStatus();
     }
-
-    // ---- gifts
-
-    private static Map<String, Object> gift(String from, String phone, String message) {
-        return Map.of("gift", Map.of("from", from, "phone", phone, "message", message));
-    }
-
-    @Test
-    void aGiftKeepsTheMessageForTheSenderAndTheShop() throws Exception {
-        String asha = customer("asha@example.com");
-        MvcResult placed = place(asha, gift("Asha Rao", "9876500000", "  Happy birthday!  "));
-        assertThat(status(placed)).isEqualTo(201);
-        String code = read(placed).get("code").asText();
-
-        for (String who : List.of(asha, admin())) {
-            mvc.perform(get("/api/orders/" + code).header("Authorization", who))
-                    .andExpect(jsonPath("$.gift.from").value("Asha Rao")).andExpect(jsonPath("$.gift.phone").value("9876500000"))
-                    .andExpect(jsonPath("$.gift.message").value("Happy birthday!"));
-        }
-        // anyone with only the number
-        mvc.perform(get("/api/orders/" + code)).andExpect(jsonPath("$.gift.from").value("Asha"))
-                .andExpect(jsonPath("$.gift.phone").doesNotExist()).andExpect(jsonPath("$.gift.message").doesNotExist());
-    }
-
-    @Test
-    void aGiftNeedsASenderAndAShortMessage() throws Exception {
-        assertThat(status(place(null, gift("", "9876500000", "Hi")))).isEqualTo(400);
-        assertThat(status(place(null, gift("Asha", "123", "Hi")))).isEqualTo(400);
-        assertThat(status(place(null, gift("Asha", "9876500000", "x".repeat(201))))).isEqualTo(400);
-        assertThat(read(place(null, gift("Asha", "9876500000", "  "))).at("/gift/message").isNull()).isTrue();
-        assertThat(read(place(null, Map.of())).get("gift").isNull()).isTrue();
-    }
-
-    // ---- kitchen
-
-    private List<String> kitchen(String admin) throws Exception {
-        var codes = new ArrayList<String>();
-        read(send(get("/api/admin/kitchen"), admin, null)).forEach(o -> codes.add(o.get("code").asText()));
-        return codes;
-    }
-
-    @Test
-    void theKitchenSeesOpenOrdersTheMostUrgentFirst() throws Exception {
-        String admin = admin();
-        String slot = clock.instant().plusSeconds(3 * 3600).toString();
-        String later = read(place(null, Map.of("slotStart", slot))).get("code").asText();
-        String first = read(place(null, Map.of())).get("code").asText();
-        String second = read(place(null, Map.of())).get("code").asText();
-        // the clock of the tests says noon, but orders are stamped with the real time
-        jdbc.update("update orders set placed_at = ?::timestamptz where code = ?", clock.instant().minusSeconds(600).toString(), first);
-        jdbc.update("update orders set placed_at = ?::timestamptz where code = ?", clock.instant().minusSeconds(300).toString(), second);
-        assertThat(kitchen(admin)).containsExactly(first, second, later);
-
-        send(patch("/api/admin/orders/status"), admin, Map.of("codes", List.of(first), "status", "PREPARING"));
-        assertThat(kitchen(admin)).containsExactly(first, second, later);
-        assertThat(status(send(patch("/api/admin/orders/status"), admin, Map.of("codes", List.of(first), "status", "READY")))).isEqualTo(200);
-        assertThat(kitchen(admin)).containsExactly(first, second, later); // still on the counter, until the rider takes it
-        send(patch("/api/admin/orders/status"), admin, Map.of("codes", List.of(first), "status", "OUT"));
-        assertThat(kitchen(admin)).containsExactly(second, later);
-
-        jdbc.update("update orders set placed_at = now() - interval '25 hours' where code = ?", second); // forgotten yesterday
-        assertThat(kitchen(admin)).containsExactly(later);
-
-        assertThat(status(send(get("/api/admin/kitchen"), null, null))).isEqualTo(401);
-        assertThat(status(send(get("/api/admin/kitchen"), customer("asha@example.com"), null))).isEqualTo(403);
-    }
-
-    // ---- birthday
 
     private JsonNode birthday(String token, int month, int day) throws Exception {
         return read(send(put("/api/me/birthday"), token, Map.of("month", month, "day", day)));
