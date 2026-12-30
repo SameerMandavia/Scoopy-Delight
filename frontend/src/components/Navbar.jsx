@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useAnimationControls, useMotionValueEvent, use
 import { FaIceCream, FaHeart, FaHome, FaUtensils, FaMagic, FaInfoCircle, FaEnvelope } from 'react-icons/fa'
 import { useFly } from '@/features/cart/FlyContext'
 import { useUI } from '@/shared/context/UIContext'
-import { useWishlist } from '../context/WishlistContext'
+import { useWishlist } from '@/features/wishlist/WishlistContext'
 import ThemeToggle from '@/shared/ui/ThemeToggle'
 import SoundToggle from './SoundToggle'
 import { FaUser, FaChartLine } from 'react-icons/fa'

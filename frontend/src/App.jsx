@@ -19,7 +19,7 @@ import ChristmasLights from './features/seasons/ChristmasLights'
 import RainLayer from './features/seasons/RainLayer'
 import ScoopChef from './components/ScoopChef'
 import { ThemeProvider } from './shared/context/ThemeContext'
-import { WishlistProvider } from './context/WishlistContext'
+import { WishlistProvider } from './features/wishlist/WishlistContext'
 import { CatalogProvider, useCatalog } from './shared/context/CatalogContext'
 import { SoundProvider } from './shared/context/SoundContext'
 import NetworkStatus from './components/NetworkStatus'
@@ -55,7 +55,7 @@ const AuthPage = lazy(() => import('./features/auth/AuthPage'))
 const Account = lazy(() => import('./features/account/Account'))
 const Admin = lazy(() => import('./features/admin/Admin'))
 const TrackOrder = lazy(() => import('./features/orders/TrackOrder'))
-const Wishlist = lazy(() => import('./pages/Wishlist'))
+const Wishlist = lazy(() => import('./features/wishlist/Wishlist'))
 const Kitchen = lazy(() => import('./features/admin/Kitchen'))
 const PasswordPage = lazy(() => import('./features/auth/PasswordPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))

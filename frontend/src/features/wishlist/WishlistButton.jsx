@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { FaHeart, FaRegHeart } from 'react-icons/fa'
-import { useWishlist } from '../context/WishlistContext'
+import { useWishlist } from './WishlistContext'
 import { useT } from '@/shared/context/LanguageContext'
 import { useToast } from '@/shared/context/ToastContext'
 import { useSound } from '@/shared/context/SoundContext'
