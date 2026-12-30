@@ -18,7 +18,7 @@ import './styles/seasons/raksha.css'
 import './styles/seasons/eid.css'
 import './styles/seasons/tricolour.css'
 import './styles/staff.css'
-import App from './App.jsx'
+import App from './app/App.jsx'
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {

@@ -1,64 +1,64 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Routes, Route, useLocation } from 'react-router-dom'
 import { AnimatePresence, MotionConfig } from 'framer-motion'
-import { CartProvider } from './features/cart/CartContext'
-import { FlyProvider } from './features/cart/FlyContext'
-import { ToastProvider } from './shared/context/ToastContext'
-import { UIProvider } from './shared/context/UIContext'
-import { LanguageProvider, useT } from './shared/context/LanguageContext'
-import { NotificationProvider } from './features/notifications/NotificationContext'
-import SearchModal from './features/menu/SearchModal'
-import { AuthProvider, useAuth } from './features/auth/AuthContext'
-import BottomNav from './layout/BottomNav'
-import ErrorBoundary from './components/ErrorBoundary'
-import NoAdmin from './components/NoAdmin'
-import RequireAuth from './components/RequireAuth'
-import { SeasonProvider } from './shared/context/SeasonContext'
-import SeasonFX from './features/seasons/SeasonFX'
-import ChristmasLights from './features/seasons/ChristmasLights'
-import RainLayer from './features/seasons/RainLayer'
-import ScoopChef from './layout/ScoopChef'
-import { ThemeProvider } from './shared/context/ThemeContext'
-import { WishlistProvider } from './features/wishlist/WishlistContext'
-import { CatalogProvider, useCatalog } from './shared/context/CatalogContext'
-import { SoundProvider } from './shared/context/SoundContext'
-import NetworkStatus from './layout/NetworkStatus'
-import QuickViewModal from './features/menu/QuickViewModal'
-import { QuickViewProvider } from './features/menu/QuickViewContext'
-import SprinkleTrail from './layout/SprinkleTrail'
-import { EffectsProvider, useEffects } from './shared/context/EffectsContext'
-import RouteAnnouncer from './components/RouteAnnouncer'
-import MotionToggle from './layout/MotionToggle'
-import ToastHost from './layout/ToastHost'
-import CartDrawer from './features/cart/CartDrawer'
-import Navbar from './layout/Navbar'
-import Footer from './layout/Footer'
-import ClosedNotice from './layout/ClosedNotice'
-import PreviewNotice from './features/seasons/PreviewNotice'
-import StaffNav, { KitchenBar, StaffNavEmpty } from './features/admin/components/StaffNav'
-import { StaffLoading } from './features/admin/components/StaffHead'
-import { isStaffPath } from './shared/data/adminSections'
-import { StaffProvider, useStaff } from './features/admin/StaffContext'
-import PageTransition from './components/PageTransition'
-import { PageSkeleton } from './shared/ui/Skeleton'
-import useScrollTop from './hooks/useScrollTop'
+import { CartProvider } from '@/features/cart/CartContext'
+import { FlyProvider } from '@/features/cart/FlyContext'
+import { ToastProvider } from '@/shared/context/ToastContext'
+import { UIProvider } from '@/shared/context/UIContext'
+import { LanguageProvider, useT } from '@/shared/context/LanguageContext'
+import { NotificationProvider } from '@/features/notifications/NotificationContext'
+import SearchModal from '@/features/menu/SearchModal'
+import { AuthProvider, useAuth } from '@/features/auth/AuthContext'
+import BottomNav from '@/layout/BottomNav'
+import ErrorBoundary from './ErrorBoundary'
+import NoAdmin from './NoAdmin'
+import RequireAuth from './RequireAuth'
+import { SeasonProvider } from '@/shared/context/SeasonContext'
+import SeasonFX from '@/features/seasons/SeasonFX'
+import ChristmasLights from '@/features/seasons/ChristmasLights'
+import RainLayer from '@/features/seasons/RainLayer'
+import ScoopChef from '@/layout/ScoopChef'
+import { ThemeProvider } from '@/shared/context/ThemeContext'
+import { WishlistProvider } from '@/features/wishlist/WishlistContext'
+import { CatalogProvider, useCatalog } from '@/shared/context/CatalogContext'
+import { SoundProvider } from '@/shared/context/SoundContext'
+import NetworkStatus from '@/layout/NetworkStatus'
+import QuickViewModal from '@/features/menu/QuickViewModal'
+import { QuickViewProvider } from '@/features/menu/QuickViewContext'
+import SprinkleTrail from '@/layout/SprinkleTrail'
+import { EffectsProvider, useEffects } from '@/shared/context/EffectsContext'
+import RouteAnnouncer from './RouteAnnouncer'
+import MotionToggle from '@/layout/MotionToggle'
+import ToastHost from '@/layout/ToastHost'
+import CartDrawer from '@/features/cart/CartDrawer'
+import Navbar from '@/layout/Navbar'
+import Footer from '@/layout/Footer'
+import ClosedNotice from '@/layout/ClosedNotice'
+import PreviewNotice from '@/features/seasons/PreviewNotice'
+import StaffNav, { KitchenBar, StaffNavEmpty } from '@/features/admin/components/StaffNav'
+import { StaffLoading } from '@/features/admin/components/StaffHead'
+import { isStaffPath } from '@/shared/data/adminSections'
+import { StaffProvider, useStaff } from '@/features/admin/StaffContext'
+import PageTransition from './PageTransition'
+import { PageSkeleton } from '@/shared/ui/Skeleton'
+import useScrollTop from './useScrollTop'
 
-const Home = lazy(() => import('./pages/home/Home'))
-const Menu = lazy(() => import('./features/menu/Menu'))
-const ProductDetails = lazy(() => import('./features/menu/ProductDetails'))
-const Cart = lazy(() => import('./features/cart/Cart'))
-const Checkout = lazy(() => import('./features/checkout/Checkout'))
-const About = lazy(() => import('./pages/About'))
-const Contact = lazy(() => import('./pages/Contact'))
-const SundaeBuilder = lazy(() => import('./features/sundae/SundaeBuilder'))
-const AuthPage = lazy(() => import('./features/auth/AuthPage'))
-const Account = lazy(() => import('./features/account/Account'))
-const Admin = lazy(() => import('./features/admin/Admin'))
-const TrackOrder = lazy(() => import('./features/orders/TrackOrder'))
-const Wishlist = lazy(() => import('./features/wishlist/Wishlist'))
-const Kitchen = lazy(() => import('./features/admin/Kitchen'))
-const PasswordPage = lazy(() => import('./features/auth/PasswordPage'))
-const NotFound = lazy(() => import('./pages/NotFound'))
+const Home = lazy(() => import('@/pages/home/Home'))
+const Menu = lazy(() => import('@/features/menu/Menu'))
+const ProductDetails = lazy(() => import('@/features/menu/ProductDetails'))
+const Cart = lazy(() => import('@/features/cart/Cart'))
+const Checkout = lazy(() => import('@/features/checkout/Checkout'))
+const About = lazy(() => import('@/pages/About'))
+const Contact = lazy(() => import('@/pages/Contact'))
+const SundaeBuilder = lazy(() => import('@/features/sundae/SundaeBuilder'))
+const AuthPage = lazy(() => import('@/features/auth/AuthPage'))
+const Account = lazy(() => import('@/features/account/Account'))
+const Admin = lazy(() => import('@/features/admin/Admin'))
+const TrackOrder = lazy(() => import('@/features/orders/TrackOrder'))
+const Wishlist = lazy(() => import('@/features/wishlist/Wishlist'))
+const Kitchen = lazy(() => import('@/features/admin/Kitchen'))
+const PasswordPage = lazy(() => import('@/features/auth/PasswordPage'))
+const NotFound = lazy(() => import('@/pages/NotFound'))
 
 function MotionRoot({ children }) {
   const { reduceMotion } = useEffects()
