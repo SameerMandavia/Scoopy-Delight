@@ -43,7 +43,7 @@ import PageTransition from './components/PageTransition'
 import { PageSkeleton } from './shared/ui/Skeleton'
 import useScrollTop from './hooks/useScrollTop'
 
-const Home = lazy(() => import('./pages/Home'))
+const Home = lazy(() => import('./pages/home/Home'))
 const Menu = lazy(() => import('./features/menu/Menu'))
 const ProductDetails = lazy(() => import('./features/menu/ProductDetails'))
 const Cart = lazy(() => import('./features/cart/Cart'))
