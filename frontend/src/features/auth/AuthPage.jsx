@@ -3,9 +3,9 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Container } from 'react-bootstrap'
 import Field, { fieldProps } from '@/shared/ui/Field'
 import { useT } from '@/shared/context/LanguageContext'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from './AuthContext'
 import { useSound } from '@/shared/context/SoundContext'
-import { validateLogin, validateSignup } from '../utils/auth'
+import { validateLogin, validateSignup } from './auth'
 
 /** One component for both /login and /signup. */
 export default function AuthPage({ mode }) {

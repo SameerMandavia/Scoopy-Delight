@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FaBell } from 'react-icons/fa'
 import { STATUS_EMOJI, notifText, useNotifications } from '../context/NotificationContext'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { useT } from '@/shared/context/LanguageContext'
 
 const ago = (at, t, locale) => {

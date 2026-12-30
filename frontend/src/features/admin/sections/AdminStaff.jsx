@@ -5,7 +5,7 @@ import StaffHead from '../components/StaffHead'
 import { AdminSkeleton } from '@/shared/ui/Skeleton'
 import useApi from '@/shared/hooks/useApi'
 import { api } from '@/shared/utils/api'
-import { validateSignup } from '@/utils/auth'
+import { validateSignup } from '@/features/auth/auth'
 import { useToast } from '@/shared/context/ToastContext'
 
 const NEW = { name: '', email: '', password: '' }

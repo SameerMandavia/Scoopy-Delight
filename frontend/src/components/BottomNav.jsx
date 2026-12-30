@@ -2,7 +2,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { FaHome, FaUtensils, FaShoppingBasket, FaUser, FaChartLine } from 'react-icons/fa'
 import { useT } from '@/shared/context/LanguageContext'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { useFly } from '../context/FlyContext'
 import { useUI } from '@/shared/context/UIContext'
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { Modal } from 'react-bootstrap'
 import { motion } from 'framer-motion'
 import { FaCartPlus } from 'react-icons/fa'

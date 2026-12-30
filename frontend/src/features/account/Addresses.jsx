@@ -6,7 +6,7 @@ import useApi from '@/shared/hooks/useApi'
 import { api, errorText } from '@/shared/utils/api'
 import { cleanField, toAddress, toValues } from './addressValues'
 import { validateCheckout } from '@/shared/utils/validation'
-import { useAuth } from '@/context/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { useT } from '@/shared/context/LanguageContext'
 import { useToast } from '@/shared/context/ToastContext'
 

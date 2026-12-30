@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { Container } from 'react-bootstrap'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { useT } from '@/shared/context/LanguageContext'
 import EmptyState from '@/shared/ui/EmptyState'
 import { StaffLoading } from '@/features/admin/components/StaffHead'

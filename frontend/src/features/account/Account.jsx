@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Container } from 'react-bootstrap'
-import { useAuth } from '@/context/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { useCart } from '@/context/CartContext'
 import { useToast } from '@/shared/context/ToastContext'
 import { canReorder, stageAt, STAGES, toOrder } from '@/utils/orders'

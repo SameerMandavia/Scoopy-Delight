@@ -4,7 +4,7 @@ import { Container } from 'react-bootstrap'
 import Field, { fieldProps } from '@/shared/ui/Field'
 import { useT } from '@/shared/context/LanguageContext'
 import { api, errorText } from '@/shared/utils/api'
-import { validateLogin, validateSignup } from '../utils/auth'
+import { validateLogin, validateSignup } from './auth'
 
 const only = (errors, ...names) => Object.fromEntries(Object.entries(errors).filter(([k]) => names.includes(k)))
 

@@ -13,7 +13,7 @@ import { FLAVOURS } from '@/shared/data/flavours'
 import { CATEGORIES } from '@/shared/data/categories'
 import useOffer from '../hooks/useOffer'
 import { couponFor } from '@/shared/utils/coupons'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { useT } from '@/shared/context/LanguageContext'
 import { formatINR } from '@/shared/utils/pricing'
 

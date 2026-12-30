@@ -8,7 +8,7 @@ import { UIProvider } from './shared/context/UIContext'
 import { LanguageProvider, useT } from './shared/context/LanguageContext'
 import { NotificationProvider } from './context/NotificationContext'
 import SearchModal from './components/SearchModal'
-import { AuthProvider, useAuth } from './context/AuthContext'
+import { AuthProvider, useAuth } from './features/auth/AuthContext'
 import BottomNav from './components/BottomNav'
 import ErrorBoundary from './components/ErrorBoundary'
 import NoAdmin from './components/NoAdmin'
@@ -51,13 +51,13 @@ const Checkout = lazy(() => import('./pages/Checkout'))
 const About = lazy(() => import('./pages/About'))
 const Contact = lazy(() => import('./pages/Contact'))
 const SundaeBuilder = lazy(() => import('./pages/SundaeBuilder'))
-const AuthPage = lazy(() => import('./pages/AuthPage'))
+const AuthPage = lazy(() => import('./features/auth/AuthPage'))
 const Account = lazy(() => import('./features/account/Account'))
 const Admin = lazy(() => import('./features/admin/Admin'))
 const TrackOrder = lazy(() => import('./pages/TrackOrder'))
 const Wishlist = lazy(() => import('./pages/Wishlist'))
 const Kitchen = lazy(() => import('./features/admin/Kitchen'))
-const PasswordPage = lazy(() => import('./pages/PasswordPage'))
+const PasswordPage = lazy(() => import('./features/auth/PasswordPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
 function MotionRoot({ children }) {

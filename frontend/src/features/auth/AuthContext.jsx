@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { login as doLogin, signup as doSignup, logout as doLogout, restoreSession } from '../utils/auth'
+import { login as doLogin, signup as doSignup, logout as doLogout, restoreSession } from './auth'
 
 const AuthContext = createContext(null)
 

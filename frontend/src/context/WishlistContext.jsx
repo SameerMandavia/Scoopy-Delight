@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { useAuth } from './AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { useCatalog } from '@/shared/context/CatalogContext'
 import { useToast } from '@/shared/context/ToastContext'
 import { api } from '@/shared/utils/api'

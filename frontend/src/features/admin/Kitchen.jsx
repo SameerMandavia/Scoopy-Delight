@@ -10,7 +10,7 @@ import { api } from '@/shared/utils/api'
 import { itemDetails, toOrder } from '@/utils/orders'
 import { getSize } from '@/shared/utils/pricing'
 import { slotLabel } from '@/shared/utils/slots'
-import { useAuth } from '@/context/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { useSound } from '@/shared/context/SoundContext'
 import { useToast } from '@/shared/context/ToastContext'
 

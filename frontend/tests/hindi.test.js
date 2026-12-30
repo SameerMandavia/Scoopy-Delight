@@ -7,7 +7,7 @@ import { HI } from '../src/shared/data/hi'
 import { toHindi } from '../src/shared/data/hiText'
 import { SEASONS } from '../src/shared/data/seasons'
 import { STAGES } from '../src/utils/orders'
-import { validateLogin, validateSignup } from '../src/utils/auth'
+import { validateLogin, validateSignup } from '../src/features/auth/auth'
 import { validateCheckout, validateContact } from '../src/shared/utils/validation'
 import { matches } from '../src/utils/search'
 

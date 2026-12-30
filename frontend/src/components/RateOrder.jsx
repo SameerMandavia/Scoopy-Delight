@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import StarInput from './StarInput'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { useCatalog } from '@/shared/context/CatalogContext'
 import { postReview } from '../utils/reviews'
 import { useToast } from '@/shared/context/ToastContext'

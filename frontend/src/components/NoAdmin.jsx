@@ -1,5 +1,5 @@
 import { Container } from 'react-bootstrap'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import EmptyState from '@/shared/ui/EmptyState'
 
 /** Shopping pages (cart, checkout, builder) are for customers; admins are pointed back to the dashboard. */

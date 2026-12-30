@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { Offcanvas } from 'react-bootstrap'
 import { FaAngleDoubleLeft, FaBars, FaChartBar, FaChartLine, FaClipboardList, FaEllipsisH, FaEnvelope, FaExternalLinkAlt, FaHistory, FaIceCream, FaPalette, FaSignOutAlt, FaStore, FaTags, FaUserCircle, FaUserLock, FaUsers, FaUtensils } from 'react-icons/fa'
 import { GROUPS, SECTIONS, sectionLink, sectionOf } from '@/shared/data/adminSections'
-import { useAuth } from '@/context/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { useStaff } from '../StaffContext'
 import ThemeToggle from '@/shared/ui/ThemeToggle'
 
