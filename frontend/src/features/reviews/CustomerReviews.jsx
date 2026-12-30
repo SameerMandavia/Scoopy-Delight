@@ -6,7 +6,7 @@ import SafeImage from '@/shared/ui/SafeImage'
 import useApi from '@/shared/hooks/useApi'
 import { getFlavour } from '@/shared/data/flavours'
 import { useT } from '@/shared/context/LanguageContext'
-import { shortName } from '../utils/reviews'
+import { shortName } from './reviews'
 
 /** The newest reviews written by customers, each linked to the flavour it is about. Nothing at all until somebody has written one. */
 export default function CustomerReviews() {

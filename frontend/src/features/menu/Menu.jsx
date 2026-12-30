@@ -12,7 +12,7 @@ import { FLAVOURS, DIETS, getPriceRange } from '@/shared/data/flavours'
 import { CATEGORIES } from '@/shared/data/categories'
 import { useAuth } from '@/features/auth/AuthContext'
 import { useT } from '@/shared/context/LanguageContext'
-import { useReviews } from '@/context/ReviewsContext'
+import { useReviews } from '@/features/reviews/ReviewsContext'
 import { matches } from './search'
 import { formatINR } from '@/shared/utils/pricing'
 
