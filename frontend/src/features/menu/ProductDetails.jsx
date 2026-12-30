@@ -22,7 +22,7 @@ import { useT } from '@/shared/context/LanguageContext'
 import { useAuth } from '@/features/auth/AuthContext'
 import { useCatalog } from '@/shared/context/CatalogContext'
 import { PageSkeleton } from '@/shared/ui/Skeleton'
-import { useFly } from '@/context/FlyContext'
+import { useFly } from '@/features/cart/FlyContext'
 
 export default function ProductDetails() {
   const { id } = useParams()

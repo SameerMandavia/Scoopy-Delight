@@ -6,12 +6,12 @@ import SafeImage from '@/shared/ui/SafeImage'
 import StockNote, { StockStop } from './StockNote'
 import QuantityStepper from '@/shared/ui/QuantityStepper'
 import DeliveryProgress from './DeliveryProgress'
-import { useCart } from '../context/CartContext'
+import { useCart } from './CartContext'
 import { useUI } from '@/shared/context/UIContext'
 import { useT } from '@/shared/context/LanguageContext'
 import { useToast } from '@/shared/context/ToastContext'
 import { formatINR, sizeName } from '@/shared/utils/pricing'
-import { itemDetails } from '../utils/orders'
+import { itemDetails } from '@/utils/orders'
 
 export default function CartDrawer() {
   const { cartOpen, closeCart } = useUI()

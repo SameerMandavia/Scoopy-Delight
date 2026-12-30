@@ -16,8 +16,8 @@ import ShareButton from '@/shared/ui/ShareButton'
 import { sundaeLink } from '../utils/orders'
 import { sundaeImage } from '../utils/sundaeImage'
 import { useCatalog } from '@/shared/context/CatalogContext'
-import { useCart } from '../context/CartContext'
-import { useFly } from '../context/FlyContext'
+import { useCart } from '@/features/cart/CartContext'
+import { useFly } from '@/features/cart/FlyContext'
 
 const START = ['vanilla-bean', 'strawberry-swirl', 'chocolate-fudge']
 /** Scoops nobody has chosen yet start with a flavour that is in stock. A chosen one is never changed in secret. */

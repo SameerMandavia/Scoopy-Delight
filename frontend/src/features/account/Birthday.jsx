@@ -5,7 +5,7 @@ import LoadError from '@/shared/ui/LoadError'
 import useApi from '@/shared/hooks/useApi'
 import { api, errorText } from '@/shared/utils/api'
 import { useAuth } from '@/features/auth/AuthContext'
-import { useCart } from '@/context/CartContext'
+import { useCart } from '@/features/cart/CartContext'
 import { useT } from '@/shared/context/LanguageContext'
 import { useToast } from '@/shared/context/ToastContext'
 

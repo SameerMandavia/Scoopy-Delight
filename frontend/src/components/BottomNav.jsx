@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { FaHome, FaUtensils, FaShoppingBasket, FaUser, FaChartLine } from 'react-icons/fa'
 import { useT } from '@/shared/context/LanguageContext'
 import { useAuth } from '@/features/auth/AuthContext'
-import { useFly } from '../context/FlyContext'
+import { useFly } from '@/features/cart/FlyContext'
 import { useUI } from '@/shared/context/UIContext'
 
 /** Thumb-friendly tab bar for phones and tablets (hidden on desktop, where the top bar has everything). */

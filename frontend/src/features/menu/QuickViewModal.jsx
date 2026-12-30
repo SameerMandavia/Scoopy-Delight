@@ -11,7 +11,7 @@ import { useQuickView } from './QuickViewContext'
 import { useCatalog } from '@/shared/context/CatalogContext'
 import { useReviews } from '@/context/ReviewsContext'
 import { useT } from '@/shared/context/LanguageContext'
-import { useFly } from '@/context/FlyContext'
+import { useFly } from '@/features/cart/FlyContext'
 import { SIZES } from '@/shared/data/config'
 import { unitPrice, formatINR, sizeName } from '@/shared/utils/pricing'
 

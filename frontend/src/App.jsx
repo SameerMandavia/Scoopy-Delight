@@ -1,8 +1,8 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Routes, Route, useLocation } from 'react-router-dom'
 import { AnimatePresence, MotionConfig } from 'framer-motion'
-import { CartProvider } from './context/CartContext'
-import { FlyProvider } from './context/FlyContext'
+import { CartProvider } from './features/cart/CartContext'
+import { FlyProvider } from './features/cart/FlyContext'
 import { ToastProvider } from './shared/context/ToastContext'
 import { UIProvider } from './shared/context/UIContext'
 import { LanguageProvider, useT } from './shared/context/LanguageContext'
@@ -30,7 +30,7 @@ import { EffectsProvider, useEffects } from './shared/context/EffectsContext'
 import RouteAnnouncer from './components/RouteAnnouncer'
 import MotionToggle from './components/MotionToggle'
 import ToastHost from './components/ToastHost'
-import CartDrawer from './components/CartDrawer'
+import CartDrawer from './features/cart/CartDrawer'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import ClosedNotice from './components/ClosedNotice'
@@ -46,7 +46,7 @@ import useScrollTop from './hooks/useScrollTop'
 const Home = lazy(() => import('./pages/Home'))
 const Menu = lazy(() => import('./features/menu/Menu'))
 const ProductDetails = lazy(() => import('./features/menu/ProductDetails'))
-const Cart = lazy(() => import('./pages/Cart'))
+const Cart = lazy(() => import('./features/cart/Cart'))
 const Checkout = lazy(() => import('./pages/Checkout'))
 const About = lazy(() => import('./pages/About'))
 const Contact = lazy(() => import('./pages/Contact'))
