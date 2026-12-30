@@ -1,6 +1,6 @@
-import StaffHead from './StaffHead'
-import { ListBody, ListTools } from './StaffList'
-import useList from '../hooks/useList'
+import StaffHead from '../components/StaffHead'
+import { ListBody, ListTools } from '../components/StaffList'
+import useList from '../useList'
 
 export default function AdminCustomers() {
   const list = useList('/admin/customers')

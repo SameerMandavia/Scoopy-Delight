@@ -1,4 +1,4 @@
-import { RANGES } from '../utils/range'
+import { RANGES } from '../range'
 
 export default function RangePicker({ value, onChange }) {
   return (

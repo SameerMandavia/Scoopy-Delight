@@ -35,10 +35,10 @@ import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import ClosedNotice from './components/ClosedNotice'
 import PreviewNotice from './components/PreviewNotice'
-import StaffNav, { KitchenBar, StaffNavEmpty } from './components/StaffNav'
-import { StaffLoading } from './components/StaffHead'
+import StaffNav, { KitchenBar, StaffNavEmpty } from './features/admin/components/StaffNav'
+import { StaffLoading } from './features/admin/components/StaffHead'
 import { isStaffPath } from './shared/data/adminSections'
-import { StaffProvider, useStaff } from './context/StaffContext'
+import { StaffProvider, useStaff } from './features/admin/StaffContext'
 import PageTransition from './components/PageTransition'
 import { PageSkeleton } from './shared/ui/Skeleton'
 import useScrollTop from './hooks/useScrollTop'
@@ -53,10 +53,10 @@ const Contact = lazy(() => import('./pages/Contact'))
 const SundaeBuilder = lazy(() => import('./pages/SundaeBuilder'))
 const AuthPage = lazy(() => import('./pages/AuthPage'))
 const Account = lazy(() => import('./pages/Account'))
-const Admin = lazy(() => import('./pages/Admin'))
+const Admin = lazy(() => import('./features/admin/Admin'))
 const TrackOrder = lazy(() => import('./pages/TrackOrder'))
 const Wishlist = lazy(() => import('./pages/Wishlist'))
-const Kitchen = lazy(() => import('./pages/Kitchen'))
+const Kitchen = lazy(() => import('./features/admin/Kitchen'))
 const PasswordPage = lazy(() => import('./pages/PasswordPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 

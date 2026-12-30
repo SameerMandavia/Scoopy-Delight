@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import LoadError from '@/shared/ui/LoadError'
-import RangePicker from './RangePicker'
-import RevenueChart from './RevenueChart'
-import StaffHead from './StaffHead'
+import RangePicker from '../components/RangePicker'
+import RevenueChart from '../components/RevenueChart'
+import StaffHead from '../components/StaffHead'
 import { AdminSkeleton } from '@/shared/ui/Skeleton'
 import useApi from '@/shared/hooks/useApi'
 import { formatINR } from '@/shared/utils/pricing'
-import { rangeStart, zone } from '../utils/range'
-import { busyDays, busyHours, hourSpan, share } from '../utils/reports'
+import { rangeStart, zone } from '../range'
+import { busyDays, busyHours, hourSpan, share } from '../reports'
 
 const orders = (n) => `${n} order${n === 1 ? '' : 's'}`
 

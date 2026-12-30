@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { FLAVOURS, LOW_STOCK } from '@/shared/data/flavours'
 import { isStaffPath } from '@/shared/data/adminSections'
 import useApi from '@/shared/hooks/useApi'
-import { useAuth } from './AuthContext'
+import { useAuth } from '@/context/AuthContext'
 import { useCatalog } from '@/shared/context/CatalogContext'
 
 const StaffContext = createContext(null)

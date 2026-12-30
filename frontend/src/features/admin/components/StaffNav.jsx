@@ -4,8 +4,8 @@ import { Link, useLocation } from 'react-router-dom'
 import { Offcanvas } from 'react-bootstrap'
 import { FaAngleDoubleLeft, FaBars, FaChartBar, FaChartLine, FaClipboardList, FaEllipsisH, FaEnvelope, FaExternalLinkAlt, FaHistory, FaIceCream, FaPalette, FaSignOutAlt, FaStore, FaTags, FaUserCircle, FaUserLock, FaUsers, FaUtensils } from 'react-icons/fa'
 import { GROUPS, SECTIONS, sectionLink, sectionOf } from '@/shared/data/adminSections'
-import { useAuth } from '../context/AuthContext'
-import { useStaff } from '../context/StaffContext'
+import { useAuth } from '@/context/AuthContext'
+import { useStaff } from '../StaffContext'
 import ThemeToggle from '@/shared/ui/ThemeToggle'
 
 const ICONS = { overview: FaChartLine, orders: FaClipboardList, kitchen: FaUtensils, messages: FaEnvelope, menu: FaIceCream, coupons: FaTags, shop: FaStore, themes: FaPalette, staff: FaUserLock, reports: FaChartBar, customers: FaUsers, activity: FaHistory }
@@ -83,7 +83,7 @@ export default function StaffNav() {
   const { slim, toggleSlim } = useStaff()
   const [names, tip, hideTip] = useNames(slim)
   useEffect(() => { setOpen(false) }, [location])
-  useEffect(() => { import('../pages/Kitchen'); import('../pages/Admin') }, []) // so that going from one to the other shows no placeholder
+  useEffect(() => { import('../Kitchen'); import('../Admin') }, []) // so that going from one to the other shows no placeholder
   const inMore = !DAILY.some((s) => s.id === current)
   const label = SECTIONS.find((s) => s.id === current).label
   return (

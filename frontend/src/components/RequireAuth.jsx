@@ -4,7 +4,7 @@ import { Container } from 'react-bootstrap'
 import { useAuth } from '../context/AuthContext'
 import { useT } from '@/shared/context/LanguageContext'
 import EmptyState from '@/shared/ui/EmptyState'
-import { StaffLoading } from './StaffHead'
+import { StaffLoading } from '@/features/admin/components/StaffHead'
 
 /** Wrap a page: signed-out visitors go to /login (and come back after), someone who logs out here goes home; `admin` also needs the admin role, and `kitchen` lets a kitchen login in too. */
 export default function RequireAuth({ admin = false, kitchen = false, children }) {

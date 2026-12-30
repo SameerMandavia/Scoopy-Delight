@@ -1,8 +1,8 @@
 import { FaClipboardList, FaIceCream, FaPalette, FaStore, FaTags, FaUserLock } from 'react-icons/fa'
-import StaffHead from './StaffHead'
-import { DayFilters, ListBody, ListTools, PickFilter } from './StaffList'
+import StaffHead from '../components/StaffHead'
+import { DayFilters, ListBody, ListTools, PickFilter } from '../components/StaffList'
 import useApi from '@/shared/hooks/useApi'
-import useList from '../hooks/useList'
+import useList from '../useList'
 
 const KINDS = { orders: ['Orders', FaClipboardList], menu: ['Menu', FaIceCream], coupons: ['Coupons', FaTags], shop: ['Shop details', FaStore], themes: ['Themes', FaPalette], staff: ['Staff logins', FaUserLock] }
 const FILTERS = { kind: Object.keys(KINDS), actor: null, from: 'day', to: 'day' }

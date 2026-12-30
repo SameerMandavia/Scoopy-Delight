@@ -4,7 +4,7 @@ import ThemedSelect from './ThemedSelect'
 import { CATEGORIES } from '@/shared/data/categories'
 import { toHindi } from '@/shared/data/hiText'
 import { api } from '@/shared/utils/api'
-import { shrinkPhoto } from '../utils/photo'
+import { shrinkPhoto } from '../photo'
 
 const ALLERGIES = [['vegan', 'Vegan', 'No milk, egg or honey in it.'], ['eggless', 'Eggless', 'No egg in it.'], ['nutFree', 'Nut-free', 'No nuts in it, and none in the same tub or machine.']]
 const TEXTS = ['name', 'description', 'nameHi', 'descriptionHi']

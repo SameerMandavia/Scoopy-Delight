@@ -1,7 +1,7 @@
-import StaffHead from './StaffHead'
-import { ListBody, ListTools, PickFilter } from './StaffList'
-import useList from '../hooks/useList'
-import { useStaff } from '../context/StaffContext'
+import StaffHead from '../components/StaffHead'
+import { ListBody, ListTools, PickFilter } from '../components/StaffList'
+import useList from '../useList'
+import { useStaff } from '../StaffContext'
 
 const FILTERS = { done: ['false', 'true'] }
 

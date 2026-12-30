@@ -3,7 +3,7 @@ import { FaChevronLeft, FaChevronRight, FaSlidersH } from 'react-icons/fa'
 import LoadError from '@/shared/ui/LoadError'
 import ThemedSelect from './ThemedSelect'
 import { AdminSkeleton } from '@/shared/ui/Skeleton'
-import { SIZES } from '../hooks/useList'
+import { SIZES } from '../useList'
 import { useEffects } from '@/shared/context/EffectsContext'
 
 /** The same quiet box wherever there is nothing to show. */

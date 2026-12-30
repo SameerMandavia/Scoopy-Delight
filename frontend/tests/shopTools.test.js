@@ -3,7 +3,7 @@ import { SHOP, applyServerShop, closedNow } from '../src/shared/data/config'
 import { FLAVOURS, allFlavours, applyServerCatalog, getFlavour } from '../src/shared/data/flavours'
 import { toHindi } from '../src/shared/data/hiText'
 import { canReorder, itemDetails, shortLines } from '../src/utils/orders'
-import { busyDays, busyHours, hourSpan, share } from '../src/utils/reports'
+import { busyDays, busyHours, hourSpan, share } from '../src/features/admin/reports'
 import { shopTime, tomorrowAt, whenOpen } from '../src/shared/utils/slots'
 
 const MOCHA = { id: 'cafe-mocha', name: 'Café Mocha', nameHi: 'कैफ़े मोका', category: 'Chocolate', description: 'Coffee and chocolate.', descriptionHi: '', price: 149, defaultPrice: 149, stock: 5, soldOut: false, bestseller: false, rating: 0, reviews: 0, color: '#6b4433', image: '/api/photos/1.jpg', vegan: false, eggless: true, nutFree: false, hidden: false }
